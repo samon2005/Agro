@@ -389,7 +389,8 @@ export default function TabCrecimiento({ loteActual, onLoteUpdated }: Props) {
                   </div>
                   <div className="space-y-1">
                     <Label className="text-xs">Nueva etapa *</Label>
-                    <Select value={formEtapa.etapa_nueva} onValueChange={v => setFormEtapa(p => ({ ...p, etapa_nueva: v ?? '' }))}>
+                    <Select value={formEtapa.etapa_nueva} onValueChange={v => setFormEtapa(p => ({ ...p, etapa_nueva: v ?? '', corral_id: '' }))}
+                      items={{ ...Object.fromEntries(etapasEngorde.map(e => [e.value, e.label])), vendido: 'Vendido' }}>
                       <SelectTrigger><SelectValue placeholder="Seleccionar etapa..." /></SelectTrigger>
                       <SelectContent>
                         {/* Solo las etapas que maneja la finca, más el cierre del lote */}

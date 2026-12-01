@@ -404,6 +404,7 @@ export default function TabReproduccion({ loteActual, onLoteUpdated, nave, naves
         <ResumenNaveCria nave={nave} hembras={hembras} estados={estados} servicios={serviciosActivos} camadas={camadasLactando}
           lechones={lechones} cfg={cfg} hayParideras={hayParideras}
           onTrasladar={(cerda, motivo) => setTraslado({ cerda, motivo })}
+          onParir={sv => { setServicioParaParto(sv); setPartoEditar(null); setModalParto(true) }}
           onDestetar={p => { setPartoParaDestete(p); setModalDestete(true) }}
           onVerCerda={setFichaCerda} />
       )}

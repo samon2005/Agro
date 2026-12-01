@@ -25,7 +25,7 @@ const cuando = (n: number) => n === 0 ? 'hoy' : n === 1 ? 'mañana' : n < 0 ? `h
  * gestación de cada una (con el paso a parideras). En parideras: las que esperan
  * parto y las lactancias hasta el destete programado.
  */
-export default function ResumenNaveCria({ nave, hembras, estados, servicios, camadas, lechones, cfg, hayParideras, onTrasladar, onDestetar, onVerCerda }: {
+export default function ResumenNaveCria({ nave, hembras, estados, servicios, camadas, lechones, cfg, hayParideras, onTrasladar, onParir, onDestetar, onVerCerda }: {
   nave: NaveRef
   hembras: Reproductora[]
   estados: Map<string, ResultadoEstado>
@@ -38,6 +38,8 @@ export default function ResumenNaveCria({ nave, hembras, estados, servicios, cam
   /** La granja tiene nave de parideras: las gestantes pasan allá antes del parto */
   hayParideras: boolean
   onTrasladar: (cerda: Reproductora, motivo: 'parto' | 'destete' | 'otro') => void
+  /** Registrar el parto de este servicio (en la nave donde se pare) */
+  onParir: (servicio: Servicio) => void
   onDestetar: (parto: Parto) => void
   onVerCerda: (cerda: Reproductora) => void
 }) {
@@ -94,6 +96,7 @@ export default function ResumenNaveCria({ nave, hembras, estados, servicios, cam
         {enGestacion && hayParideras && (
           <Cifra etiqueta="Pasan a parideras" valor={gestando.filter(g => g.faltanTraslado <= 7).length} nota={`en los próximos 7 días · ${r.trasladoParideras} días antes del parto`} tono="ambar" />
         )}
+        {enParideras && vacias.length > 0 && <Cifra etiqueta="Ya destetadas" valor={vacias.length} nota="vuelven a gestación" tono="gris" />}
         {otras.length > 0 && <Cifra etiqueta="Otras" valor={otras.length} nota="cuarentena, servidas sin confirmar…" tono="gris" />}
       </div>
 
@@ -125,9 +128,22 @@ export default function ResumenNaveCria({ nave, hembras, estados, servicios, cam
                 tono={g.faltanParto < 0 ? 'rojo' : g.faltanParto <= r.avisoParto ? 'ambar' : 'morado'}
                 pct={Math.min(100, (g.dia / r.diasGestacion) * 100)}
                 nota={`Parto ${fechaCorta(g.parto)}${!enParideras && hayParideras ? ` · a parideras ${fechaCorta(g.traslado)}` : ''}${g.s.prenez_confirmada ? '' : ' · preñez sin confirmar'}`}
-                accion={tocaTraslado ? { texto: 'Pasar a parideras', onClick: () => onTrasladar(g.h, 'parto') } : undefined} />
+                accion={tocaTraslado ? { texto: 'Pasar a parideras', onClick: () => onTrasladar(g.h, 'parto') }
+                  : (enParideras || !hayParideras) && g.faltanParto <= r.avisoParto ? { texto: 'Registrar parto', onClick: () => onParir(g.s) } : undefined} />
             )
           })}
+        </Bloque>
+      )}
+
+      {/* En parideras: las que ya destetaron y siguen aquí deben volver a gestación */}
+      {enParideras && vacias.length > 0 && (
+        <Bloque titulo="Ya destetadas" icono="repetir" nota="Después del destete la cerda vuelve a gestación para su próximo celo y servicio.">
+          {vacias.map(v => (
+            <Fila key={v.h.id} cerda={v.h} onVer={onVerCerda}
+              estado={v.dias != null ? `Sin camada hace ${v.dias} día${v.dias === 1 ? '' : 's'}` : 'Sin camada'}
+              tono="gris" pct={null}
+              accion={{ texto: 'Volver a gestación', onClick: () => onTrasladar(v.h, 'destete') }} />
+          ))}
         </Bloque>
       )}
 

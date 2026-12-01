@@ -260,7 +260,12 @@ export default function RegistrarPartoModal({ open, onClose, lote, hembras, serv
               <Label>Hembra *</Label>
               <Select
                 value={form.reproductora_id}
-                onValueChange={v => setForm(p => ({ ...p, reproductora_id: v ?? '', servicio_id: '' }))}
+                // Se elige solo el servicio abierto más reciente de la cerda: sin él, el parto
+                // queda suelto y la cerda sigue figurando gestante
+                onValueChange={v => setForm(p => ({
+                  ...p, reproductora_id: v ?? '',
+                  servicio_id: servicios.filter(s => s.reproductora_id === v).sort((a, b) => b.fecha_servicio.localeCompare(a.fecha_servicio))[0]?.id ?? '',
+                }))}
                 items={Object.fromEntries(hembras.map(h => [h.id, `${h.codigo}${h.nombre ? ` — ${h.nombre}` : ''}`]))}
               >
                 <SelectTrigger className="w-full"><SelectValue placeholder="Seleccionar hembra..." /></SelectTrigger>

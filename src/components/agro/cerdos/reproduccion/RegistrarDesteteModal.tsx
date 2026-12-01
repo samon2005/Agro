@@ -16,7 +16,7 @@ import { cop } from '@/lib/huevos'
 import { cn } from '@/lib/utils'
 import { dbGenerico } from '@/lib/especiesConfig'
 import { useFinca } from '@/components/agro/FincaProvider'
-import { trasladarCerda } from '@/lib/trasladosCerdas'
+import { primerPuestoLibre, trasladarCerda } from '@/lib/trasladosCerdas'
 import { usoCorralLabel, type NaveRef } from '@/lib/instalaciones'
 import {
   vendeAlDestete,
@@ -215,7 +215,9 @@ export default function RegistrarDesteteModal({ open, onClose, lote, hembras, pa
     const naveVuelta = naves.find(n => n.id === vuelveA)
     let errTraslado: string | null = null
     if (!error && hembra && naveVuelta) {
-      errTraslado = (await trasladarCerda(supabase, { cerda: hembra, hacia: naveVuelta, puesto: null, motivo: 'destete', fecha })).error
+      // Toma la primera jaula libre de la nave, si tiene jaulas numeradas
+      const puesto = await primerPuestoLibre(supabase, naveVuelta)
+      errTraslado = (await trasladarCerda(supabase, { cerda: hembra, hacia: naveVuelta, puesto, motivo: 'destete', fecha })).error
     }
     setLoading(false)
     if (error) {

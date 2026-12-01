@@ -1146,6 +1146,7 @@ export default function TabProduccion({ loteActual, onLoteUpdated, onLoteDeleted
         avesActuales={loteActual.aves_actuales}
         fechaInicio={loteActual.fecha_inicio}
         estadoLote={loteActual.estado}
+        soloLevante={loteActual.proposito === 'venta_levante'}
         registroExistente={registroEditar}
         fechaSugerida={fechaNueva}
         onCreated={() => { fetchRegistros(); fetchEventosClinicos(); onLoteUpdated() }}
@@ -1189,7 +1190,7 @@ function DetallePunto({ texto }: { texto: string }) {
   return (
     <span tabIndex={0} aria-label={texto} className="group relative ml-1.5 inline-flex size-4 cursor-help items-center justify-center rounded-full align-middle outline-none">
       <span className="size-2 rounded-full bg-amber-500" />
-      <span role="tooltip" className="pointer-events-none absolute right-0 bottom-full z-20 mb-1 hidden w-max max-w-48 rounded-md bg-gray-900 px-2 py-1 text-left text-[0.6875rem] font-normal text-white shadow group-hover:block group-focus:block">
+      <span role="tooltip" className="pointer-events-none absolute left-0 bottom-full z-20 mb-1 hidden w-max max-w-48 rounded-md bg-gray-900 px-2 py-1 text-left text-[0.6875rem] font-normal text-white shadow group-hover:block group-focus:block">
         {texto}
       </span>
     </span>

@@ -26,6 +26,8 @@ interface Props {
   /** Entrada del lote al galpón: no se registran días de antes */
   fechaInicio?: string
   estadoLote?: string
+  /** Lote de solo levante: nunca va a poner aquí, así que no se habla de postura */
+  soloLevante?: boolean
   registroExistente?: ProduccionDiaria | null
   /** Fecha con que abre un día nuevo (un día pasado elegido en el calendario) */
   fechaSugerida?: string | null
@@ -96,7 +98,7 @@ function defaultForm(avesActuales: number, r?: ProduccionDiaria | null, fechaSug
   }
 }
 
-export default function RegistrarProduccionModal({ open, onClose, loteId, fincaId, avesActuales, fechaInicio, estadoLote, registroExistente, fechaSugerida, onCreated }: Props) {
+export default function RegistrarProduccionModal({ open, onClose, loteId, fincaId, avesActuales, fechaInicio, estadoLote, soloLevante, registroExistente, fechaSugerida, onCreated }: Props) {
   const supabase = createClient()
   const [loading, setLoading] = useState(false)
   const [form, setForm] = useState(() => defaultForm(avesActuales, registroExistente))
@@ -328,8 +330,8 @@ export default function RegistrarProduccionModal({ open, onClose, loteId, fincaI
     <Dialog open={open} onOpenChange={v => !v && onClose()}>
       <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>{registroExistente ? 'Editar Registro del Día' : diaGuardado ? 'Completar el día' : enPreparacion ? 'Registrar Día (preparación)' : 'Registrar Producción Diaria'}</DialogTitle>
-          {enPreparacion && (
+          <DialogTitle>{registroExistente ? 'Editar Registro del Día' : diaGuardado ? 'Completar el día' : enPreparacion ? (soloLevante ? 'Registrar día (levante)' : 'Registrar Día (preparación)') : 'Registrar Producción Diaria'}</DialogTitle>
+          {enPreparacion && !soloLevante && (
             <p className="text-sm text-blue-600">El lote sigue en preparación — aún no se registran huevos. Usa &quot;Marcar inicio de postura&quot; cuando comience.</p>
           )}
         </DialogHeader>
