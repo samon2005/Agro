@@ -47,14 +47,15 @@ const COLOR_ESTADO: Record<EstadoComparacion, string> = {
   alerta: 'text-red-600 font-semibold',
 }
 
-const COLUMNAS: { titulo: string; ayuda: string; valor: (f: FilaSemana) => string; guia?: (f: FilaSemana, c: Contexto) => Guia | null }[] = [
-  { titulo: 'Producción huevos sem.', ayuda: 'Huevos puestos en la semana', valor: f => n0(f.huevos) },
-  { titulo: 'Huevos acumulados', ayuda: 'Desde que entró el lote', valor: f => n0(f.huevosAcumulados) },
-  { titulo: 'Saldo aves', ayuda: 'Aves al cerrar la semana', valor: f => n0(f.saldoAves) },
-  { titulo: 'Mortalidad aves/sem.', ayuda: 'Muertes de la semana, también las de eventos clínicos', valor: f => n0(f.muertes) },
-  { titulo: 'Consumo kg', ayuda: 'Alimento de la semana (el consumo registrado rige hasta el siguiente)', valor: f => f.consumoKg > 0 ? n1(f.consumoKg) : '—' },
+/** `dato` es el número para exportar; `huevo` marca lo que no aplica a un lote de solo levante */
+const COLUMNAS: { titulo: string; ayuda: string; valor: (f: FilaSemana) => string; dato: (f: FilaSemana) => number | null; huevo?: true; guia?: (f: FilaSemana, c: Contexto) => Guia | null }[] = [
+  { titulo: 'Producción huevos sem.', ayuda: 'Huevos puestos en la semana', valor: f => n0(f.huevos), dato: f => f.huevos, huevo: true },
+  { titulo: 'Huevos acumulados', ayuda: 'Desde que entró el lote', valor: f => n0(f.huevosAcumulados), dato: f => f.huevosAcumulados, huevo: true },
+  { titulo: 'Saldo aves', ayuda: 'Aves al cerrar la semana', valor: f => n0(f.saldoAves), dato: f => f.saldoAves },
+  { titulo: 'Mortalidad aves/sem.', ayuda: 'Muertes de la semana, también las de eventos clínicos', valor: f => n0(f.muertes), dato: f => f.muertes },
+  { titulo: 'Consumo kg', ayuda: 'Alimento de la semana (el consumo registrado rige hasta el siguiente)', valor: f => f.consumoKg > 0 ? n1(f.consumoKg) : '—', dato: f => r2(f.consumoKg) },
   {
-    titulo: 'Peso aves g', ayuda: 'Último pesaje de la semana', valor: f => f.pesoAveG != null ? n0(f.pesoAveG) : '—',
+    titulo: 'Peso aves g', ayuda: 'Último pesaje de la semana', valor: f => f.pesoAveG != null ? n0(f.pesoAveG) : '—', dato: f => r2(f.pesoAveG),
     guia: (f, c) => {
       const e = esperadoDeSemana(c.ref, c.vida)
       if (e?.pesoAve == null) return null
@@ -62,7 +63,7 @@ const COLUMNAS: { titulo: string; ayuda: string; valor: (f: FilaSemana) => strin
     },
   },
   {
-    titulo: 'Peso huevo g', ayuda: 'Estimado por gramaje (B 49,5 · A 56,5 · AA 63,5 · AAA 72,5 · Jumbo 80)', valor: f => f.pesoHuevoG != null ? n1(f.pesoHuevoG) : '—',
+    titulo: 'Peso huevo g', ayuda: 'Estimado por gramaje (B 49,5 · A 56,5 · AA 63,5 · AAA 72,5 · Jumbo 80)', valor: f => f.pesoHuevoG != null ? n1(f.pesoHuevoG) : '—', dato: f => r2(f.pesoHuevoG), huevo: true,
     guia: (f, c) => {
       const fila = c.ref.get(c.vida)
       const e = esperadoDeSemana(c.ref, c.vida)
@@ -70,18 +71,18 @@ const COLUMNAS: { titulo: string; ayuda: string; valor: (f: FilaSemana) => strin
       return { texto: n1(e.pesoHuevo), estado: compararConRango(f.pesoHuevoG, num(fila.peso_huevo_min_g), num(fila.peso_huevo_max_g), { tolerancia: 4 }) }
     },
   },
-  { titulo: 'Aves encasetadas', ayuda: 'Las que entraron al galpón', valor: f => n0(f.avesEncasetadas) },
+  { titulo: 'Aves encasetadas', ayuda: 'Las que entraron al galpón', valor: f => n0(f.avesEncasetadas), dato: f => f.avesEncasetadas },
   {
-    titulo: '% postura real', ayuda: 'Huevos ÷ aves de cada día de la semana', valor: f => f.posturaPct != null ? n1(f.posturaPct) : '—',
+    titulo: '% postura real', ayuda: 'Huevos ÷ aves de cada día de la semana', valor: f => f.posturaPct != null ? n1(f.posturaPct) : '—', dato: f => r2(f.posturaPct), huevo: true,
     guia: (f, c) => {
       const e = esperadoDeSemana(c.ref, c.vida)
       if (e?.postura == null) return null
       return { texto: n1(e.postura), estado: compararConRango(f.posturaPct, e.posturaMin, e.posturaMax, { mejorArriba: true }) }
     },
   },
-  { titulo: 'H.A.A', ayuda: 'Huevos acumulados por ave encasetada', valor: f => n1(f.haa) },
+  { titulo: 'H.A.A', ayuda: 'Huevos acumulados por ave encasetada', valor: f => n1(f.haa), dato: f => r2(f.haa), huevo: true },
   {
-    titulo: 'Consumo ave g/d', ayuda: 'Gramos por ave al día', valor: f => f.consumoAveGDia != null ? n1(f.consumoAveGDia) : '—',
+    titulo: 'Consumo ave g/d', ayuda: 'Gramos por ave al día', valor: f => f.consumoAveGDia != null ? n1(f.consumoAveGDia) : '—', dato: f => r2(f.consumoAveGDia),
     guia: (f, c) => {
       const fila = c.ref.get(c.vida)
       const e = esperadoDeSemana(c.ref, c.vida)
@@ -89,28 +90,34 @@ const COLUMNAS: { titulo: string; ayuda: string; valor: (f: FilaSemana) => strin
       return { texto: n1(e.consumo), estado: compararConRango(f.consumoAveGDia, num(fila.consumo_min_g), num(fila.consumo_max_g), { tolerancia: 8 }) }
     },
   },
-  { titulo: '% mortalidad', ayuda: 'Muertes de la semana ÷ aves al empezarla', valor: f => f.mortalidadPct != null ? n2(f.mortalidadPct) : '—' },
+  { titulo: '% mortalidad', ayuda: 'Muertes de la semana ÷ aves al empezarla', valor: f => f.mortalidadPct != null ? n2(f.mortalidadPct) : '—', dato: f => r2(f.mortalidadPct) },
   {
-    titulo: '% mort. acumulada', ayuda: 'Muertes acumuladas ÷ aves encasetadas', valor: f => n2(f.mortalidadAcumPct),
+    titulo: '% mort. acumulada', ayuda: 'Muertes acumuladas ÷ aves encasetadas', valor: f => n2(f.mortalidadAcumPct), dato: f => r2(f.mortalidadAcumPct),
     guia: (f, c) => {
       const esperada = mortalidadEsperadaDesde(c.ref, c.semanaEntrada, c.vida)
       if (esperada == null) return null
       return { texto: n2(esperada), estado: compararMortalidad(f.mortalidadAcumPct, esperada) }
     },
   },
-  { titulo: 'Conversión', ayuda: 'Kg de alimento por kg de huevo', valor: f => f.conversion != null ? n2(f.conversion) : '—' },
+  { titulo: 'Conversión', ayuda: 'Kg de alimento por kg de huevo', valor: f => f.conversion != null ? n2(f.conversion) : '—', dato: f => r2(f.conversion), huevo: true },
 ]
 
 type MetricaGrafica = 'posturaPct' | 'consumoAveGDia' | 'pesoAveG' | 'pesoHuevoG' | 'mortalidadAcumPct' | 'huevos'
 
-const METRICAS: { v: MetricaGrafica; t: string; unidad: string }[] = [
-  { v: 'posturaPct', t: '% postura', unidad: '%' },
-  { v: 'huevos', t: 'Huevos', unidad: '' },
+const r2 = (v: number | null) => (v == null ? null : Math.round(v * 100) / 100)
+
+const METRICAS: { v: MetricaGrafica; t: string; unidad: string; huevo?: true }[] = [
+  { v: 'posturaPct', t: '% postura', unidad: '%', huevo: true },
+  { v: 'huevos', t: 'Huevos', unidad: '', huevo: true },
   { v: 'consumoAveGDia', t: 'Consumo g/ave/día', unidad: 'g' },
   { v: 'pesoAveG', t: 'Peso ave', unidad: 'g' },
-  { v: 'pesoHuevoG', t: 'Peso huevo', unidad: 'g' },
+  { v: 'pesoHuevoG', t: 'Peso huevo', unidad: 'g', huevo: true },
   { v: 'mortalidadAcumPct', t: '% mort. acumulada', unidad: '%' },
 ]
+
+const GUIA_TITULO: Record<MetricaGrafica, string> = {
+  posturaPct: '% postura', huevos: 'huevos', consumoAveGDia: 'consumo g', pesoAveG: 'peso ave g', pesoHuevoG: 'peso huevo g', mortalidadAcumPct: '% mort. acum.',
+}
 
 /** Lo que espera la guía de una métrica en una semana (null si no aplica) */
 function esperadoMetrica(m: MetricaGrafica, c: Contexto | null): number | null {
@@ -133,7 +140,13 @@ export default function TabResumenSemanal({ loteActual, hasta }: { loteActual: L
   const ref = useReferencia(loteActual.referencia_id)
   const [comparar, setComparar] = useState(true)
   const [vista, setVista] = useState<Vista>('tabla')
-  const [metrica, setMetrica] = useState<MetricaGrafica>('posturaPct')
+  // Un lote de solo levante no pone: nada de huevos ni postura (José, 23 nov 2026)
+  const soloLevante = loteActual.proposito === 'venta_levante'
+  const columnas = COLUMNAS.filter(c => !(soloLevante && c.huevo))
+  const metricas = METRICAS.filter(m => !(soloLevante && m.huevo))
+  const metricasGuia = (['posturaPct', 'consumoAveGDia', 'pesoAveG', 'pesoHuevoG', 'mortalidadAcumPct'] as const)
+    .filter(m => !(soloLevante && METRICAS.find(x => x.v === m)?.huevo))
+  const [metrica, setMetrica] = useState<MetricaGrafica>(soloLevante ? 'pesoAveG' : 'posturaPct')
   const imprimir = useRef<HTMLDivElement>(null)
 
   // La semana más reciente arriba
@@ -161,15 +174,13 @@ export default function TabResumenSemanal({ loteActual, hasta }: { loteActual: L
             onVista={setVista}
             hojas={() => [{
               nombre: 'Resumen semanal',
-              columnas: ['Semana', 'Etapa', 'Desde', 'Hasta', ...(conGuia ? ['Semana de vida'] : []), ...COLUMNAS.map(c => c.titulo),
-                ...(conGuia ? ['Guía % postura', 'Guía consumo g', 'Guía peso ave g', 'Guía peso huevo g', 'Guía % mort. acum.'] : [])],
+              columnas: ['Semana', 'Etapa', 'Desde', 'Hasta', ...(conGuia ? ['Semana de vida'] : []), ...columnas.map(c => c.titulo),
+                ...(conGuia ? metricasGuia.map(m => `Guía ${GUIA_TITULO[m]}`) : [])],
               filas: filas.map(f => {
                 const c = contexto(f)
-                const num = (v: number | null) => (v == null ? null : Math.round(v * 100) / 100)
                 return [f.semana, f.etapa, f.desde, f.hasta, ...(conGuia ? [c?.vida ?? null] : []),
-                  f.huevos, f.huevosAcumulados, f.saldoAves, f.muertes, num(f.consumoKg), num(f.pesoAveG), num(f.pesoHuevoG),
-                  f.avesEncasetadas, num(f.posturaPct), num(f.haa), num(f.consumoAveGDia), num(f.mortalidadPct), num(f.mortalidadAcumPct), num(f.conversion),
-                  ...(conGuia ? (['posturaPct', 'consumoAveGDia', 'pesoAveG', 'pesoHuevoG', 'mortalidadAcumPct'] as const).map(m => num(esperadoMetrica(m, c))) : [])]
+                  ...columnas.map(col => col.dato(f)),
+                  ...(conGuia ? metricasGuia.map(m => r2(esperadoMetrica(m, c))) : [])]
               }),
             }]}
           />
@@ -203,7 +214,7 @@ export default function TabResumenSemanal({ loteActual, hasta }: { loteActual: L
         ) : vista === 'grafica' ? (
           <div className="space-y-2 p-4">
             <div data-no-imprimir className="flex flex-wrap gap-1">
-              {METRICAS.map(m => (
+              {metricas.map(m => (
                 <button
                   key={m.v} type="button" onClick={() => setMetrica(m.v)}
                   className={cn('rounded-full px-2.5 py-1 text-xs', metrica === m.v ? 'bg-green-700 text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200')}
@@ -242,7 +253,7 @@ export default function TabResumenSemanal({ loteActual, hasta }: { loteActual: L
                 <tr>
                   <th className="sticky left-0 z-20 bg-gray-50 px-2.5 py-2 text-left font-medium">Semana</th>
                   {conGuia && <th title="Semana de vida de las aves: con ella se lee la guía" className="cursor-help px-2 py-2 text-right align-bottom font-medium">Vida</th>}
-                  {COLUMNAS.map(c => (
+                  {columnas.map(c => (
                     <th key={c.titulo} title={c.ayuda} className="cursor-help px-2 py-2 text-right align-bottom font-medium leading-tight whitespace-normal">
                       {c.titulo}
                     </th>
@@ -263,7 +274,7 @@ export default function TabResumenSemanal({ loteActual, hasta }: { loteActual: L
                         <span className="block text-[0.625rem] text-gray-400">{fechaCorta(f.desde)} – {fechaCorta(f.hasta)}</span>
                       </td>
                       {conGuia && <td className="px-2 py-1.5 text-right text-gray-500">{ctx?.vida ?? '—'}</td>}
-                      {COLUMNAS.map(c => {
+                      {columnas.map(c => {
                         const g = ctx && c.guia ? c.guia(f, ctx) : null
                         return (
                           <td key={c.titulo} className="px-2 py-1.5 text-right text-gray-700">

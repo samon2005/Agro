@@ -105,10 +105,50 @@ export default function RegistrarProduccionModal({ open, onClose, loteId, fincaI
   const [causaNuevaTexto, setCausaNuevaTexto] = useState('')
   const [campoCausa, setCampoCausa] = useState<'muerte' | 'evento'>('evento')
   const enPreparacion = estadoLote === 'preparacion'
+  // Si el día elegido ya tiene algo (por ejemplo el consumo del día de entrada),
+  // se abre para completarlo en vez de bloquearlo (José, 23 nov 2026)
+  const [diaGuardado, setDiaGuardado] = useState<ProduccionDiaria | null>(null)
 
   useEffect(() => {
-    if (open) { setForm(defaultForm(avesActuales, registroExistente, fechaSugerida)); setAgregandoCausa(false); setCausaNuevaTexto('') }
+    if (open) { setForm(defaultForm(avesActuales, registroExistente, fechaSugerida)); setAgregandoCausa(false); setCausaNuevaTexto(''); setDiaGuardado(null) }
   }, [open, avesActuales, registroExistente, fechaSugerida])
+
+  useEffect(() => {
+    if (!open || registroExistente || !form.fecha) return
+    let vigente = true
+    const fecha = form.fecha
+    supabase.from('produccion_diaria_aves').select('*').eq('lote_id', loteId).eq('fecha', fecha).maybeSingle()
+      .then(({ data }) => {
+        if (!vigente) return
+        setDiaGuardado(data ?? null)
+        // Se carga lo que ya tiene ese día para completarlo sin perder nada
+        if (data) setForm(prev => ({ ...defaultForm(avesActuales, data), aves_en_dia: data.aves_en_dia != null ? String(data.aves_en_dia) : prev.aves_en_dia }))
+      })
+    return () => { vigente = false }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, registroExistente, form.fecha, loteId])
+
+  // El evento clínico que ya tiene el día vuelve al formulario: guardar reemplaza
+  // los eventos del día, y así no se pierde al completar o corregir el día
+  const idDia = registroExistente?.id ?? diaGuardado?.id ?? null
+  useEffect(() => {
+    if (!open || !idDia) return
+    let vigente = true
+    supabase.from('eventos_clinicos_aves').select('tipo_evento, causa, aves_afectadas, aves_muertas, descripcion')
+      .eq('produccion_id', idDia).eq('origen', 'clinico').order('created_at').limit(1).maybeSingle()
+      .then(({ data }) => {
+        if (!vigente || !data) return
+        setForm(prev => ({
+          ...prev,
+          evento_tipo: data.tipo_evento ?? '', evento_causa: data.causa ?? '',
+          evento_afectadas: data.aves_afectadas != null ? String(data.aves_afectadas) : '',
+          evento_muertas: data.aves_muertas != null ? String(data.aves_muertas) : '',
+          evento_descripcion: data.descripcion ?? '',
+        }))
+      })
+    return () => { vigente = false }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, idDia])
 
   // Causas que la finca ha añadido antes, para reusarlas
   useEffect(() => {
@@ -173,7 +213,7 @@ export default function RegistrarProduccionModal({ open, onClose, loteId, fincaI
       .maybeSingle()
 
     // Un día nuevo nunca reemplaza a otro ya registrado: se edita desde el historial
-    if (existing && existing.id !== registroExistente?.id) {
+    if (existing && existing.id !== registroExistente?.id && existing.id !== diaGuardado?.id) {
       setLoading(false)
       toast.error(`El ${fmtFecha(form.fecha)} ya está registrado: búscalo en el historial y edítalo ahí`)
       return
@@ -288,7 +328,7 @@ export default function RegistrarProduccionModal({ open, onClose, loteId, fincaI
     <Dialog open={open} onOpenChange={v => !v && onClose()}>
       <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>{registroExistente ? 'Editar Registro del Día' : enPreparacion ? 'Registrar Día (preparación)' : 'Registrar Producción Diaria'}</DialogTitle>
+          <DialogTitle>{registroExistente ? 'Editar Registro del Día' : diaGuardado ? 'Completar el día' : enPreparacion ? 'Registrar Día (preparación)' : 'Registrar Producción Diaria'}</DialogTitle>
           {enPreparacion && (
             <p className="text-sm text-blue-600">El lote sigue en preparación — aún no se registran huevos. Usa &quot;Marcar inicio de postura&quot; cuando comience.</p>
           )}
@@ -298,7 +338,12 @@ export default function RegistrarProduccionModal({ open, onClose, loteId, fincaI
             <div className="space-y-1">
               <Label>Fecha</Label>
               <Input type="date" value={form.fecha} onChange={e => set('fecha', e.target.value)} />
-              {form.fecha && form.fecha < hoyLocal() && !registroExistente && (
+              {diaGuardado && (
+                <p className="text-[0.6875rem] text-green-800">
+                  Este día ya tiene {Number(diaGuardado.alimento_kg ?? 0) > 0 ? `el consumo (${Number(diaGuardado.alimento_kg).toLocaleString('es-CO')} kg)` : 'datos'}: completa lo demás.
+                </p>
+              )}
+              {form.fecha && form.fecha < hoyLocal() && !registroExistente && !diaGuardado && (
                 <p className="text-[0.6875rem] text-amber-700">Día anterior: pon las aves que había ese día.</p>
               )}
             </div>

@@ -37,11 +37,15 @@ type LoteCerdos = Database['public']['Tables']['lotes_cerdos']['Row']
 type Instalacion = Database['public']['Tables']['instalaciones']['Row']
 type Tab = 'cerdas' | 'diario' | 'alimento' | 'crecimiento' | 'sanitario' | 'ambiental' | 'equipos' | 'ventas' | 'estadisticas'
 
-/** Lo que se ve de un grupo: en las naves de cría, primero sus cerdas. */
+/**
+ * Lo que se ve de un grupo. En las naves de cría, Diario va primero con el
+ * resumen de sus cerdas (José, 23 nov 2026) y luego Cerdas, con lo que se maneja
+ * según la etapa de la nave.
+ */
 function tabsDelLote(lote: LoteCerdos, verDinero: boolean): { id: Tab; label: string; icon: NombreIcono }[] {
   return [
-    ...(lote.sistema === 'cria' ? [{ id: 'cerdas' as const, label: 'Cerdas', icon: 'cerdo' as const }] : []),
     { id: 'diario', label: 'Diario', icon: 'diario' },
+    ...(lote.sistema === 'cria' ? [{ id: 'cerdas' as const, label: 'Cerdas', icon: 'cerdo' as const }] : []),
     { id: 'alimento', label: 'Alimento', icon: 'alimento' },
     // Los pesajes son de los grupos de engorde; las cerdas se pesan en su ficha
     ...(lote.sistema !== 'cria' ? [{ id: 'crecimiento' as const, label: 'Crecimiento', icon: 'bascula' as const }] : []),
@@ -122,7 +126,7 @@ export default function CerdosPage() {
       }
       setSeleccion(id)
       setCorralElegido(corral)
-      setActiveTab(naves.some(n => n.id === id && esNaveDeCria(n.uso)) ? 'cerdas' : 'diario')
+      setActiveTab('diario')
     }
     setCargando(false)
   }, [fincaActual, supabase])
@@ -151,7 +155,7 @@ export default function CerdosPage() {
   function elegirNave(id: string) {
     setSeleccion(id)
     const nave = naves.find(n => n.id === id)
-    if (nave && esNaveDeCria(nave.uso)) { setActiveTab('cerdas'); return }
+    if (nave && esNaveDeCria(nave.uso)) { setActiveTab('diario'); return }
     // En una nave de engorde se abre el primer corral con cerdos (o el primero)
     const lista = nave ? nave.corrales : id === SUELTOS ? sueltos : []
     const primero = lista.find(c => lotePorLugar.has(c.id)) ?? lista[0] ?? null
@@ -357,7 +361,16 @@ export default function CerdosPage() {
           </div>
           <div>
             {tabVisible === 'cerdas' && naveActual && (
-              <TabReproduccion key={naveActual.id} loteActual={loteActual} nave={naveActual} naves={navesCria} onLoteUpdated={cargar} />
+              <TabReproduccion key={naveActual.id} loteActual={loteActual} nave={naveActual} naves={navesCria} onLoteUpdated={cargar} modo="registro" />
+            )}
+            {/* En una nave de cría, el Diario empieza por sus cerdas: vacías, celos, gestación y lactancia */}
+            {tabVisible === 'diario' && enCria && naveActual && (
+              <div className="mb-6">
+                <TabReproduccion key={`resumen-${naveActual.id}`} loteActual={loteActual} nave={naveActual} naves={navesCria} onLoteUpdated={cargar} modo="resumen" />
+              </div>
+            )}
+            {tabVisible === 'diario' && enCria && (
+              <p className="mb-2 text-sm font-semibold text-gray-700"><Ic n="diario" /> Alimento y mortalidad del pie de cría</p>
             )}
             {tabVisible === 'diario' && (
               <TabDiarioCerdos key={loteActual.id} loteActual={loteActual} onLoteUpdated={cargar} onIrAlimento={() => setActiveTab('alimento')} />
@@ -384,7 +397,7 @@ export default function CerdosPage() {
         corral={lugarParaLote}
         onCreated={lote => {
           setLotes(prev => [...prev, lote])
-          setActiveTab(lote.sistema === 'cria' ? 'cerdas' : 'alimento')
+          setActiveTab(lote.sistema === 'cria' ? 'diario' : 'alimento')
           cargar()
         }}
       />

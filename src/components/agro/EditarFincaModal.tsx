@@ -16,6 +16,7 @@ import SelectorReferencia from './aves/referencias/SelectorReferencia'
 import { configAvesParaGuardar, leerConfigAves } from '@/lib/configAves'
 import type { Json } from '@/types/database'
 import NavesFinca from './cerdos/NavesFinca'
+import SistemaGranja from './cerdos/SistemaGranja'
 
 type Finca = {
   id: string
@@ -371,7 +372,7 @@ export default function EditarFincaModal({ open, onClose, finca, onUpdated, onDe
                   : 'Los lugares fijos donde entran las aves. Agrega uno cuando se construya, o corrige su nombre o su medida.'}
               </p>
               {especie === 'cerdos'
-                ? <NavesFinca fincaId={finca.id} onCambio={onUpdated} />
+                ? <div className="space-y-4"><SistemaGranja fincaId={finca.id} etapas={finca.etapas_cerdos} onCambio={onUpdated} /><NavesFinca fincaId={finca.id} onCambio={onUpdated} /></div>
                 : <GalponesFinca fincaId={finca.id} especie={especie} onCambio={onUpdated} />}
             </div>
           ))}

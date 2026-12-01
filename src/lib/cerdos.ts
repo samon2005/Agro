@@ -89,6 +89,40 @@ export function etapasDeFinca(etapas: string[] | null | undefined): EtapaCerdos[
   return propias.length > 0 ? propias : (validas as EtapaCerdos[]).slice()
 }
 
+/**
+ * El sistema de la granja (José, 23 nov 2026): hasta dónde llega con sus cerdos.
+ * Se guarda como las etapas que maneja (fincas.etapas_cerdos). La venta se hace al
+ * terminar la última etapa del sistema: una granja de solo cría vende al destete,
+ * una de engorde compra el lechón destetado y vende al final de la ceba.
+ */
+export const SISTEMAS_GRANJA = [
+  { value: 'ciclo_completo', label: 'Ciclo completo', detalle: 'Cría, precebo, levante y ceba hasta la venta', etapas: ['cria', 'lactancia', 'precebo', 'levante', 'ceba'] },
+  { value: 'cria', label: 'Solo cría', detalle: 'Los lechones se venden al destete', etapas: ['cria', 'lactancia'] },
+  { value: 'cria_precebo', label: 'Cría y precebo', detalle: 'Se venden al salir de precebo', etapas: ['cria', 'lactancia', 'precebo'] },
+  { value: 'engorde', label: 'Solo engorde', detalle: 'Compra lechones destetados y los engorda hasta la venta', etapas: ['precebo', 'levante', 'ceba'] },
+  { value: 'levante_ceba', label: 'Levante y ceba', detalle: 'Compra cerdos de precebo y los engorda', etapas: ['levante', 'ceba'] },
+] as const satisfies readonly { value: string; label: string; detalle: string; etapas: readonly EtapaCerdos[] }[]
+
+export type SistemaGranja = typeof SISTEMAS_GRANJA[number]['value']
+
+/** El sistema que corresponde a las etapas marcadas (null si es una combinación propia). */
+export function sistemaDeGranja(etapas: string[] | null | undefined): SistemaGranja | null {
+  const propias = etapasDeFinca(etapas)
+  return SISTEMAS_GRANJA.find(s => s.etapas.length === propias.length && s.etapas.every(e => propias.includes(e)))?.value ?? null
+}
+
+/** La etapa que sigue a esta en la granja; null si con esta termina y se vende. */
+export function siguienteEtapa(etapa: string, etapas: string[] | null | undefined): EtapaCerdos | null {
+  const orden = ETAPAS_CERDOS.map(e => e.value) as string[]
+  const propias = etapasDeFinca(etapas)
+  return (propias.filter(e => orden.indexOf(e) > orden.indexOf(etapa)).sort((a, b) => orden.indexOf(a) - orden.indexOf(b))[0]) ?? null
+}
+
+/** La granja vende los lechones al destete: no maneja el precebo ni lo que sigue. */
+export function vendeAlDestete(etapas: string[] | null | undefined): boolean {
+  return siguienteEtapa('lactancia', etapas) == null
+}
+
 /** La finca cría cuando maneja la gestación o la lactancia. */
 export function fincaCria(etapas: string[] | null | undefined): boolean {
   const propias = etapasDeFinca(etapas)

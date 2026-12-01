@@ -13,6 +13,8 @@ interface Props {
   lineaId: string
   /** Solo las copias de la finca se pueden ajustar */
   editable: boolean
+  /** Se guardaron las fases (para que quien las muestra las vuelva a leer) */
+  onGuardadas?: () => void
 }
 
 interface Borrador {
@@ -51,7 +53,7 @@ function criterio(f: FaseAlimento) {
  * Las fases de alimentación de una referencia: qué alimento le toca al lote por
  * edad (levante) o por su postura (producción). Las copias de la finca se ajustan.
  */
-export default function FasesAlimentoReferencia({ lineaId, editable }: Props) {
+export default function FasesAlimentoReferencia({ lineaId, editable, onGuardadas }: Props) {
   const supabase = createClient()
   const [fases, setFases] = useState<{ id: string; lista: FaseAlimento[] } | null>(null)
   const [borrador, setBorrador] = useState<Borrador[] | null>(null)
@@ -114,6 +116,7 @@ export default function FasesAlimentoReferencia({ lineaId, editable }: Props) {
     if (error) { toast.error('No se pudieron guardar las fases'); return }
     setBorrador(null)
     toast.success('Fases de alimentación guardadas')
+    onGuardadas?.()
   }
 
   if (lista == null) return null

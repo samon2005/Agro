@@ -8,6 +8,13 @@ import { cn } from '@/lib/utils'
 import { hoyLocal } from '@/lib/fechas'
 import { compararConRango, semanaDeVida } from '@/lib/referencias'
 import { useReferencia } from '@/lib/useReferencia'
+import { dbGenerico } from '@/lib/especiesConfig'
+import { toast } from 'sonner'
+import { Button } from '@/components/ui/button'
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import FasesAlimentoReferencia from '@/components/agro/aves/referencias/FasesAlimentoReferencia'
+import { permisos } from '@/lib/roles'
+import { useRolFinca } from '@/components/agro/RolProvider'
 import { useResumenSemanal } from '@/lib/useResumenSemanal'
 import {
   alimentoSirveParaFase, cargarFases, faseSugerida, CATEGORIA_FASE_LABEL, CATEGORIAS_ALIMENTO_AVES, type FaseAlimento,
@@ -34,7 +41,15 @@ const CATEGORIA_ALIMENTO = Object.fromEntries(CATEGORIAS_ALIMENTO_AVES.map(c => 
  * cuánto se espera que coma por ave y para todo el galpón, y cómo va lo real.
  * Todo son sugerencias de la guía, para revisar con el nutricionista.
  */
-export default function ProgramaAlimentacion({ lote, consumoKgDia, alimento }: Props) {
+export default function ProgramaAlimentacion({ lote: loteProp, consumoKgDia, alimento }: Props) {
+  // Si la finca hace su propio programa, el galpón pasa a usar esa copia de la guía
+  const [refPropia, setRefPropia] = useState<{ lote: string; id: string } | null>(null)
+  const lote = refPropia?.lote === loteProp.id ? { ...loteProp, referencia_id: refPropia.id } : loteProp
+  const { manejarLotes } = permisos(useRolFinca())
+  const [editor, setEditor] = useState(false)
+  const [linea, setLinea] = useState<{ id: string; nombre: string; deLaFinca: boolean } | null>(null)
+  const [copiando, setCopiando] = useState(false)
+  const [recarga, setRecarga] = useState(0)
   const ref = useReferencia(lote.referencia_id)
   const [fases, setFases] = useState<{ id: string; lista: FaseAlimento[] } | null>(null)
   const [peso, setPeso] = useState<{ id: string; g: number | null } | null>(null)
@@ -45,8 +60,26 @@ export default function ProgramaAlimentacion({ lote, consumoKgDia, alimento }: P
     let vigente = true
     const id = lote.referencia_id
     cargarFases(createClient(), id).then(lista => { if (vigente) setFases({ id, lista }) })
+    createClient().from('lineas_referencia').select('id, nombre, finca_id').eq('id', id).maybeSingle()
+      .then(({ data }) => { if (vigente && data) setLinea({ id: data.id, nombre: data.nombre, deLaFinca: data.finca_id != null }) })
     return () => { vigente = false }
-  }, [lote.referencia_id])
+  }, [lote.referencia_id, recarga])
+
+  /** El programa de la guía no se toca: se copia para la finca y el galpón pasa a usar la copia */
+  async function hacerPropio() {
+    if (!linea) return
+    setCopiando(true)
+    const supabase = createClient()
+    const { data, error } = await dbGenerico(supabase).rpc('copiar_referencia', {
+      p_linea: linea.id, p_finca: lote.finca_id, p_nombre: `${linea.nombre.replace(/ \(finca\)$/, '')} (finca)`,
+    })
+    if (error || !data) { setCopiando(false); toast.error('No se pudo crear el programa de la finca'); return }
+    const { error: errL } = await supabase.from('lotes_aves').update({ referencia_id: data as string }).eq('id', lote.id)
+    setCopiando(false)
+    if (errL) { toast.error('Se creó el programa, pero el galpón no quedó usándolo'); return }
+    setRefPropia({ lote: lote.id, id: data as string })
+    toast.success('Programa de la finca creado: ajústalo a tu manejo')
+  }
 
   useEffect(() => {
     let vigente = true
@@ -94,7 +127,14 @@ export default function ProgramaAlimentacion({ lote, consumoKgDia, alimento }: P
   return (
     <Card>
       <CardHeader className="pb-2">
-        <CardTitle className="text-sm font-semibold text-gray-700"><Ic n="meta" /> Programa de alimentación</CardTitle>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <CardTitle className="text-sm font-semibold text-gray-700"><Ic n="meta" /> Programa de alimentación</CardTitle>
+          {manejarLotes && linea && (
+            <Button size="sm" variant="outline" onClick={() => setEditor(true)}>
+              <Ic n="editar" /> {linea.deLaFinca ? 'Editar programa' : 'Ver o cambiar programa'}
+            </Button>
+          )}
+        </div>
         <p className="text-xs text-gray-400">
           Semana {vida ?? '—'} de vida · según la referencia del galpón. Son sugerencias de la guía: confírmalas con tu nutricionista.
         </p>
@@ -176,6 +216,27 @@ export default function ProgramaAlimentacion({ lote, consumoKgDia, alimento }: P
           </div>
         )}
       </CardContent>
+      {editor && linea && (
+        <Dialog open onOpenChange={v => !v && setEditor(false)}>
+          <DialogContent className="max-h-[90vh] max-w-3xl overflow-y-auto">
+            <DialogHeader>
+              <DialogTitle><Ic n="alimento" /> Programa de alimentación · {lote.nombre}</DialogTitle>
+              <p className="text-sm text-gray-500">
+                {linea.deLaFinca
+                  ? `Es el programa propio de la finca (${linea.nombre}): agrega, quita o cambia fases.`
+                  : `Es el sugerido por la guía (${linea.nombre}). Se puede seguir así, o hacer uno propio de la finca a partir de él.`}
+              </p>
+            </DialogHeader>
+            {!linea.deLaFinca && (
+              <div className="flex flex-wrap items-center gap-2 rounded-lg bg-green-50 px-3 py-2 text-sm text-green-900">
+                <span className="flex-1">¿La finca maneja otro programa?</span>
+                <Button size="sm" onClick={hacerPropio} disabled={copiando}>{copiando ? 'Creando…' : 'Hacer el programa de la finca'}</Button>
+              </div>
+            )}
+            <FasesAlimentoReferencia key={linea.id} lineaId={linea.id} editable={linea.deLaFinca} onGuardadas={() => setRecarga(n => n + 1)} />
+          </DialogContent>
+        </Dialog>
+      )}
     </Card>
   )
 }

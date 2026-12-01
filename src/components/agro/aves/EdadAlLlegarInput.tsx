@@ -32,13 +32,9 @@ export default function EdadAlLlegarInput({ valor, unidad, onChange, ayuda, plac
           {(['dias', 'semanas'] as const).map(u => (
             <button
               key={u} type="button" role="radio" aria-checked={unidad === u}
-              onClick={() => {
-                // Al cambiar de unidad se convierte el número, para no perder lo escrito
-                const n = Number(valor)
-                const convertido = valor.trim() === '' || !Number.isFinite(n) ? valor
-                  : u === 'dias' ? String(Math.round(n * 7)) : String(Math.round((n / 7) * 10) / 10)
-                onChange(unidad === u ? valor : convertido, u)
-              }}
+              // Al cambiar de unidad el número queda igual: solo cambia si son días o
+              // semanas. Convertirlo solo confundía al registrar (José, 23 nov 2026).
+              onClick={() => onChange(valor, u)}
               className={cn('h-8 rounded-md px-2.5 text-xs font-medium transition-colors',
                 unidad === u ? 'bg-white text-green-800 shadow-sm' : 'text-gray-500 hover:text-gray-800')}
             >

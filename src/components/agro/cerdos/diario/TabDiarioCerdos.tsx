@@ -1,6 +1,7 @@
 'use client'
 
 import SugerenciasGrupo from './SugerenciasGrupo'
+import { useFinca } from '@/components/agro/FincaProvider'
 import { useState, useEffect, useCallback } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -124,7 +125,8 @@ export default function TabDiarioCerdos({ loteActual, onLoteUpdated, onIrAliment
   const mostrarAgua = cfg.opciones.medirAgua || registros.some(r => r.agua_litros != null)
   const kg1 = (v: number) => v.toLocaleString('es-CO', { maximumFractionDigits: 1 })
   // Alertas del grupo: día sin registrar, mortalidad alta, comieron menos de lo esperado
-  const alertas = loading ? [] : alertasParaRol(alertasGrupo({ grupo: loteActual, registros, mortalidad, pesajes, clinicaAbierta: clinica, cfg, hoy: hoyStr }), rolFinca)
+  const { fincaActual } = useFinca()
+  const alertas = loading ? [] : alertasParaRol(alertasGrupo({ grupo: loteActual, registros, mortalidad, pesajes, clinicaAbierta: clinica, etapasFinca: fincaActual?.etapas_cerdos, cfg, hoy: hoyStr }), rolFinca)
 
   return (
     <div className="space-y-4">

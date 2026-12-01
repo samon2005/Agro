@@ -53,6 +53,8 @@ export default function FichaCerdaModal({ open, onClose, cerda, onCambio }: Prop
   const [lechones, setLechones] = useState<Lechon[]>([])
   const [eventos, setEventos] = useState<EventoClinico[]>([])
   const [gestacion, setGestacion] = useState<EventoGestacion[]>([])
+  // Por qué naves ha pasado (migración 095): a parideras, de vuelta a gestación…
+  const [traslados, setTraslados] = useState<{ id: string; fecha: string; motivo: string; desde: string | null; hacia: string | null; puesto: number | null }[]>([])
 
   useEffect(() => {
     if (!open || !cerda) return
@@ -65,7 +67,9 @@ export default function FichaCerdaModal({ open, onClose, cerda, onCambio }: Prop
       supabase.from('lechones_cerdos').select('*').eq('madre_id', cerda.id).order('numero'),
       supabase.from('eventos_clinicos_cerdos').select('*').eq('reproductora_id', cerda.id).order('fecha', { ascending: false }),
       supabase.from('eventos_gestacion_cerdos').select('*').eq('reproductora_id', cerda.id).order('fecha', { ascending: false }),
-    ]).then(([s, p, d, l, e, g]) => {
+      supabase.from('traslados_cerdas').select('id, fecha, motivo, desde_id, hacia_id, hacia_puesto').eq('reproductora_id', cerda.id).order('fecha', { ascending: false }).order('created_at', { ascending: false }),
+      supabase.from('instalaciones').select('id, nombre').eq('finca_id', cerda.finca_id).eq('especie', 'cerdos'),
+    ]).then(([s, p, d, l, e, g, t, inst]) => {
       if (!vigente) return
       setServicios(s.data ?? [])
       setPartos(p.data ?? [])
@@ -73,6 +77,11 @@ export default function FichaCerdaModal({ open, onClose, cerda, onCambio }: Prop
       setLechones(l.data ?? [])
       setEventos(e.data ?? [])
       setGestacion(g.data ?? [])
+      const nombre = new Map((inst.data ?? []).map(i => [i.id, i.nombre]))
+      setTraslados((t.data ?? []).map(x => ({
+        id: x.id, fecha: x.fecha, motivo: x.motivo, puesto: x.hacia_puesto,
+        desde: x.desde_id ? nombre.get(x.desde_id) ?? null : null, hacia: x.hacia_id ? nombre.get(x.hacia_id) ?? null : null,
+      })))
       setLoading(false)
     })
     return () => { vigente = false }
@@ -114,9 +123,9 @@ export default function FichaCerdaModal({ open, onClose, cerda, onCambio }: Prop
             <Ic n="cerdo" /> Cerda {cerda.codigo}{cerda.nombre ? ` — ${cerda.nombre}` : ''}
           </DialogTitle>
           <p className="text-sm text-gray-500">
-            {cerda.identificacion
-              ? `${cerda.tipo_identificacion ?? 'Identificación'}: ${cerda.identificacion}`
-              : 'Sin arete ni tatuaje registrado'}
+            {cerda.tipo_identificacion
+              ? `${cerda.tipo_identificacion[0].toUpperCase()}${cerda.tipo_identificacion.slice(1)} ${cerda.identificacion && cerda.identificacion !== cerda.codigo ? cerda.identificacion : cerda.codigo}`
+              : `Marca ${cerda.codigo}`}
             {cerda.linea_genetica ? ` · ${cerda.linea_genetica}` : ''}
             {cerda.fecha_nacimiento ? ` · ${edadTexto(cerda.fecha_nacimiento)}` : ''}
             {` · ingresó el ${fmt(cerda.fecha_ingreso)}`}
@@ -294,6 +303,21 @@ export default function FichaCerdaModal({ open, onClose, cerda, onCambio }: Prop
                 )
               })()}
             </section>
+
+            {traslados.length > 0 && (
+              <section className="space-y-2">
+                <h3 className="text-sm font-semibold text-gray-800">Por dónde ha pasado</h3>
+                <ul className="space-y-1 text-sm">
+                  {traslados.map(t => (
+                    <li key={t.id} className="flex flex-wrap gap-x-2 text-gray-600">
+                      <span className="w-24 shrink-0 text-gray-500">{fmt(t.fecha)}</span>
+                      <span>{t.desde ?? '—'} → <strong className="font-medium text-gray-800">{t.hacia ?? '—'}</strong>{t.puesto != null ? ` · puesto ${t.puesto}` : ''}</span>
+                      <span className="text-xs text-gray-400">{t.motivo === 'parto' ? 'para el parto' : t.motivo === 'destete' ? 'después del destete' : ''}</span>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
 
             <section className="space-y-2">
               <h3 className="text-sm font-semibold text-gray-800">Salud</h3>

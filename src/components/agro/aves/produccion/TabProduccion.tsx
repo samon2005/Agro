@@ -617,6 +617,16 @@ export default function TabProduccion({ loteActual, onLoteUpdated, onLoteDeleted
   const viabilidad = loteActual.aves_iniciales > 0 ? 100 - Number(mortPct) : null
   const semanasCiclo = loteActual.semanas_ciclo_postura ?? null
   const semanasHastaPostura = semanasFaltantesPostura != null ? semanasEnGalpon + 1 + semanasFaltantesPostura : null
+  // Levante y venta: el camino es hacia la venta de las pollas, no hacia la postura
+  const semanaVidaLevante = loteActual.fecha_nacimiento
+    ? Math.floor((new Date(fechaVista + 'T00:00:00').getTime() - new Date(loteActual.fecha_nacimiento + 'T00:00:00').getTime()) / (7 * MS_DIA)) + 1
+    : null
+  const diasParaVenta = loteActual.fecha_salida_programada
+    ? Math.round((new Date(loteActual.fecha_salida_programada + 'T00:00:00').getTime() - new Date(fechaVista + 'T00:00:00').getTime()) / MS_DIA)
+    : null
+  const semanasHastaVenta = loteActual.fecha_salida_programada
+    ? Math.max(1, Math.ceil((new Date(loteActual.fecha_salida_programada + 'T00:00:00').getTime() - new Date(loteActual.fecha_inicio + 'T00:00:00').getTime()) / (7 * MS_DIA)))
+    : null
   const botonAlimento = onIrAlimento
     ? { texto: 'Registrar alimento', onClick: onIrAlimento }
     : { texto: 'Registrar alimento', href: `/alimento?lote=${loteActual.id}` }
@@ -773,6 +783,45 @@ export default function TabProduccion({ loteActual, onLoteUpdated, onLoteDeleted
           </Widget>
 
           <Widget className={ANCHO.cuarto} titulo="Mortalidad acumulada" icono="muerte" info="Viabilidad: el % de las aves que entraron que siguen vivas (cuenta las muertes del día y de los eventos clínicos)">
+            <div className="flex flex-col items-start gap-2 sm:flex-row sm:items-center sm:gap-4">
+              <Anillo pct={viabilidad} centro={viabilidad != null ? `${n1(viabilidad)} %` : '—'} sub="viven" estado={Number(mortPct) < 3 ? 'bien' : Number(mortPct) < 6 ? 'revisar' : 'mal'} />
+              <div className="min-w-0 space-y-1.5 text-xs">
+                <Cifra etiqueta="Muertas" valor={mortAcum.toLocaleString('es-CO')} />
+                <p className="text-gray-400">{mortPct.replace('.', ',')} % del lote inicial</p>
+              </div>
+            </div>
+          </Widget>
+        </>) : loteActual.proposito === 'venta_levante' ? (<>
+          {/* Levante y venta: nada de postura (José, 23 nov 2026); el camino es hacia la venta */}
+          <Widget className={ANCHO.cuarto} titulo="Levante" icono="calendario">
+            <Cifra etiqueta="Semana de vida" valor={semanaVidaLevante != null ? String(semanaVidaLevante) : '—'} grande
+              nota={`Semana ${semanasEnGalpon + 1} en el galpón`} />
+            <div className="mt-3">
+              <BarraMeta etiqueta="Camino a la venta" valor={semanasHastaVenta != null ? `${semanasEnGalpon + 1} de ${semanasHastaVenta}` : ''}
+                pct={semanasHastaVenta ? ((semanasEnGalpon + 1) / semanasHastaVenta) * 100 : null}
+                estado={diasParaVenta != null && diasParaVenta < 0 ? 'mal' : 'normal'}
+                nota={loteActual.fecha_salida_programada ? `Venta: ${new Date(loteActual.fecha_salida_programada + 'T00:00:00').toLocaleDateString('es-CO', { day: '2-digit', month: 'short', year: 'numeric' })}` : 'Sin fecha de venta: prográmala en Acciones del lote'} />
+            </div>
+          </Widget>
+
+          <Widget className={ANCHO.cuarto} titulo="Venta de las pollas" icono="recibo">
+            {diasParaVenta == null ? (
+              <Cifra etiqueta="Faltan" valor="—" grande nota="Programa la venta en Acciones del lote" />
+            ) : diasParaVenta < 0 ? (
+              <Cifra etiqueta="Venta" valor={<span className="text-red-700">Pasada {-diasParaVenta} día{diasParaVenta === -1 ? '' : 's'}</span>} grande nota="Registra la venta o cambia la fecha" />
+            ) : (
+              <Cifra etiqueta="Faltan" valor={diasParaVenta >= 14 ? `${Math.floor(diasParaVenta / 7)} semanas` : `${diasParaVenta} día${diasParaVenta === 1 ? '' : 's'}`} grande nota="para venderlas" />
+            )}
+          </Widget>
+
+          <Widget className={ANCHO.cuarto} titulo="Galpón" icono="ubicacion">
+            <div className="grid grid-cols-2 gap-3">
+              <Cifra etiqueta="Densidad" valor={densidad ? `${densidad.replace('.', ',')}` : '—'} nota="aves / m²" grande />
+              <Cifra etiqueta="Aves" valor={avesDelDia.toLocaleString('es-CO')} nota={`de ${loteActual.aves_iniciales.toLocaleString('es-CO')}`} grande />
+            </div>
+          </Widget>
+
+          <Widget className={ANCHO.cuarto} titulo="Mortalidad acumulada" icono="muerte" info="Viabilidad: el % de las aves que entraron que siguen vivas">
             <div className="flex flex-col items-start gap-2 sm:flex-row sm:items-center sm:gap-4">
               <Anillo pct={viabilidad} centro={viabilidad != null ? `${n1(viabilidad)} %` : '—'} sub="viven" estado={Number(mortPct) < 3 ? 'bien' : Number(mortPct) < 6 ? 'revisar' : 'mal'} />
               <div className="min-w-0 space-y-1.5 text-xs">
@@ -1016,12 +1065,12 @@ export default function TabProduccion({ loteActual, onLoteUpdated, onLoteDeleted
                           {(consumoEfectivoPorFecha.get(r.fecha) ?? 0) > 0
                             ? (consumoEfectivoPorFecha.get(r.fecha) ?? 0).toFixed(1)
                             : '—'}
+                          {/* El cambio de consumo va en un punto con su detalle al pasar o tocar,
+                              para no desordenar la tabla (José, 23 nov 2026) */}
                           {cambiosConsumo.has(r.fecha) && (
-                            <span className="ml-2 inline-flex items-center rounded-full bg-amber-100 px-2 py-0.5 text-[0.6875rem] font-semibold text-amber-800">
-                              {cambiosConsumo.get(r.fecha) == null
-                                ? 'Consumo inicial'
-                                : `Cambió de ${Number(cambiosConsumo.get(r.fecha)).toFixed(1)}`}
-                            </span>
+                            <DetallePunto texto={cambiosConsumo.get(r.fecha) == null
+                              ? 'Consumo inicial del galpón'
+                              : `El consumo cambió: antes eran ${Number(cambiosConsumo.get(r.fecha)).toFixed(1)} kg`} />
                           )}
                         </TableCell>
                         <TableCell className="text-right">
@@ -1132,5 +1181,17 @@ export default function TabProduccion({ loteActual, onLoteUpdated, onLoteDeleted
         onDeleted={onLoteDeleted}
       />
     </div>
+  )
+}
+
+/** Un punto pequeño que muestra su detalle al pasar el mouse o al tocarlo */
+function DetallePunto({ texto }: { texto: string }) {
+  return (
+    <span tabIndex={0} aria-label={texto} className="group relative ml-1.5 inline-flex size-4 cursor-help items-center justify-center rounded-full align-middle outline-none">
+      <span className="size-2 rounded-full bg-amber-500" />
+      <span role="tooltip" className="pointer-events-none absolute right-0 bottom-full z-20 mb-1 hidden w-max max-w-48 rounded-md bg-gray-900 px-2 py-1 text-left text-[0.6875rem] font-normal text-white shadow group-hover:block group-focus:block">
+        {texto}
+      </span>
+    </span>
   )
 }

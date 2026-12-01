@@ -19,6 +19,7 @@ import { useResumenSemanal } from '@/lib/useResumenSemanal'
 import { cop, hayPrecios, preciosDeFinca, TAMANOS_HUEVO } from '@/lib/huevos'
 import { cargarDatosCostos, costoPorTamano, costosDeLote, ultimaSemanaPostura, type DatosCostosLote } from '@/lib/costoHuevo'
 import type { Database } from '@/types/database'
+import RentabilidadLevante from './RentabilidadLevante'
 
 type LoteAves = Database['public']['Tables']['lotes_aves']['Row']
 
@@ -54,6 +55,8 @@ export default function TabRentabilidad({ loteActual }: { loteActual: LoteAves }
   }
 
   const r = costosDeLote(loteActual, filas, datos, precios)
+  // Un lote de solo levante no pone: su cuenta es costo por polla contra precio de venta
+  if (loteActual.proposito === 'venta_levante') return <RentabilidadLevante lote={loteActual} filas={filas} costos={r} datos={datos} />
   const ultima = ultimaSemanaPostura(r.semanas)
   const kgSinPrecio = r.semanas.reduce((s, x) => s + x.kgSinPrecio, 0)
   const margenNum = Number(margen.replace(',', '.'))

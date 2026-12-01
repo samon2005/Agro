@@ -6,6 +6,7 @@
  */
 import type { ConfigCerdos, GrupoAnimal } from '@/lib/configCerdos'
 import { pesoEsperado } from '@/lib/indicadoresCerdos'
+import { siguienteEtapa } from '@/lib/cerdos'
 
 export type Prioridad = 'urgente' | 'alta' | 'media'
 /** Quién debe verla. Las urgentes van además al celular cuando llegue esa integración. */
@@ -216,6 +217,8 @@ export function alertasGrupo(p: {
   inicioEtapa?: string
   /** Casos clínicos del grupo sin desenlace */
   clinicaAbierta?: number
+  /** Etapas que maneja la granja (su sistema): con la última se vende en vez de pasar a otra */
+  etapasFinca?: string[] | null
   cfg: ConfigCerdos
   hoy: string
 }): AlertaCerdos[] {
@@ -281,9 +284,25 @@ export function alertasGrupo(p: {
     if (pesaje.peso_promedio >= salida * 0.97) {
       out.push({
         id: `cambio-etapa:${g.id}:${etapa}`, tipo: 'cambio_etapa', prioridad: 'media', para: ['encargado', 'administrador'],
-        texto: etapa === 'ceba' ? `${g.nombre}: listo para la venta` : `${g.nombre}: listo para pasar a ${etapa === 'precebo' ? 'levante' : 'ceba'}`,
+        texto: textoSiguiente(g.nombre, etapa, p.etapasFinca),
         detalle: `Pesaron ${Number(pesaje.peso_promedio).toLocaleString('es-CO', { maximumFractionDigits: 1 })} kg; la etapa termina en ${salida} kg.`,
         fecha: pesaje.fecha, sujeto,
+      })
+    }
+  }
+
+  // Tiempo de la etapa cumplido (los días los pone el productor en Parámetros, José):
+  // toca pasar el grupo a la nave de la siguiente etapa, o venderlo si es la última de la granja
+  const diasEtapa = etapa ? cfg.engorde[etapa].dias : null
+  if (etapa && diasEtapa && !out.some(a => a.tipo === 'cambio_etapa')) {
+    const fin = sumar(p.inicioEtapa ?? g.fecha_ingreso, diasEtapa)
+    const faltan = diasEntre(hoy, fin)
+    if (faltan <= 2) {
+      out.push({
+        id: `fin-etapa:${g.id}:${etapa}:${fin}`, tipo: 'cambio_etapa', prioridad: faltan < 0 ? 'alta' : 'media', para: ['encargado', 'administrador'],
+        texto: textoSiguiente(g.nombre, etapa, p.etapasFinca),
+        detalle: `${faltan < 0 ? `Cumplió el ${fechaCorta(fin)}` : faltan === 0 ? 'Cumple hoy' : `Cumple el ${fechaCorta(fin)}`} sus ${diasEtapa} días de ${etapa}.`,
+        fecha: fin, sujeto,
       })
     }
   }
@@ -338,4 +357,10 @@ export function alertasGrupo(p: {
 export function alertasParaRol<T extends { para: string[] }>(alertas: T[], rol: string | null): T[] {
   if (rol === 'propietario' || rol === 'administrador' || rol === 'asesor') return alertas
   return alertas.filter(a => a.para.includes('encargado'))
+}
+
+/** "listo para pasar a levante" o "listo para la venta" si con esta etapa termina la granja */
+function textoSiguiente(nombre: string, etapa: string, etapasFinca: string[] | null | undefined): string {
+  const sigue = siguienteEtapa(etapa, etapasFinca)
+  return sigue ? `${nombre}: listo para pasar a ${sigue}` : `${nombre}: listo para la venta`
 }

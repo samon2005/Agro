@@ -40,7 +40,6 @@ function defaultForm(lote: LoteCerdos, naveId: string, r?: Reproductora | null) 
     codigo: r?.codigo ?? '',
     nombre: r?.nombre ?? '',
     tipo_identificacion: r?.tipo_identificacion ?? 'arete',
-    identificacion: r?.identificacion ?? '',
     linea_genetica: r?.linea_genetica ?? lote.linea_genetica ?? '',
     fecha_nacimiento: r?.fecha_nacimiento ?? '',
     fecha_ingreso: r?.fecha_ingreso ?? hoyLocal(),
@@ -48,6 +47,10 @@ function defaultForm(lote: LoteCerdos, naveId: string, r?: Reproductora | null) 
     origen: r?.origen ?? '',
     descartada: r?.estado === 'descartada',
     cuarentena: r ? r.cuarentena_hasta != null : false,
+    // Días de cuarentena de esta cerda: los de la granja, o los que ya tenía
+    dias_cuarentena: r?.cuarentena_hasta && r.fecha_ingreso
+      ? String(Math.round((new Date(r.cuarentena_hasta + 'T00:00:00').getTime() - new Date(r.fecha_ingreso + 'T00:00:00').getTime()) / 86400000) + 1)
+      : '',
     peso_kg: r?.peso_kg != null ? String(r.peso_kg) : '',
     observaciones: r?.observaciones ?? '',
   }
@@ -67,10 +70,10 @@ export default function RegistrarReproductoraModal({ open, onClose, lote, naveId
 
   // La cuarentena se cuenta desde el ingreso con los días de la granja; si ya
   // tenía una, se conserva su fecha mientras no cambie el ingreso
-  const cuarentenaHasta = form.cuarentena
-    ? (reproductoraExistente?.cuarentena_hasta && reproductoraExistente.fecha_ingreso === form.fecha_ingreso
-        ? reproductoraExistente.cuarentena_hasta
-        : finCuarentena(form.fecha_ingreso || hoyLocal(), cfg))
+  // Los días se pueden cambiar para cada cerda (José, 23 nov 2026); sin escribirlos, los de la granja
+  const diasCuarentena = form.dias_cuarentena.trim() !== '' ? Number(form.dias_cuarentena) : cfg.reemplazo.diasCuarentena
+  const cuarentenaHasta = form.cuarentena && Number.isInteger(diasCuarentena) && diasCuarentena >= 1
+    ? finCuarentena(form.fecha_ingreso || hoyLocal(), cfg, diasCuarentena)
     : null
 
   const naveElegida = naves.find(n => n.id === form.ubicacion_id) ?? null
@@ -80,7 +83,8 @@ export default function RegistrarReproductoraModal({ open, onClose, lote, naveId
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
-    if (!form.codigo.trim()) { toast.error('El código o número de arete es obligatorio'); return }
+    if (!form.codigo.trim()) { toast.error('El número de la marca de la cerda es obligatorio'); return }
+    if (form.cuarentena && !(Number.isInteger(diasCuarentena) && diasCuarentena >= 1 && diasCuarentena <= 120)) { toast.error('Los días de cuarentena van de 1 a 120'); return }
 
     if (!form.ubicacion_id) { toast.error('Elige la nave de la cerda'); return }
     const nave = naves.find(n => n.id === form.ubicacion_id)
@@ -107,8 +111,9 @@ export default function RegistrarReproductoraModal({ open, onClose, lote, naveId
       puesto,
       codigo: form.codigo.trim(),
       nombre: form.nombre || null,
-      tipo_identificacion: form.identificacion.trim() ? form.tipo_identificacion : null,
-      identificacion: form.identificacion.trim() || null,
+      // El código de la cerda es el número de su marca (arete, muesca, tatuaje o chip): un solo dato (José)
+      tipo_identificacion: form.tipo_identificacion,
+      identificacion: form.codigo.trim(),
       linea_genetica: form.linea_genetica || null,
       fecha_nacimiento: form.fecha_nacimiento || null,
       fecha_ingreso: form.fecha_ingreso,
@@ -126,6 +131,13 @@ export default function RegistrarReproductoraModal({ open, onClose, lote, naveId
       : await supabase.from('reproductoras_cerdos').insert({ ...payload, lote_id: lote.id, finca_id: lote.finca_id }).select('id').single()
 
     if (!error && guardada) {
+      // Si al editarla se cambió de nave, el paso queda en su historia de traslados
+      if (reproductoraExistente && reproductoraExistente.ubicacion_id !== form.ubicacion_id) {
+        await supabase.from('traslados_cerdas').insert({
+          finca_id: lote.finca_id, reproductora_id: guardada.id, desde_id: reproductoraExistente.ubicacion_id, hacia_id: form.ubicacion_id,
+          desde_puesto: reproductoraExistente.puesto, hacia_puesto: puesto, motivo: 'otro',
+        })
+      }
       await actualizarEstadoCerda(supabase, guardada.id, cfg)
       await sincronizarPieDeCria(supabase, lote.id)
     }
@@ -168,14 +180,6 @@ export default function RegistrarReproductoraModal({ open, onClose, lote, naveId
           </div>
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-1">
-              <Label>Código / arete *</Label>
-              <Input placeholder="Ej: H-042" value={form.codigo} onChange={e => set('codigo', e.target.value)} />
-            </div>
-            <div className="space-y-1">
-              <Label>Nombre</Label>
-              <Input placeholder="Opcional" value={form.nombre} onChange={e => set('nombre', e.target.value)} />
-            </div>
-            <div className="space-y-1">
               <Label>Marca con la que se identifica</Label>
               <Select
                 value={form.tipo_identificacion}
@@ -192,12 +196,13 @@ export default function RegistrarReproductoraModal({ open, onClose, lote, naveId
               </Select>
             </div>
             <div className="space-y-1">
-              <Label>Número de esa marca</Label>
-              <Input
-                placeholder="El que lleva puesto el animal"
-                value={form.identificacion}
-                onChange={e => set('identificacion', e.target.value)}
-              />
+              <Label>Número de la marca *</Label>
+              <Input placeholder="Ej: 042" value={form.codigo} onChange={e => set('codigo', e.target.value)} />
+              <p className="text-xs text-gray-400">Es el código de la cerda en toda la app</p>
+            </div>
+            <div className="col-span-2 space-y-1">
+              <Label>Nombre</Label>
+              <Input placeholder="Opcional" value={form.nombre} onChange={e => set('nombre', e.target.value)} />
             </div>
             <div className="space-y-1">
               <Label>Línea genética</Label>
@@ -242,9 +247,17 @@ export default function RegistrarReproductoraModal({ open, onClose, lote, naveId
             <span>
               <span className="font-medium text-gray-800">Entra a cuarentena</span>
               <span className="block text-xs text-gray-500">
-                Para la primeriza que llega a la finca: {cfg.reemplazo.diasCuarentena} días desde el ingreso
+                Para la primeriza que llega a la finca: {diasCuarentena} días desde el ingreso
                 {cuarentenaHasta && `, hasta el ${new Date(cuarentenaHasta + 'T00:00:00').toLocaleDateString('es-CO', { day: 'numeric', month: 'long' })}`}.
               </span>
+              {form.cuarentena && (
+                <span className="mt-2 flex items-center gap-2 text-xs text-gray-600">
+                  Días de cuarentena
+                  <Input type="number" min="1" max="120" className="h-8 w-20" placeholder={String(cfg.reemplazo.diasCuarentena)}
+                    value={form.dias_cuarentena} onChange={e => set('dias_cuarentena', e.target.value)} />
+                  <span className="text-gray-400">Los de la granja: {cfg.reemplazo.diasCuarentena} (en Parámetros)</span>
+                </span>
+              )}
             </span>
           </label>
           {reproductoraExistente && (

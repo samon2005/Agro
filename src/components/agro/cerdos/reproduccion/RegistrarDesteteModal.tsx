@@ -16,7 +16,10 @@ import { cop } from '@/lib/huevos'
 import { cn } from '@/lib/utils'
 import { dbGenerico } from '@/lib/especiesConfig'
 import { useFinca } from '@/components/agro/FincaProvider'
+import { trasladarCerda } from '@/lib/trasladosCerdas'
+import { usoCorralLabel, type NaveRef } from '@/lib/instalaciones'
 import {
+  vendeAlDestete,
   diasDesde,
   tallasDeFinca, tallaDePeso, describirTallas, type TallaDestete,
 } from '@/lib/cerdos'
@@ -39,6 +42,8 @@ interface Props {
   /** Camadas todavía sin destetar */
   partos: Parto[]
   partoPreseleccionado?: Parto | null
+  /** Las naves de cría: al destetar, la cerda vuelve a gestación */
+  naves?: NaveRef[]
   onCreated: () => void
 }
 
@@ -50,7 +55,7 @@ interface CorralPrecebo { corral: Instalacion; loteActivo: { nombre: string; ani
  * La camada se va a un corral de precebo o se vende; en los dos casos los
  * lechones dejan de estar con la cerda y pasan al Historial.
  */
-export default function RegistrarDesteteModal({ open, onClose, lote, hembras, partos, partoPreseleccionado, onCreated }: Props) {
+export default function RegistrarDesteteModal({ open, onClose, lote, hembras, partos, partoPreseleccionado, naves = [], onCreated }: Props) {
   const cfg = useConfigCerdos()
   const supabase = createClient()
   const { fincaActual, refetch: refetchFinca } = useFinca()
@@ -69,6 +74,8 @@ export default function RegistrarDesteteModal({ open, onClose, lote, hembras, pa
   const [precio, setPrecio] = useState('')
   const [cliente, setCliente] = useState('')
   const [observaciones, setObservaciones] = useState('')
+  // A qué nave vuelve la cerda (José): la de gestación, si la granja la tiene
+  const [vuelveA, setVuelveA] = useState('')
   const [tallas, setTallas] = useState<TallaDestete[]>(tallasDeFinca(null))
   const [editandoTallas, setEditandoTallas] = useState(false)
   const [formTallas, setFormTallas] = useState<{ nombre: string; desde: string }[]>([])
@@ -77,7 +84,8 @@ export default function RegistrarDesteteModal({ open, onClose, lote, hembras, pa
     if (!open) return
     setPartoId(partoPreseleccionado?.id ?? '')
     setFecha(hoyLocal())
-    setDestino('')
+    // Una granja de solo cría vende los lechones al destete
+    setDestino(vendeAlDestete(fincaActual?.etapas_cerdos) ? 'venta' : '')
     setCorralId('')
     setPrecio('')
     setCliente('')
@@ -122,6 +130,12 @@ export default function RegistrarDesteteModal({ open, onClose, lote, hembras, pa
 
   const parto = partos.find(p => p.id === partoId) ?? null
   const hembra = parto ? hembras.find(h => h.id === parto.reproductora_id) : null
+  const navesGestacion = naves.filter(n => n.uso === 'gestacion' && n.id !== hembra?.ubicacion_id)
+  const otrasNaves = naves.filter(n => n.id !== hembra?.ubicacion_id && n.uso !== 'gestacion')
+  useEffect(() => {
+    if (open) setVuelveA(navesGestacion[0]?.id ?? '')
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, hembra?.id])
   const diasLactancia = parto ? diasDesde(parto.fecha_parto, fecha) : null
   const conLechones = lechones.length > 0
   const marcados = lechones.filter(l => salen[l.id])
@@ -197,14 +211,21 @@ export default function RegistrarDesteteModal({ open, onClose, lote, hembras, pa
     })
     // La cerda queda vacía (o en recuperación si el destete es de días atrás): lib/estadoCerda
     if (!error) await actualizarEstadoCerda(supabase, parto.reproductora_id, cfg)
+    // Y vuelve a la nave de gestación para su próximo celo (lib/trasladosCerdas)
+    const naveVuelta = naves.find(n => n.id === vuelveA)
+    let errTraslado: string | null = null
+    if (!error && hembra && naveVuelta) {
+      errTraslado = (await trasladarCerda(supabase, { cerda: hembra, hacia: naveVuelta, puesto: null, motivo: 'destete', fecha })).error
+    }
     setLoading(false)
     if (error) {
       toast.error(error.hint === 'destete' ? error.message : 'No se pudo registrar el destete')
       return
     }
-    toast.success(destino === 'corral'
+    toast.success(`${destino === 'corral'
       ? `Destete registrado: ${cantidad} lechones pasan a ${corralElegido!.corral.nombre}`
-      : `Destete registrado: ${cantidad} lechones vendidos por ${cop(cantidad * Number(precio))}`)
+      : `Destete registrado: ${cantidad} lechones vendidos por ${cop(cantidad * Number(precio))}`}${naveVuelta && !errTraslado ? ` · ${hembra?.codigo} vuelve a ${naveVuelta.nombre}` : ''}`)
+    if (errTraslado) toast.error(`El destete quedó, pero la cerda no se trasladó: ${errTraslado}`)
     onCreated()
     onClose()
   }
@@ -396,6 +417,17 @@ export default function RegistrarDesteteModal({ open, onClose, lote, hembras, pa
               </div>
             )}
           </div>
+
+          {/* La cerda vuelve a gestación: allí se maneja su celo y su servicio */}
+          {parto && naves.length > 1 && (
+            <div className="space-y-1">
+              <Label>{hembra?.codigo ?? 'La cerda'} vuelve a</Label>
+              <select value={vuelveA} onChange={e => setVuelveA(e.target.value)} className="h-9 w-full rounded-lg border border-gray-200 bg-white px-2 text-sm">
+                <option value="">Se queda en esta nave</option>
+                {[...navesGestacion, ...otrasNaves].map(n => <option key={n.id} value={n.id}>{n.nombre} · {usoCorralLabel(n.uso)?.toLowerCase() ?? 'sin tipo'}</option>)}
+              </select>
+            </div>
+          )}
 
           <div className="space-y-1">
             <Label>Observaciones</Label>

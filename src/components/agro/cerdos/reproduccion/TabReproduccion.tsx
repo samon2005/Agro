@@ -34,6 +34,9 @@ import { BandejaAlertas } from '@/components/ui/widgets/Alertas'
 import { Ic } from '@/components/ui/icon'
 import MachosModal from './MachosModal'
 import AdopcionModal from './AdopcionModal'
+import TrasladarCerdaModal from './TrasladarCerdaModal'
+import ResumenNaveCria from './ResumenNaveCria'
+import type { MotivoTraslado } from '@/lib/trasladosCerdas'
 
 type LoteCerdos = Database['public']['Tables']['lotes_cerdos']['Row']
 type Reproductora = Database['public']['Tables']['reproductoras_cerdos']['Row']
@@ -55,6 +58,23 @@ interface Props {
   nave: NaveRef
   /** Las naves de cría de la granja, para pasar una cerda de una a otra */
   naves: NaveRef[]
+  /**
+   * 'resumen': lo que pasa con las cerdas de la nave (va en Diario, la primera pestaña).
+   * 'registro': hembras, servicios, partos… según la etapa de la nave (José, 23 nov 2026).
+   */
+  modo?: 'resumen' | 'registro'
+}
+
+/**
+ * Lo que se maneja en cada nave según su etapa (José): en gestación, celos y
+ * servicios; en parideras, el parto, la lactancia y el destete. Si la granja no
+ * tiene nave de parideras, la de gestación lo maneja todo.
+ */
+function subTabsDeNave(uso: string | null, hayParideras: boolean): SubTab[] {
+  if (uso === 'gestacion') return hayParideras ? ['hembras', 'servicios'] : ['hembras', 'servicios', 'partos', 'lechones', 'destetes']
+  if (uso === 'parideras') return ['hembras', 'partos', 'lechones', 'destetes']
+  if (uso === 'cuarentena' || uso === 'berraco') return ['hembras']
+  return ['hembras', 'servicios', 'partos', 'lechones', 'destetes']
 }
 
 /**
@@ -62,10 +82,10 @@ interface Props {
  * destetes. Lo que ya terminó (camadas destetadas y sus lechones) sale de aquí y
  * queda en el Historial.
  */
-export default function TabReproduccion({ loteActual, onLoteUpdated, nave, naves }: Props) {
+export default function TabReproduccion({ loteActual, onLoteUpdated, nave, naves, modo = 'registro' }: Props) {
   const cfg = useConfigCerdos()
   const supabase = createClient()
-  const [subTab, setSubTab] = useState<SubTab>('hembras')
+  const [subTabElegido, setSubTab] = useState<SubTab>('hembras')
   const rolFinca = useRolFinca()
   const [hembras, setHembras] = useState<Reproductora[]>([])
   const [servicios, setServicios] = useState<Servicio[]>([])
@@ -94,6 +114,8 @@ export default function TabReproduccion({ loteActual, onLoteUpdated, nave, naves
   const [modalAdopcion, setModalAdopcion] = useState(false)
   const [partoParaDestete, setPartoParaDestete] = useState<Parto | null>(null)
   const [confirmandoEliminar, setConfirmandoEliminar] = useState<string | null>(null)
+  const [traslado, setTraslado] = useState<{ cerda: Reproductora; motivo: MotivoTraslado } | null>(null)
+  const hayParideras = naves.some(n => n.uso === 'parideras')
 
   const fetchAll = useCallback(async () => {
     setLoading(true)
@@ -266,13 +288,16 @@ export default function TabReproduccion({ loteActual, onLoteUpdated, nave, naves
     fetchAll()
   }
 
-  const subTabs: { id: SubTab; label: string; count: number }[] = [
+  const deLaNave = subTabsDeNave(nave.uso, hayParideras)
+  const subTabs: { id: SubTab; label: string; count: number }[] = ([
     { id: 'hembras', label: 'Hembras', count: activas.length },
     { id: 'servicios', label: 'Servicios', count: servicios.length },
     { id: 'partos', label: 'Partos', count: partos.length },
     { id: 'lechones', label: 'Lechones', count: lechonesLactantes.length },
     { id: 'destetes', label: 'Destetes', count: camadasLactando.length },
-  ]
+  ] as const).filter(t => deLaNave.includes(t.id))
+  const subTab = deLaNave.includes(subTabElegido) ? subTabElegido : deLaNave[0]
+  const sePuedeParir = deLaNave.includes('partos')
 
   return (
     <div className="space-y-4">
@@ -283,7 +308,7 @@ export default function TabReproduccion({ loteActual, onLoteUpdated, nave, naves
             Gestación de {cfg.reproduccion.diasGestacion} días · destete entre los {cfg.reproduccion.lactanciaMin} y los {cfg.reproduccion.lactanciaMax} días · la cerda repite celo a los {cfg.reproduccion.cicloEstral} días si no prendió
           </p>
         </div>
-        <div className="flex flex-wrap gap-2">
+        {modo === 'registro' && <div className="flex flex-wrap gap-2">
           <Button variant="outline" className="text-sm" onClick={() => setModalMachos(true)}>
             <Ic n="cerdo" /> Machos y celadores
           </Button>
@@ -324,9 +349,10 @@ export default function TabReproduccion({ loteActual, onLoteUpdated, nave, naves
               + Registrar destete
             </Button>
           )}
-        </div>
+        </div>}
       </div>
 
+      {modo === 'resumen' && <>
       {/* Lo que hay que hacer con las cerdas de esta nave (motor de alertas: src/lib/alertasCerdos.ts) */}
       <BandejaAlertas titulo="Para hacer" alertas={[
         // Cerdas que conviene revisar para descarte (lib/reproduccionCerdos; los criterios están en Parámetros)
@@ -335,7 +361,14 @@ export default function TabReproduccion({ loteActual, onLoteUpdated, nave, naves
           texto: `${c.cerda.codigo}: candidata a descarte (${c.puntaje}/100)`,
           detalle: `${c.razones.join(' · ')}. Es una sugerencia para los profesores, no una decisión.`,
         })),
-        ...alertas.map(a => ({ id: a.id, nivel: nivelBandeja(a.prioridad), texto: a.texto, detalle: a.detalle })),
+        ...alertas.map(a => {
+          // El aviso de parideras trae el botón para hacer el traslado ahí mismo
+          const cerda = a.tipo === 'traslado_parideras' ? hembraPorId.get(a.sujeto.id) : undefined
+          return {
+            id: a.id, nivel: nivelBandeja(a.prioridad), texto: a.texto, detalle: a.detalle,
+            ...(cerda && hayParideras ? { accion: { texto: 'Pasar a parideras', onClick: () => setTraslado({ cerda, motivo: 'parto' }) } } : {}),
+          }
+        }),
         ...(porConfirmar.length > 0 ? [{
           id: 'por-confirmar', nivel: 'revisar' as const,
           texto: `${porConfirmar.length} ${porConfirmar.length === 1 ? 'hembra servida lleva' : 'hembras servidas llevan'} ${cfg.reproduccion.diaConfirmacion} días o más sin confirmar preñez`,
@@ -367,6 +400,16 @@ export default function TabReproduccion({ loteActual, onLoteUpdated, nave, naves
         )}
       </div>
 
+      {!loading && (
+        <ResumenNaveCria nave={nave} hembras={hembras} estados={estados} servicios={serviciosActivos} camadas={camadasLactando}
+          lechones={lechones} cfg={cfg} hayParideras={hayParideras}
+          onTrasladar={(cerda, motivo) => setTraslado({ cerda, motivo })}
+          onDestetar={p => { setPartoParaDestete(p); setModalDestete(true) }}
+          onVerCerda={setFichaCerda} />
+      )}
+      </>}
+
+      {modo === 'registro' && <>
       <div className="flex flex-wrap gap-x-2 border-b border-gray-200 pb-0">
         {subTabs.map(t => (
           <button
@@ -455,9 +498,10 @@ export default function TabReproduccion({ loteActual, onLoteUpdated, nave, naves
                             >
                               {h.codigo}
                             </button>
-                            {h.identificacion && (
+                            {/* El código es el número de su marca: debajo solo va qué marca es */}
+                            {h.tipo_identificacion && (
                               <span className="block text-[0.6875rem] font-normal text-gray-400">
-                                {h.tipo_identificacion ?? 'arete'} {h.identificacion}
+                                {h.tipo_identificacion}{h.identificacion && h.identificacion !== h.codigo ? ` ${h.identificacion}` : ''}
                               </span>
                             )}
                           </TableCell>
@@ -477,6 +521,12 @@ export default function TabReproduccion({ loteActual, onLoteUpdated, nave, naves
                           </TableCell>
                           <TableCell>
                             <div className="flex items-center justify-end gap-1">
+                              {h.estado !== 'descartada' && naves.length > 1 && (
+                                <Button size="sm" variant="ghost" className="h-7 w-7 p-0 text-gray-500" title="Trasladar a otra nave"
+                                  onClick={() => setTraslado({ cerda: h, motivo: nave.uso === 'gestacion' && h.estado === 'gestante' && hayParideras ? 'parto' : nave.uso === 'parideras' ? 'destete' : 'otro' })}>
+                                  <Ic n="flecha" />
+                                </Button>
+                              )}
                               <Button size="sm" variant="ghost" className="h-7 w-7 p-0 text-gray-500" onClick={() => { setHembraEditar(h); setModalHembra(true) }}><Ic n="editar" /></Button>
                               <Button
                                 size="sm" variant="ghost"
@@ -563,14 +613,20 @@ export default function TabReproduccion({ loteActual, onLoteUpdated, nave, naves
                           </TableCell>
                           <TableCell>
                             <div className="flex items-center justify-end gap-1">
-                              {(s.estado === 'pendiente' || s.estado === 'confirmado') && (
+                              {/* El parto se registra en parideras; desde gestación la cerda se traslada */}
+                              {(s.estado === 'pendiente' || s.estado === 'confirmado') && (sePuedeParir ? (
                                 <Button
                                   size="sm" variant="outline" className="h-7 text-xs"
                                   onClick={() => { setServicioParaParto(s); setPartoEditar(null); setModalParto(true) }}
                                 >
                                   + Parto
                                 </Button>
-                              )}
+                              ) : hembraPorId.get(s.reproductora_id) && (
+                                <Button size="sm" variant="outline" className="h-7 text-xs"
+                                  onClick={() => setTraslado({ cerda: hembraPorId.get(s.reproductora_id)!, motivo: 'parto' })}>
+                                  A parideras
+                                </Button>
+                              ))}
                               <Button size="sm" variant="ghost" className="h-7 w-7 p-0 text-gray-500" onClick={() => { setServicioEditar(s); setModalServicio(true) }}><Ic n="editar" /></Button>
                               <Button
                                 size="sm" variant="ghost"
@@ -754,6 +810,7 @@ export default function TabReproduccion({ loteActual, onLoteUpdated, nave, naves
           )}
         </CardContent>
       </Card>
+      </>}
 
       <RegistrarReproductoraModal
         open={modalHembra}
@@ -803,8 +860,13 @@ export default function TabReproduccion({ loteActual, onLoteUpdated, nave, naves
         hembras={activas}
         partos={camadasLactando}
         partoPreseleccionado={partoParaDestete}
+        naves={naves}
         onCreated={() => { fetchAll(); onLoteUpdated() }}
       />
+      {traslado && (
+        <TrasladarCerdaModal cerda={traslado.cerda} naves={naves} motivo={traslado.motivo}
+          onClose={() => setTraslado(null)} onHecho={() => { fetchAll(); onLoteUpdated() }} />
+      )}
       {modalMachos && <MachosModal open={modalMachos} onClose={() => setModalMachos(false)} fincaId={loteActual.finca_id} />}
       {modalAdopcion && (
         <AdopcionModal open={modalAdopcion} onClose={() => setModalAdopcion(false)} fincaId={loteActual.finca_id} hembras={activas}

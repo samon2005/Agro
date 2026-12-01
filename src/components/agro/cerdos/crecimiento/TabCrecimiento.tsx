@@ -21,7 +21,7 @@ import ClasificarPorPesoModal from './ClasificarPorPesoModal'
 import ProgramarPesajeModal from './ProgramarPesajeModal'
 import LoQueVieneGrupo from './LoQueVieneGrupo'
 import { gdpEntre, gdpAcumulada, estadoPesaje, diasHasta } from '@/lib/crecimiento'
-import { etapasEngordeDeFinca } from '@/lib/cerdos'
+import { etapasEngordeDeFinca, siguienteEtapa } from '@/lib/cerdos'
 import { useConfigCerdos } from '@/lib/useConfigCerdos'
 
 type LoteCerdos = Database['public']['Tables']['lotes_cerdos']['Row']
@@ -63,11 +63,33 @@ export default function TabCrecimiento({ loteActual, onLoteUpdated }: Props) {
   const [modalProgramar, setModalProgramar] = useState(false)
 
   // Etapa form
-  const [formEtapa, setFormEtapa] = useState({ fecha: hoyLocal(), etapa_nueva: '', peso_promedio: '', corral_destino: '', observaciones: '' })
+  // La etapa que le sigue según el sistema de la granja; si no hay, se vende (José, 23 nov 2026)
+  const etapaSiguiente = siguienteEtapa(loteActual.etapa_actual, fincaActual?.etapas_cerdos)
+  const formEtapaInicial = () => ({ fecha: hoyLocal(), etapa_nueva: etapaSiguiente ?? '', peso_promedio: '', corral_destino: '', corral_id: '', observaciones: '' })
+  const [formEtapa, setFormEtapa] = useState(formEtapaInicial)
+  // Corrales vacíos de cada etapa: el grupo pasa a la nave de su nueva etapa
+  const [corralesLibres, setCorralesLibres] = useState<{ id: string; nombre: string; nave: string; uso: string | null }[]>([])
   const [savingEtapa, setSavingEtapa] = useState(false)
   // Movimiento form
   const [formMov, setFormMov] = useState({ fecha: hoyLocal(), tipo: '', cantidad: '', peso_promedio: '', destino_origen: '', precio_unitario: '', observaciones: '' })
   const [savingMov, setSavingMov] = useState(false)
+
+  useEffect(() => {
+    let vigente = true
+    Promise.all([
+      supabase.from('instalaciones').select('id, nombre, tipo, uso, padre_id').eq('finca_id', loteActual.finca_id).eq('especie', 'cerdos'),
+      supabase.from('lotes_cerdos').select('id, instalacion_id').eq('finca_id', loteActual.finca_id).eq('estado', 'activo'),
+    ]).then(([inst, lot]) => {
+      if (!vigente) return
+      const lugares = inst.data ?? []
+      const ocupados = new Set((lot.data ?? []).filter(l => l.id !== loteActual.id).map(l => l.instalacion_id))
+      setCorralesLibres(lugares.filter(c => c.tipo === 'corral' && !ocupados.has(c.id) && c.id !== loteActual.instalacion_id).map(c => {
+        const nave = lugares.find(n => n.id === c.padre_id)
+        return { id: c.id, nombre: c.nombre, nave: nave?.nombre ?? '', uso: nave?.uso ?? c.uso }
+      }))
+    })
+    return () => { vigente = false }
+  }, [loteActual.finca_id, loteActual.id, loteActual.instalacion_id, supabase])
 
   const fetchAll = useCallback(async () => {
     setLoading(true)
@@ -121,21 +143,26 @@ export default function TabCrecimiento({ loteActual, onLoteUpdated }: Props) {
   async function saveEtapa(e: React.FormEvent) {
     e.preventDefault()
     if (!formEtapa.etapa_nueva) { toast.error('Selecciona la nueva etapa'); return }
+    const corral = corralesLibres.find(c => c.id === formEtapa.corral_id) ?? null
     setSavingEtapa(true)
     const { error } = await supabase.from('etapas_cerdos').insert({
       lote_id: loteActual.id, finca_id: loteActual.finca_id,
       fecha: formEtapa.fecha, etapa_anterior: loteActual.etapa_actual, etapa_nueva: formEtapa.etapa_nueva,
       peso_promedio: formEtapa.peso_promedio ? Number(formEtapa.peso_promedio) : null,
       numero_animales: loteActual.animales_actuales,
-      corral_destino: formEtapa.corral_destino || null, observaciones: formEtapa.observaciones || null,
+      corral_destino: corral ? `${corral.nave ? `${corral.nave} · ` : ''}${corral.nombre}` : formEtapa.corral_destino || null, observaciones: formEtapa.observaciones || null,
     })
     if (!error) {
-      await supabase.from('lotes_cerdos').update({ etapa_actual: formEtapa.etapa_nueva }).eq('id', loteActual.id)
+      // Con el corral elegido, el grupo queda en la nave de su nueva etapa
+      await supabase.from('lotes_cerdos').update({
+        etapa_actual: formEtapa.etapa_nueva, proximo_cambio_etapa: null,
+        ...(corral ? { instalacion_id: corral.id, corral: corral.nombre } : {}),
+      }).eq('id', loteActual.id)
     }
     setSavingEtapa(false)
     if (error) { toast.error('Error'); return }
     toast.success('Cambio de etapa registrado')
-    setFormEtapa({ fecha: hoyLocal(), etapa_nueva: '', peso_promedio: '', corral_destino: '', observaciones: '' })
+    setFormEtapa(formEtapaInicial())
     fetchAll(); onLoteUpdated()
   }
 
@@ -378,9 +405,25 @@ export default function TabCrecimiento({ loteActual, onLoteUpdated }: Props) {
                     <Input type="number" step="0.1" value={formEtapa.peso_promedio} onChange={e => setFormEtapa(p => ({ ...p, peso_promedio: e.target.value }))} />
                   </div>
                   <div className="space-y-1">
-                    <Label className="text-xs">Corral destino</Label>
-                    <Input placeholder="Ej: Corral B-2" value={formEtapa.corral_destino} onChange={e => setFormEtapa(p => ({ ...p, corral_destino: e.target.value }))} />
+                    <Label className="text-xs">Corral al que pasa</Label>
+                    {formEtapa.etapa_nueva && formEtapa.etapa_nueva !== 'vendido' && corralesLibres.some(c => c.uso === formEtapa.etapa_nueva) ? (
+                      <select value={formEtapa.corral_id} onChange={e => setFormEtapa(p => ({ ...p, corral_id: e.target.value }))}
+                        className="h-9 w-full rounded-lg border border-gray-200 bg-white px-2 text-sm">
+                        <option value="">Se queda donde está</option>
+                        {corralesLibres.filter(c => c.uso === formEtapa.etapa_nueva).map(c => (
+                          <option key={c.id} value={c.id}>{c.nave ? `${c.nave} · ` : ''}{c.nombre}</option>
+                        ))}
+                      </select>
+                    ) : (
+                      <Input placeholder={formEtapa.etapa_nueva && formEtapa.etapa_nueva !== 'vendido' ? 'No hay corrales vacíos de esa etapa' : 'Ej: Corral B-2'}
+                        value={formEtapa.corral_destino} onChange={e => setFormEtapa(p => ({ ...p, corral_destino: e.target.value }))} />
+                    )}
                   </div>
+                  <p className="col-span-2 -mt-1 text-xs text-gray-500">
+                    {etapaSiguiente
+                      ? `Según el sistema de la granja, después de ${loteActual.etapa_actual} sigue ${etapaSiguiente}: el grupo pasa a un corral de esa nave.`
+                      : `Con ${loteActual.etapa_actual} termina el sistema de la granja: lo que sigue es la venta.`}
+                  </p>
                   <div className="col-span-2 flex gap-3">
                     <Input placeholder="Observaciones..." value={formEtapa.observaciones} onChange={e => setFormEtapa(p => ({ ...p, observaciones: e.target.value }))} />
                     <Button type="submit" disabled={savingEtapa} className="shrink-0 bg-orange-600 hover:bg-orange-700 text-white">

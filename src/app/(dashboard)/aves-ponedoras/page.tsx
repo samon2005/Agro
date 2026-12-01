@@ -20,6 +20,7 @@ import { permisos } from '@/lib/roles'
 import VisitasModal from '@/components/agro/comun/VisitasModal'
 import { AccionesResponsive } from '@/components/ui/acciones-responsive'
 import AccionesLoteModal from '@/components/agro/aves/AccionesLoteModal'
+import EditarRegistroLoteModal from '@/components/agro/aves/EditarRegistroLoteModal'
 import RegistrarVentaAvesModal from '@/components/agro/finanzas/RegistrarVentaAvesModal'
 import { PROPOSITO_LABEL } from '@/lib/lotesAves'
 import EditarFincaModal from '@/components/agro/EditarFincaModal'
@@ -86,6 +87,7 @@ export default function AvesPonedorasPage() {
   const [cambiarSalida, setCambiarSalida] = useState(false)
   // Acciones del lote (José): cambiar el propósito, trasladar y vender aves
   const [accionLote, setAccionLote] = useState<'proposito' | 'traslado' | null>(null)
+  const [editarRegistro, setEditarRegistro] = useState(false)
   const [venderAves, setVenderAves] = useState(false)
   const [loteActual, setLoteActual] = useState<LoteAves | null>(null)
   const [loadingLotes, setLoadingLotes] = useState(true)
@@ -369,6 +371,12 @@ export default function AvesPonedorasPage() {
           {!esCerrado(loteActual) && (manejarLotes || puedeVerCostos) && (
             <AccionesResponsive etiqueta="Acciones del lote">
               {manejarLotes && (
+                <button type="button" onClick={() => setEditarRegistro(true)}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-dashed border-gray-300 bg-white px-2.5 py-1.5 text-xs text-gray-600 hover:border-green-600 hover:text-green-800">
+                  <Ic n="editar" className="size-3" /> Editar datos del lote
+                </button>
+              )}
+              {manejarLotes && (
                 <button type="button" onClick={() => setAccionLote('proposito')}
                   className="inline-flex items-center gap-1.5 rounded-full border border-dashed border-gray-300 bg-white px-2.5 py-1.5 text-xs text-gray-600 hover:border-green-600 hover:text-green-800">
                   <Ic n="ciclo" className="size-3" /> Cambiar para qué están
@@ -531,6 +539,10 @@ export default function AvesPonedorasPage() {
         </>
       )}
 
+      {editarRegistro && loteActual && (
+        <EditarRegistroLoteModal lote={loteActual} verDinero={puedeVerCostos}
+          onClose={() => setEditarRegistro(false)} onGuardado={l => { setLoteActual(l); fetchLotes() }} />
+      )}
       {accionLote && loteActual && (
         <AccionesLoteModal accion={accionLote} lote={loteActual} galpones={galpones} ocupados={ocupados}
           onClose={() => setAccionLote(null)} onCambio={l => { setLoteActual(l); fetchLotes() }} />

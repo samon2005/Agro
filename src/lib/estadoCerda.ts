@@ -150,8 +150,8 @@ export function textoEstado(r: ResultadoEstado): string {
 }
 
 /** Último día de cuarentena de una primeriza que entra hoy (o en la fecha dada). */
-export function finCuarentena(fechaIngreso: string, cfg: ConfigCerdos): string {
-  return sumarDias(fechaIngreso, Math.max(cfg.reemplazo.diasCuarentena, 1) - 1)
+export function finCuarentena(fechaIngreso: string, cfg: ConfigCerdos, dias?: number): string {
+  return sumarDias(fechaIngreso, Math.max(dias ?? cfg.reemplazo.diasCuarentena, 1) - 1)
 }
 
 // ─────────────────────────── Guardar el estado en la base ───────────────────────────
