@@ -15,7 +15,8 @@ import RegistrarReproductoraModal from './RegistrarReproductoraModal'
 import RegistrarServicioModal from './RegistrarServicioModal'
 import RegistrarPartoModal from './RegistrarPartoModal'
 import RegistrarDesteteModal from './RegistrarDesteteModal'
-import FichaCerdaModal from './FichaCerdaModal'
+import FichaCerdaModal, { MarcaIncompleto } from './FichaCerdaModal'
+import { faltaEnServicioGuardado } from '@/lib/serviciosCerdas'
 import ResultadoServicioModal from './ResultadoServicioModal'
 import type { Database } from '@/types/database'
 import {
@@ -114,7 +115,9 @@ export default function TabReproduccion({ loteActual, onLoteUpdated, nave, naves
   const [modalAdopcion, setModalAdopcion] = useState(false)
   const [partoParaDestete, setPartoParaDestete] = useState<Parto | null>(null)
   const [confirmandoEliminar, setConfirmandoEliminar] = useState<string | null>(null)
-  const [traslado, setTraslado] = useState<{ cerda: Reproductora; motivo: MotivoTraslado } | null>(null)
+  const [traslado, setTraslado] = useState<{ cerda: Reproductora; motivo: MotivoTraslado; aviso?: string | null } | null>(null)
+  // "Servir" desde la fila de la cerda (CB-01): el servicio se abre con ella ya elegida
+  const [servirCerda, setServirCerda] = useState<string | null>(null)
   const hayParideras = naves.some(n => n.uso === 'parideras')
 
   const fetchAll = useCallback(async () => {
@@ -324,7 +327,7 @@ export default function TabReproduccion({ loteActual, onLoteUpdated, nave, naves
           )}
           {subTab === 'servicios' && (
             <Button
-              onClick={() => { setServicioEditar(null); setModalServicio(true) }}
+              onClick={() => { setServicioEditar(null); setServirCerda(null); setModalServicio(true) }}
               disabled={activas.length === 0}
               className="bg-pink-600 hover:bg-pink-700 text-white text-sm"
             >
@@ -522,6 +525,32 @@ export default function TabReproduccion({ loteActual, onLoteUpdated, nave, naves
                           </TableCell>
                           <TableCell>
                             <div className="flex items-center justify-end gap-1">
+                              {/* CB-01: servir a la vacía, repetidora o que abortó, sin buscarla en el formulario */}
+                              {deLaNave.includes('servicios') && ['vacia', 'repetidora', 'aborto'].includes(h.estado) && (
+                                <Button size="sm" variant="outline" className="h-7 text-xs"
+                                  onClick={() => { setServicioEditar(null); setServirCerda(h.id); setModalServicio(true) }}>
+                                  Servir
+                                </Button>
+                              )}
+                              {/* CB-01: la servida o gestante pasa a parideras; si falta mucho para el parto, se avisa */}
+                              {nave.uso === 'gestacion' && hayParideras && servicioActivo && (h.estado === 'servida' || h.estado === 'gestante') && (() => {
+                                const faltan = servicioActivo.fecha_probable_parto ? diasDesde(hoyStr, servicioActivo.fecha_probable_parto) : null
+                                const aviso = faltan != null && faltan > cfg.reproduccion.avisoParto
+                                  ? `Faltan ${faltan} días para el parto. ¿Enviarla ya a parideras?` : null
+                                return (
+                                  <Button size="sm" variant="outline" className="h-7 text-xs"
+                                    onClick={() => setTraslado({ cerda: h, motivo: 'parto', aviso })}>
+                                    Enviar a parideras
+                                  </Button>
+                                )
+                              })()}
+                              {/* CB-04: el parto se registra desde la lista de la nave donde se pare */}
+                              {sePuedeParir && servicioActivo && (h.estado === 'servida' || h.estado === 'gestante') && (
+                                <Button size="sm" className="h-7 bg-pink-600 text-xs text-white hover:bg-pink-700"
+                                  onClick={() => { setServicioParaParto(servicioActivo); setPartoEditar(null); setModalParto(true) }}>
+                                  Registrar parto
+                                </Button>
+                              )}
                               {h.estado !== 'descartada' && naves.length > 1 && (
                                 <Button size="sm" variant="ghost" className="h-7 w-7 p-0 text-gray-500" title="Trasladar a otra nave"
                                   onClick={() => setTraslado({ cerda: h, motivo: nave.uso === 'gestacion' && h.estado === 'gestante' && hayParideras ? 'parto' : nave.uso === 'parideras' ? 'destete' : 'otro' })}>
@@ -589,6 +618,7 @@ export default function TabReproduccion({ loteActual, onLoteUpdated, nave, naves
                                     {fmt(ap.fecha)}{ap.hora ? ` · ${ap.hora.slice(0, 5)}` : ''}
                                   </span>
                                 ))}
+                            <MarcaIncompleto falta={faltaEnServicioGuardado(s, (aplicacionesPorServicio.get(s.id) ?? []).map(a => a.hora))} />
                           </TableCell>
                           <TableCell className="text-sm">
                             {s.fecha_probable_parto ? fmt(s.fecha_probable_parto) : '—'}
@@ -824,10 +854,11 @@ export default function TabReproduccion({ loteActual, onLoteUpdated, nave, naves
       />
       <RegistrarServicioModal
         open={modalServicio}
-        onClose={() => { setModalServicio(false); setServicioEditar(null) }}
+        onClose={() => { setModalServicio(false); setServicioEditar(null); setServirCerda(null) }}
         lote={loteActual}
         hembras={activas}
         servicioExistente={servicioEditar}
+        hembraInicial={servirCerda}
         onCreated={fetchAll}
       />
       <RegistrarPartoModal
@@ -865,7 +896,7 @@ export default function TabReproduccion({ loteActual, onLoteUpdated, nave, naves
         onCreated={() => { fetchAll(); onLoteUpdated() }}
       />
       {traslado && (
-        <TrasladarCerdaModal cerda={traslado.cerda} naves={naves} motivo={traslado.motivo}
+        <TrasladarCerdaModal cerda={traslado.cerda} naves={naves} motivo={traslado.motivo} aviso={traslado.aviso}
           onClose={() => setTraslado(null)} onHecho={() => { fetchAll(); onLoteUpdated() }} />
       )}
       {modalMachos && <MachosModal open={modalMachos} onClose={() => setModalMachos(false)} fincaId={loteActual.finca_id} />}

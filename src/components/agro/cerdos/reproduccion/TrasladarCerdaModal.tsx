@@ -25,8 +25,10 @@ const TITULO: Record<MotivoTraslado, string> = {
  * Pasar una cerda a otra nave (José, 23 nov 2026): a parideras antes del parto,
  * de vuelta a gestación después del destete, o a donde haga falta.
  */
-export default function TrasladarCerdaModal({ cerda, naves, motivo, onClose, onHecho }: {
+export default function TrasladarCerdaModal({ cerda, naves, motivo, aviso, onClose, onHecho }: {
   cerda: Reproductora
+  /** Algo que conviene saber antes de trasladarla (p. ej. que aún faltan días para el parto) */
+  aviso?: string | null
   /** Las naves de cría de la granja */
   naves: NaveRef[]
   motivo: MotivoTraslado
@@ -77,6 +79,9 @@ export default function TrasladarCerdaModal({ cerda, naves, motivo, onClose, onH
               : 'La cerda sigue con su historia; solo cambia de nave.'}
           </p>
         </DialogHeader>
+        {aviso && (
+          <p className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800"><Ic n="alerta" /> {aviso}</p>
+        )}
         {opciones.length === 0 ? (
           <p className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800">
             No hay otra nave de cría. Agrégala en <strong>Naves y finca</strong>.

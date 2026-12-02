@@ -14,6 +14,7 @@ import { fechaProbableParto, fechaRepeticionCelo } from '@/lib/cerdos'
 import { useConfigCerdos } from '@/lib/useConfigCerdos'
 import { actualizarEstadoCerda } from '@/lib/estadoCerda'
 import { Ic } from '@/components/ui/icon'
+import { faltaEnServicio, gruposDeFinca } from '@/lib/serviciosCerdas'
 
 type LoteCerdos = Database['public']['Tables']['lotes_cerdos']['Row']
 type Reproductora = Database['public']['Tables']['reproductoras_cerdos']['Row']
@@ -28,12 +29,14 @@ interface Props {
   lote: LoteCerdos
   hembras: Reproductora[]
   servicioExistente?: Servicio | null
+  /** La cerda ya elegida, cuando se abre con el botón "Servir" de su fila (CB-01) */
+  hembraInicial?: string | null
   onCreated: () => void
 }
 
-function defaultForm(s?: Servicio | null) {
+function defaultForm(s?: Servicio | null, cerda?: Reproductora | null) {
   return {
-    reproductora_id: s?.reproductora_id ?? '',
+    reproductora_id: s?.reproductora_id ?? cerda?.id ?? '',
     fecha_servicio: s?.fecha_servicio ?? hoyLocal(),
     tipo: s?.tipo ?? 'inseminacion',
     verraco: s?.verraco ?? '',
@@ -45,18 +48,22 @@ function defaultForm(s?: Servicio | null) {
     fecha_recoleccion: s?.fecha_recoleccion ?? '',
     inseminador: s?.inseminador ?? '',
     calidad_celo: s?.calidad_celo != null ? String(s.calidad_celo) : '',
-    grupo_sincronizado: s?.grupo_sincronizado ?? '',
+    // Un servicio nuevo trae el grupo de la cerda (CB-02)
+    grupo_sincronizado: s ? (s.grupo_sincronizado ?? '') : (cerda?.grupo_sincronizado ?? ''),
   }
 }
 
 type Macho = { id: string; nombre: string; funcion: string }
 const CALIDAD_CELO = [{ v: '3', t: 'Bueno (lordosis firme)' }, { v: '2', t: 'Regular' }, { v: '1', t: 'Débil' }]
 
-export default function RegistrarServicioModal({ open, onClose, lote, hembras, servicioExistente, onCreated }: Props) {
+export default function RegistrarServicioModal({ open, onClose, lote, hembras, servicioExistente, hembraInicial, onCreated }: Props) {
   const cfg = useConfigCerdos()
   const supabase = createClient()
   const [loading, setLoading] = useState(false)
-  const [form, setForm] = useState(() => defaultForm(servicioExistente))
+  const cerdaInicial = hembraInicial ? hembras.find(h => h.id === hembraInicial) ?? null : null
+  const [form, setForm] = useState(() => defaultForm(servicioExistente, cerdaInicial))
+  // CB-03: lo que falta se avisa antes de guardar; se puede completar o guardar así
+  const [avisoFalta, setAvisoFalta] = useState<string[] | null>(null)
   const [aplicaciones, setAplicaciones] = useState<Aplicacion[]>([{ fecha: hoyLocal(), hora: '', codigo_semen: '' }])
   // Los machos de la finca (celadores y reproductores) y los grupos ya usados
   const [machos, setMachos] = useState<Macho[]>([])
@@ -66,11 +73,11 @@ export default function RegistrarServicioModal({ open, onClose, lote, hembras, s
     let vigente = true
     Promise.all([
       supabase.from('machos_cerdos').select('id, nombre, funcion').eq('finca_id', lote.finca_id).eq('activo', true).order('nombre'),
-      supabase.from('servicios_cerdos').select('grupo_sincronizado').eq('finca_id', lote.finca_id).not('grupo_sincronizado', 'is', null).order('created_at', { ascending: false }).limit(200),
+      gruposDeFinca(supabase, lote.finca_id),
     ]).then(([m, g]) => {
       if (!vigente) return
       setMachos((m.data ?? []) as Macho[])
-      setGrupos([...new Set((g.data ?? []).map(x => x.grupo_sincronizado as string))])
+      setGrupos(g)
     })
     return () => { vigente = false }
   }, [open, lote.finca_id, supabase])
@@ -79,7 +86,8 @@ export default function RegistrarServicioModal({ open, onClose, lote, hembras, s
 
   useEffect(() => {
     if (!open) return
-    setForm(defaultForm(servicioExistente))
+    setAvisoFalta(null)
+    setForm(defaultForm(servicioExistente, hembraInicial ? hembras.find(h => h.id === hembraInicial) ?? null : null))
     if (!servicioExistente) {
       setAplicaciones([{ fecha: hoyLocal(), hora: '', codigo_semen: '' }])
       setPartoManual(null)
@@ -98,7 +106,8 @@ export default function RegistrarServicioModal({ open, onClose, lote, hembras, s
           ? (data ?? []).map(a => ({ fecha: a.fecha, hora: a.hora?.slice(0, 5) ?? '', codigo_semen: a.codigo_semen ?? '' }))
           : [{ fecha: servicioExistente.fecha_servicio, hora: '', codigo_semen: servicioExistente.codigo_semen ?? '' }]
       ))
-  }, [open, servicioExistente, supabase, cfg])
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, servicioExistente, hembraInicial, supabase, cfg])
 
   function setAplicacion(i: number, campo: keyof Aplicacion, valor: string) {
     setAplicaciones(prev => prev.map((a, j) => j === i ? { ...a, [campo]: valor } : a))
@@ -107,6 +116,21 @@ export default function RegistrarServicioModal({ open, onClose, lote, hembras, s
   function set(field: string, value: string | null) {
     setForm(prev => ({ ...prev, [field]: value ?? '' }))
   }
+
+  // Al elegir la cerda, el grupo se llena con el suyo si aún está vacío (CB-02)
+  function elegirHembra(id: string) {
+    const cerda = hembras.find(h => h.id === id)
+    setForm(prev => ({
+      ...prev,
+      reproductora_id: id,
+      grupo_sincronizado: prev.grupo_sincronizado.trim() ? prev.grupo_sincronizado : (cerda?.grupo_sincronizado ?? ''),
+    }))
+  }
+
+  const falta = faltaEnServicio({
+    origen_semen: form.origen_semen, verraco: form.verraco, codigo_semen: form.codigo_semen, macho_id: form.macho_id,
+    inseminador: form.inseminador, grupo_sincronizado: form.grupo_sincronizado, horas: aplicaciones.map(a => a.hora),
+  })
 
   // El parto se cuenta desde la primera aplicación, salvo que se haya corregido
   const fechaBase = aplicaciones[0]?.fecha ?? form.fecha_servicio
@@ -121,11 +145,14 @@ export default function RegistrarServicioModal({ open, onClose, lote, hembras, s
     return new Date(d + 'T00:00:00').toLocaleDateString('es-CO', { day: '2-digit', month: 'long', year: 'numeric' })
   }
 
-  async function handleSubmit(e: React.FormEvent) {
+  async function handleSubmit(e: React.FormEvent, guardarAsi = false) {
     e.preventDefault()
     if (!form.reproductora_id) { toast.error('Selecciona la hembra servida'); return }
     if (aplicaciones.length === 0) { toast.error('Registra al menos una aplicacion'); return }
     if (aplicaciones.some(a => !a.fecha)) { toast.error('Cada aplicacion necesita su fecha'); return }
+    // Lo que falta no impide guardar: se avisa una vez, con todo junto
+    if (falta.length > 0 && !guardarAsi) { setAvisoFalta(falta); return }
+    setAvisoFalta(null)
 
     setLoading(true)
     const macho = machos.find(m => m.id === form.macho_id)
@@ -165,6 +192,11 @@ export default function RegistrarServicioModal({ open, onClose, lote, hembras, s
 
     // El estado de la hembra sale de su historia (lib/estadoCerda); si el servicio
     // cambió de hembra, la anterior también se recalcula
+    // La cerda queda en el grupo de su último servicio guardado (CB-02)
+    if (!error && form.grupo_sincronizado.trim()) {
+      await supabase.from('reproductoras_cerdos').update({ grupo_sincronizado: form.grupo_sincronizado.trim() }).eq('id', form.reproductora_id)
+    }
+
     if (!error) {
       await actualizarEstadoCerda(supabase, form.reproductora_id, cfg)
       if (servicioExistente && servicioExistente.reproductora_id !== form.reproductora_id)
@@ -173,7 +205,7 @@ export default function RegistrarServicioModal({ open, onClose, lote, hembras, s
 
     setLoading(false)
     if (error) { toast.error('Error al guardar el servicio'); return }
-    toast.success(servicioExistente ? 'Servicio actualizado' : 'Servicio registrado')
+    toast.success(`${servicioExistente ? 'Servicio actualizado' : 'Servicio registrado'}${falta.length > 0 ? ' · queda incompleto' : ''}`)
     onCreated()
     onClose()
   }
@@ -191,7 +223,7 @@ export default function RegistrarServicioModal({ open, onClose, lote, hembras, s
               <Label>Hembra *</Label>
               <Select
                 value={form.reproductora_id}
-                onValueChange={v => set('reproductora_id', v)}
+                onValueChange={v => elegirHembra(v ?? '')}
                 items={Object.fromEntries(hembras.map(h => [h.id, `${h.codigo}${h.nombre ? ` — ${h.nombre}` : ''}`]))}
               >
                 <SelectTrigger className="w-full"><SelectValue placeholder="Seleccionar hembra..." /></SelectTrigger>
@@ -334,12 +366,26 @@ export default function RegistrarServicioModal({ open, onClose, lote, hembras, s
             </div>
           )}
 
+          {avisoFalta ? (
+            <div className="space-y-3 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
+              <p><Ic n="alerta" /> <strong>Falta:</strong> {avisoFalta.join(', ')}.</p>
+              <p className="text-xs text-amber-800">Se puede guardar así y completarlo después. Quedará marcado «Incompleto» en Servicios y en la ficha de la cerda.</p>
+              <div className="flex flex-wrap justify-end gap-2">
+                <Button type="button" variant="outline" onClick={() => setAvisoFalta(null)}>Completar</Button>
+                <Button type="button" disabled={loading} className="bg-pink-600 hover:bg-pink-700 text-white"
+                  onClick={e => handleSubmit(e as unknown as React.FormEvent, true)}>
+                  {loading ? 'Guardando...' : 'Guardar así'}
+                </Button>
+              </div>
+            </div>
+          ) : (
           <DialogFooter>
             <Button type="button" variant="outline" onClick={onClose}>Cancelar</Button>
             <Button type="submit" disabled={loading} className="bg-pink-600 hover:bg-pink-700 text-white">
               {loading ? 'Guardando...' : servicioExistente ? 'Guardar cambios' : 'Registrar'}
             </Button>
           </DialogFooter>
+          )}
         </form>
       </DialogContent>
     </Dialog>

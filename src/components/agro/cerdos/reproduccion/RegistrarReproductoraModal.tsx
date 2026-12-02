@@ -15,6 +15,7 @@ import { useConfigCerdos } from '@/lib/useConfigCerdos'
 import { actualizarEstadoCerda, finCuarentena } from '@/lib/estadoCerda'
 import { cn } from '@/lib/utils'
 import { nombrePuestos, type NaveRef } from '@/lib/instalaciones'
+import { gruposDeFinca } from '@/lib/serviciosCerdas'
 
 type LoteCerdos = Database['public']['Tables']['lotes_cerdos']['Row']
 type Reproductora = Database['public']['Tables']['reproductoras_cerdos']['Row']
@@ -53,6 +54,7 @@ function defaultForm(lote: LoteCerdos, naveId: string, r?: Reproductora | null) 
       : '',
     peso_kg: r?.peso_kg != null ? String(r.peso_kg) : '',
     observaciones: r?.observaciones ?? '',
+    grupo_sincronizado: r?.grupo_sincronizado ?? '',
   }
 }
 
@@ -63,6 +65,14 @@ export default function RegistrarReproductoraModal({ open, onClose, lote, naveId
   const [form, setForm] = useState(() => defaultForm(lote, naveId, reproductoraExistente))
 
   useEffect(() => { if (open) setForm(defaultForm(lote, naveId, reproductoraExistente)) }, [open, lote, naveId, reproductoraExistente])
+  // Los grupos ya usados en la finca, para no escribirlos distinto (CB-02)
+  const [grupos, setGrupos] = useState<string[]>([])
+  useEffect(() => {
+    if (!open) return
+    let vigente = true
+    gruposDeFinca(supabase, lote.finca_id).then(g => { if (vigente) setGrupos(g) })
+    return () => { vigente = false }
+  }, [open, lote.finca_id, supabase])
 
   function set(field: string, value: string | null) {
     setForm(prev => ({ ...prev, [field]: value ?? '' }))
@@ -125,6 +135,7 @@ export default function RegistrarReproductoraModal({ open, onClose, lote, naveId
       estado: form.descartada ? 'descartada' : 'vacia',
       peso_kg: form.peso_kg ? Number(form.peso_kg) : null,
       observaciones: form.observaciones || null,
+      grupo_sincronizado: form.grupo_sincronizado.trim() || null,
     }
     const { data: guardada, error } = reproductoraExistente
       ? await supabase.from('reproductoras_cerdos').update(payload).eq('id', reproductoraExistente.id).select('id').single()
@@ -235,6 +246,12 @@ export default function RegistrarReproductoraModal({ open, onClose, lote, naveId
             <div className="space-y-1">
               <Label>Peso (kg)</Label>
               <Input type="number" min="0" step="0.1" placeholder="Ej: 180" value={form.peso_kg} onChange={e => set('peso_kg', e.target.value)} />
+            </div>
+            <div className="col-span-2 space-y-1">
+              <Label>Grupo sincronizado</Label>
+              <Input list="grupos-cerda" placeholder="Opcional. Ej: Grupo 12 (nov)" value={form.grupo_sincronizado} onChange={e => set('grupo_sincronizado', e.target.value)} />
+              <datalist id="grupos-cerda">{grupos.map(g => <option key={g} value={g} />)}</datalist>
+              <p className="text-xs text-gray-400">Se llena solo al servirla y queda el de su último servicio</p>
             </div>
             <div className="col-span-2 space-y-1">
               <Label>Observaciones</Label>

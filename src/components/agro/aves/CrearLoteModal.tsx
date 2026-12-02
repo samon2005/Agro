@@ -268,7 +268,7 @@ export default function CrearLoteModal({ open, onClose, fincaId, galpones, ocupa
     if (form.guardar_plantilla && !nombrePlantilla) { toast.error('Ponle un nombre a la configuración que vas a guardar'); return }
 
     setLoading(true)
-    const metasLote = metasParaGuardarLote(form.metas, form.proposito)
+    const metasLote = metasParaGuardarLote(form.metas, form.proposito, form.llegada)
     const n = (v: string) => (v.trim() !== '' && Number.isFinite(Number(v)) ? Number(v) : null)
     // El alimento con que arrancan: uno de la finca o uno nuevo con solo su nombre
     let alimentoId: string | null = form.alimento_id && form.alimento_id !== ALIMENTO_NUEVO ? form.alimento_id : null
@@ -591,7 +591,7 @@ export default function CrearLoteModal({ open, onClose, fincaId, galpones, ocupa
                 <p className="text-sm font-medium text-gray-700"><Ic n="meta" /> Metas de este lote</p>
                 <p className="text-xs text-gray-400">Para comparar lo esperado con lo real desde el principio. Lo gris lo propone la guía; se pueden cambiar después.</p>
               </div>
-              {metasDe(form.proposito).map(m => (
+              {metasDe(form.proposito, form.llegada).map(m => (
                 <label key={m.k} className="space-y-0.5 text-xs text-gray-600">
                   {m.t} <span className="text-gray-400">({m.u})</span>
                   <Input type="number" step="any" className="h-8"

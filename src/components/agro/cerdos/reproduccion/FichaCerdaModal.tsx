@@ -11,6 +11,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Indicador } from '@/components/ui/indicador'
 import { useConfigCerdos } from '@/lib/useConfigCerdos'
 import { Ic } from '@/components/ui/icon'
+import { faltaEnServicioGuardado } from '@/lib/serviciosCerdas'
 import type { Database } from '@/types/database'
 import {
   ESTADOS_REPRODUCTORA, ESTADOS_LECHON,
@@ -48,6 +49,8 @@ export default function FichaCerdaModal({ open, onClose, cerda, onCambio }: Prop
   const supabase = createClient()
   const [loading, setLoading] = useState(true)
   const [servicios, setServicios] = useState<Servicio[]>([])
+  // La hora de cada aplicación, para marcar el servicio incompleto (CB-03)
+  const [horas, setHoras] = useState<Map<string, (string | null)[]>>(new Map())
   const [partos, setPartos] = useState<Parto[]>([])
   const [destetes, setDestetes] = useState<Destete[]>([])
   const [lechones, setLechones] = useState<Lechon[]>([])
@@ -72,6 +75,15 @@ export default function FichaCerdaModal({ open, onClose, cerda, onCambio }: Prop
     ]).then(([s, p, d, l, e, g, t, inst]) => {
       if (!vigente) return
       setServicios(s.data ?? [])
+      const ids = (s.data ?? []).map(x => x.id)
+      if (ids.length > 0) {
+        supabase.from('inseminaciones_cerdos').select('servicio_id, hora').in('servicio_id', ids).then(({ data }) => {
+          if (!vigente) return
+          const m = new Map<string, (string | null)[]>()
+          for (const a of data ?? []) m.set(a.servicio_id, [...(m.get(a.servicio_id) ?? []), a.hora])
+          setHoras(m)
+        })
+      } else setHoras(new Map())
       setPartos(p.data ?? [])
       setDestetes(d.data ?? [])
       setLechones(l.data ?? [])
@@ -129,6 +141,7 @@ export default function FichaCerdaModal({ open, onClose, cerda, onCambio }: Prop
             {cerda.linea_genetica ? ` · ${cerda.linea_genetica}` : ''}
             {cerda.fecha_nacimiento ? ` · ${edadTexto(cerda.fecha_nacimiento)}` : ''}
             {` · ingresó el ${fmt(cerda.fecha_ingreso)}`}
+            {cerda.grupo_sincronizado ? ` · ${cerda.grupo_sincronizado}` : ''}
           </p>
         </DialogHeader>
 
@@ -192,6 +205,7 @@ export default function FichaCerdaModal({ open, onClose, cerda, onCambio }: Prop
                             : s.estado === 'fallido' ? <span className="text-gray-600">Salió vacía</span>
                             : s.estado === 'abortado' ? <span className="text-red-600">Abortó</span>
                             : <span className="text-blue-700">Por confirmar</span>}
+                          <MarcaIncompleto falta={faltaEnServicioGuardado(s, horas.get(s.id) ?? [])} />
                         </TableCell>
                       </TableRow>
                     ))}
@@ -352,5 +366,15 @@ export default function FichaCerdaModal({ open, onClose, cerda, onCambio }: Prop
         )}
       </DialogContent>
     </Dialog>
+  )
+}
+
+/** "Incompleto · falta: …" en un servicio guardado sin todos sus datos (CB-03) */
+export function MarcaIncompleto({ falta }: { falta: string[] }) {
+  if (falta.length === 0) return null
+  return (
+    <span className="mt-1 block w-fit rounded bg-amber-50 px-1.5 py-0.5 text-[0.6875rem] text-amber-800 ring-1 ring-amber-200">
+      Incompleto · falta: {falta.join(', ')}
+    </span>
   )
 }

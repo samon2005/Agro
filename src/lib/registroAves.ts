@@ -37,7 +37,8 @@ export type ClaveMeta =
   | 'uniformidad' | 'precioVenta' | 'avesVender'
 
 /** Las metas de cada propósito (José, punto 5). Las unidades son sugeridas. */
-export const METAS_LOTE: { k: ClaveMeta; t: string; u: string; para: Proposito[] }[] = [
+/** `levante`: solo tiene sentido si las aves se levantan aquí (no si llegan ya en postura). CB-06, José 1 dic 2026 */
+export const METAS_LOTE: { k: ClaveMeta; t: string; u: string; para: Proposito[]; levante?: true }[] = [
   { k: 'pico', t: 'Postura en el pico', u: '%', para: ['ciclo_completo'] },
   { k: 'posturaVenta', t: 'Postura al vender', u: '%', para: ['venta_postura'] },
   { k: 'huevosAve', t: 'Huevos por ave alojada al final', u: 'huevos/ave', para: ['ciclo_completo'] },
@@ -50,20 +51,22 @@ export const METAS_LOTE: { k: ClaveMeta; t: string; u: string; para: Proposito[]
   { k: 'consumo', t: 'Alimento por ave al día', u: 'g/ave/día', para: ['ciclo_completo', 'venta_levante'] },
   { k: 'conversion', t: 'Conversión', u: 'kg alimento/kg huevo', para: ['ciclo_completo'] },
   { k: 'pesoAves', t: 'Peso de las aves (al vender o por semana)', u: 'g', para: ['ciclo_completo', 'venta_levante', 'venta_postura'] },
-  { k: 'gananciaPeso', t: 'Ganancia de peso', u: 'g/semana', para: ['venta_levante'] },
-  { k: 'uniformidad', t: 'Uniformidad', u: '%', para: ['venta_levante'] },
+  { k: 'gananciaPeso', t: 'Ganancia de peso (levante)', u: 'g/semana', para: ['ciclo_completo', 'venta_levante', 'venta_postura'], levante: true },
+  { k: 'uniformidad', t: 'Uniformidad (levante)', u: '%', para: ['ciclo_completo', 'venta_levante', 'venta_postura'], levante: true },
   { k: 'precioVenta', t: 'Precio de venta', u: '$ por ave', para: ['venta_levante', 'venta_postura'] },
   { k: 'avesVender', t: 'Aves a vender', u: 'aves', para: ['venta_levante', 'venta_postura'] },
 ]
 
 export type MetasLote = Partial<Record<ClaveMeta, number>>
 
-export const metasDe = (p: Proposito) => METAS_LOTE.filter(m => m.para.includes(p))
+/** Las metas del propósito; si las aves llegan ya en postura, sin las de levante (CB-06) */
+export const metasDe = (p: Proposito, llegada?: Llegada | null) =>
+  METAS_LOTE.filter(m => m.para.includes(p) && !(m.levante && llegada === 'en_postura'))
 
 /** Solo las metas del propósito, con número */
-export function metasParaGuardarLote(m: Record<string, string>, p: Proposito): MetasLote | null {
+export function metasParaGuardarLote(m: Record<string, string>, p: Proposito, llegada?: Llegada | null): MetasLote | null {
   const out: MetasLote = {}
-  for (const d of metasDe(p)) {
+  for (const d of metasDe(p, llegada)) {
     const n = Number(String(m[d.k] ?? '').replace(',', '.'))
     if (m[d.k] !== undefined && String(m[d.k]).trim() !== '' && Number.isFinite(n)) out[d.k] = n
   }

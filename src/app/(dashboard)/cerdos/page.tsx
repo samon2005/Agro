@@ -77,6 +77,8 @@ export default function CerdosPage() {
   const [lugares, setLugares] = useState<Instalacion[]>([])
   const [lotes, setLotes] = useState<LoteCerdos[]>([])
   const [cerdasPorNave, setCerdasPorNave] = useState<Record<string, number>>({})
+  // Los lechones que siguen con su madre, por nave (CB-05)
+  const [lechonesPorNave, setLechonesPorNave] = useState<Record<string, number>>({})
   const [seleccion, setSeleccion] = useState<string | null>(null)   // id de la nave, SUELTOS o "lote:<id>"
   const [corralElegido, setCorralElegido] = useState<string | null>(null)
   const [cargando, setCargando] = useState(true)
@@ -90,10 +92,11 @@ export default function CerdosPage() {
 
   const cargar = useCallback(async () => {
     if (!fincaActual) return
-    const [inst, lot, cer] = await Promise.all([
+    const [inst, lot, cer, lech] = await Promise.all([
       supabase.from('instalaciones').select('*').eq('finca_id', fincaActual.id).eq('especie', 'cerdos'),
       supabase.from('lotes_cerdos').select('*').eq('finca_id', fincaActual.id).eq('estado', 'activo').order('created_at'),
-      supabase.from('reproductoras_cerdos').select('ubicacion_id, estado').eq('finca_id', fincaActual.id).neq('estado', 'descartada'),
+      supabase.from('reproductoras_cerdos').select('id, ubicacion_id, estado').eq('finca_id', fincaActual.id).neq('estado', 'descartada'),
+      supabase.from('lechones_cerdos').select('madre_id').eq('finca_id', fincaActual.id).eq('estado', 'lactante'),
     ])
     const lista = inst.data ?? []
     const activos = lot.data ?? []
@@ -102,6 +105,13 @@ export default function CerdosPage() {
     setLugares(lista)
     setLotes(activos)
     setCerdasPorNave(cuenta)
+    const naveDeMadre = new Map((cer.data ?? []).map(c => [c.id, c.ubicacion_id]))
+    const cuentaLechones: Record<string, number> = {}
+    for (const l of lech.data ?? []) {
+      const nave = l.madre_id ? naveDeMadre.get(l.madre_id) : null
+      if (nave) cuentaLechones[nave] = (cuentaLechones[nave] ?? 0) + 1
+    }
+    setLechonesPorNave(cuentaLechones)
 
     // La primera vez se abre lo que pidió el Resumen (?lote=) o la primera nave con animales,
     // con la pestaña que le corresponde (Cerdas en las naves de cría, Diario en las de engorde)
@@ -188,7 +198,8 @@ export default function CerdosPage() {
           id: n.id, nombre: n.nombre, estado: cerdas > 0 ? 'activo' : 'vacio',
           pct: cupo ? Math.min(100, (cerdas / cupo) * 100) : null,
           centro: cerdas > 0 ? cerdas.toLocaleString('es-CO') : undefined,
-          sub: `${uso} · ${cerdas} ${cerdas === 1 ? 'cerda' : 'cerdas'}${cupo ? ` de ${cupo}` : ''}`,
+          // CB-05: donde hay lechones con su madre se dicen las dos cosas
+          sub: `${uso} · ${cerdas} ${cerdas === 1 ? 'cerda' : 'cerdas'}${cupo ? ` de ${cupo}` : ''}${lechonesPorNave[n.id] ? ` · ${lechonesPorNave[n.id]} ${lechonesPorNave[n.id] === 1 ? 'lechón' : 'lechones'}` : ''}`,
         }
       }
       const grupos = n.corrales.map(c => lotePorLugar.get(c.id)).filter((l): l is LoteCerdos => l != null)

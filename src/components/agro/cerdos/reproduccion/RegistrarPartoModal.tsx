@@ -63,7 +63,8 @@ function defaultForm(s?: Servicio | null, parto?: Parto | null) {
     muertos_postparto: '0',
     peso_camada_kg: '',
     observaciones: '',
-    hora_inicio: '',
+    // CB-04 (opción A): la hora de inicio sale con la del momento; se puede cambiar
+    hora_inicio: new Date().toTimeString().slice(0, 5),
     hora_fin: '',
     asistido: '',
     defectos: '',
@@ -276,6 +277,12 @@ export default function RegistrarPartoModal({ open, onClose, lote, hembras, serv
                 </SelectContent>
               </Select>
             </div>
+            {/* CB-04: se deja parir sin servicio (cerdas de datos viejos), pero se avisa */}
+            {form.reproductora_id && !partoExistente && (serviciosDeHembra.length === 0 || form.servicio_id === SIN_SERVICIO) && (
+              <p className="col-span-2 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800">
+                Esta cerda no tiene servicio registrado para este parto. Se puede guardar, pero conviene registrar primero su servicio.
+              </p>
+            )}
             {form.reproductora_id && serviciosDeHembra.length > 0 && (
               <div className="col-span-2 space-y-1">
                 <Label>Servicio que originó el parto</Label>
