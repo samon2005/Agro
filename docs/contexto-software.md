@@ -255,7 +255,7 @@ Una fila por semana. Las semanas se cuentan desde la entrada en levante y desde 
 ## 8. Cerdos → Naves
 
 **Fila de naves:** en orden de flujo (gestación → parideras → precebo → levante → ceba → clínica).
-- **Nave de cría:** "gestación · 3 cerdas de 30". Si hay lechones lactantes de esas cerdas, se agrega "· 13 lechones". El número grande cuenta solo cerdas.
+- **Nave de cría:** "gestación · 3 cerdas de 30". En parideras se cuentan cerdas y lechones juntos: "parideras · 14 animales" (1 animal, 0 animales). El número grande cuenta solo cerdas.
 - **Nave de engorde:** sus animales y corrales. Debajo va la fila de corrales.
 
 **Pestañas**
@@ -300,7 +300,7 @@ Se calcula solo, con su historia, en este orden:
 |---|---|---|
 | Servir | Nave con Servicios; cerda vacía, repetidora o que abortó | Abre Registrar Servicio con la cerda elegida |
 | Enviar a parideras | Nave de gestación, la granja tiene parideras; cerda servida o gestante | Abre el traslado (nave, paridera, fecha). Si faltan más días que el "Aviso de parto" (7), avisa "Faltan N días para el parto" |
-| Registrar parto | Nave donde se pare; cerda servida o gestante | Abre Registrar Parto con la cerda, su servicio y la hora de ahora |
+| Parió | Nave donde se pare; cerda servida o gestante | Abre Registrar Parto con la cerda, su servicio y la hora de ahora |
 | Flecha (Trasladar a otra nave) | Hay más de una nave de cría | Traslado a cualquier nave |
 | Editar / Borrar | Siempre | |
 
@@ -332,7 +332,7 @@ Si se cambia la nave al editarla, el paso queda en su historia ("Por dónde ha p
 | Calidad del celo | Bueno · Regular · Débil | No | |
 | Grupo sincronizado | texto | **Avisa** | |
 | Aplicaciones (1 a 3): fecha | fecha | **Bloquea** | |
-| Aplicaciones: hora | hora | **Avisa** | |
+| Aplicaciones: hora | hora | **Avisa** | Por número: "hora de la aplicación 1" |
 | Observaciones | | No | |
 | Parto probable | fecha | Se calcula | Se puede corregir a mano |
 
@@ -565,4 +565,4 @@ Se calcula con la fecha **real** del celular o computador, no con la del registr
 
 ## Preguntas abiertas para José
 
-- Ninguna en este archivo. Las decisiones del lote CB-01 a CB-06 se tomaron como se propuso: "Servir" en vacías, repetidoras y abortadas; la cerda queda en el grupo de su último servicio; avisan hora, semen o macho, quién inseminó y grupo; el botón se llama "Registrar parto" (opción A); la nave dice "1 cerda · 13 lechones"; "solo postura" = "Ya en postura". Si algo no sirve, se devuelve con su número.
+- Ninguna en este archivo. Las decisiones del lote CB-01 a CB-06 se tomaron como se propuso: "Servir" en vacías, repetidoras y abortadas; la cerda queda en el grupo de su último servicio; avisan hora, semen o macho, quién inseminó y grupo; el botón se llama "Parió" (opción A); parideras dice "14 animales"; si se borra el grupo en el último servicio, la cerda queda sin grupo; "solo postura" = "Ya en postura". Si algo no sirve, se devuelve con su número.

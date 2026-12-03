@@ -198,8 +198,11 @@ export default function CerdosPage() {
           id: n.id, nombre: n.nombre, estado: cerdas > 0 ? 'activo' : 'vacio',
           pct: cupo ? Math.min(100, (cerdas / cupo) * 100) : null,
           centro: cerdas > 0 ? cerdas.toLocaleString('es-CO') : undefined,
-          // CB-05: donde hay lechones con su madre se dicen las dos cosas
-          sub: `${uso} · ${cerdas} ${cerdas === 1 ? 'cerda' : 'cerdas'}${cupo ? ` de ${cupo}` : ''}${lechonesPorNave[n.id] ? ` · ${lechonesPorNave[n.id]} ${lechonesPorNave[n.id] === 1 ? 'lechón' : 'lechones'}` : ''}`,
+          // CB-05 (José): en parideras se cuentan cerdas y lechones juntos como "animales".
+          // El número grande sigue contando solo cerdas.
+          sub: n.uso === 'parideras' || lechonesPorNave[n.id]
+            ? (() => { const t = cerdas + (lechonesPorNave[n.id] ?? 0); return `${uso} · ${t} ${t === 1 ? 'animal' : 'animales'}` })()
+            : `${uso} · ${cerdas} ${cerdas === 1 ? 'cerda' : 'cerdas'}${cupo ? ` de ${cupo}` : ''}`,
         }
       }
       const grupos = n.corrales.map(c => lotePorLugar.get(c.id)).filter((l): l is LoteCerdos => l != null)

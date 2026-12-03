@@ -548,7 +548,7 @@ export default function TabReproduccion({ loteActual, onLoteUpdated, nave, naves
                               {sePuedeParir && servicioActivo && (h.estado === 'servida' || h.estado === 'gestante') && (
                                 <Button size="sm" className="h-7 bg-pink-600 text-xs text-white hover:bg-pink-700"
                                   onClick={() => { setServicioParaParto(servicioActivo); setPartoEditar(null); setModalParto(true) }}>
-                                  Registrar parto
+                                  Parió
                                 </Button>
                               )}
                               {h.estado !== 'descartada' && naves.length > 1 && (

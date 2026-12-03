@@ -193,8 +193,19 @@ export default function RegistrarServicioModal({ open, onClose, lote, hembras, s
     // El estado de la hembra sale de su historia (lib/estadoCerda); si el servicio
     // cambió de hembra, la anterior también se recalcula
     // La cerda queda en el grupo de su último servicio guardado (CB-02)
-    if (!error && form.grupo_sincronizado.trim()) {
-      await supabase.from('reproductoras_cerdos').update({ grupo_sincronizado: form.grupo_sincronizado.trim() }).eq('id', form.reproductora_id)
+    // Si se borra el grupo, la cerda queda sin grupo. Al editar un servicio viejo,
+    // solo cuenta si es el último de la cerda.
+    if (!error && servicio) {
+      let esUltimo = !servicioExistente
+      if (!esUltimo) {
+        const { data: ult } = await supabase.from('servicios_cerdos').select('id')
+          .eq('reproductora_id', form.reproductora_id)
+          .order('fecha_servicio', { ascending: false }).order('created_at', { ascending: false })
+          .limit(1).maybeSingle()
+        esUltimo = ult?.id === servicio.id
+      }
+      if (esUltimo)
+        await supabase.from('reproductoras_cerdos').update({ grupo_sincronizado: form.grupo_sincronizado.trim() || null }).eq('id', form.reproductora_id)
     }
 
     if (!error) {

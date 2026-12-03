@@ -60,7 +60,9 @@ export default function OperariosPage() {
   const [saving, setSaving] = useState(false)
 
   const fetchAll = useCallback(async () => {
-    if (!fincaActual) return
+    // Mis tareas (operario, zootecnista, recolector) no carga el equipo: el servidor
+    // se lo niega y la página se caía con "Server Components render"
+    if (!fincaActual || (!manejarEquipo && !verNomina)) { setLoading(false); return }
     setLoading(true)
     const [ops, t] = await Promise.all([
       getOperarios(fincaActual.id),
@@ -69,7 +71,7 @@ export default function OperariosPage() {
     setOperarios(ops)
     setTurnos(t.data ?? [])
     setLoading(false)
-  }, [fincaActual, supabase])
+  }, [fincaActual, supabase, manejarEquipo, verNomina])
 
   useEffect(() => { fetchAll() }, [fetchAll])
 

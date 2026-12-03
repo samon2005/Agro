@@ -40,8 +40,9 @@ export interface DatosServicio {
 export function faltaEnServicio(d: DatosServicio): string[] {
   const falta: string[] = []
   const vacio = (v: string | null | undefined) => !v || !v.trim()
-  if (d.horas.length > 0 && d.horas.some(h => vacio(h)))
-    falta.push(d.horas.length > 1 ? 'hora de las aplicaciones' : 'hora de la aplicación')
+  // Cada aplicación sin hora, con su número: "hora de la aplicación 1" (como lo pide José)
+  if (d.horas.length === 0) falta.push('no hay aplicaciones registradas')
+  d.horas.forEach((h, i) => { if (vacio(h)) falta.push(`hora de la aplicación ${i + 1}`) })
   if (d.origen_semen === 'comprado' || d.origen_semen == null) {
     if (vacio(d.codigo_semen) && vacio(d.verraco)) falta.push('semen (código o proveedor)')
   } else if (vacio(d.macho_id)) {
