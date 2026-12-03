@@ -72,7 +72,7 @@ export default function InvitarOperarioModal({ open, onClose, fincaId, onCreated
               <DialogTitle><Ic n="listo" /> {credenciales.yaTeniaCuenta ? 'Quedó en la finca' : 'Operario creado'}</DialogTitle>
               <p className="text-sm text-gray-500">{credenciales.yaTeniaCuenta
                 ? 'Esta persona ya tenía cuenta. Entra por "Iniciar sesión" con su correo y su contraseña de siempre.'
-                : 'Comparte estas credenciales con el operario. La contraseña solo se muestra una vez.'}</p>
+                : 'Comparte estas credenciales con la persona. También la ves en Operarios hasta que ponga la suya; al entrar la primera vez tendrá que cambiarla.'}</p>
             </DialogHeader>
             <div className="space-y-3 bg-green-50 border border-green-200 rounded-lg p-4">
               <div>

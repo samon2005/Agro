@@ -160,7 +160,8 @@ export async function registrarItemInventario(formData: FormData, fincaId: strin
 function generarPasswordTemporal() {
   const alfabeto = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789'
   let pass = ''
-  for (let i = 0; i < 10; i++) pass += alfabeto[Math.floor(Math.random() * alfabeto.length)]
+  const azar = crypto.getRandomValues(new Uint32Array(10))
+  for (let i = 0; i < 10; i++) pass += alfabeto[azar[i] % alfabeto.length]
   return pass
 }
 
@@ -191,6 +192,8 @@ export async function invitarOperario(formData: FormData, fincaId: string): Prom
     password,
     email_confirm: true,
     user_metadata: { full_name: fullName.trim() },
+    // Al entrar la primera vez se le pide cambiarla (lo revisa src/proxy.ts)
+    app_metadata: { debe_cambiar_password: true },
   })
   if (createError) {
     const existe = createError.message.toLowerCase().includes('already been registered') || createError.code === 'email_exists'
@@ -225,6 +228,12 @@ export async function invitarOperario(formData: FormData, fincaId: string): Prom
     .from('finca_miembros')
     .insert({ finca_id: fincaId, perfil_id: operarioId, rol: rolPedido })
   if (miembroError) return { error: miembroError.message }
+
+  // El administrador la puede volver a ver en Operarios hasta que la cambie
+  if (password) {
+    await admin.from('contrasenas_temporales')
+      .upsert({ finca_id: fincaId, perfil_id: operarioId, contrasena: password, creada_en: new Date().toISOString() })
+  }
 
   revalidatePath('/operarios')
   return { email, password, yaTeniaCuenta }
@@ -302,7 +311,66 @@ export async function getOperarios(fincaId: string) {
   const { data: authUsers } = await admin.auth.admin.listUsers({ perPage: 1000 })
   const emailById = new Map(authUsers.users.map(u => [u.id, u.email]))
 
-  return (perfiles ?? []).map(p => ({ ...p, email: emailById.get(p.id) ?? null, rol: rolById.get(p.id) ?? 'operario' }))
+  // La contraseña temporal solo va para el administrador de la finca
+  const supabase = await createClient()
+  const { data: esAdmin } = await dbGenerico(supabase).rpc('es_administrador_finca', { finca: fincaId })
+  const temporales = new Map<string, string>()
+  if (esAdmin === true) {
+    const { data: t } = await admin.from('contrasenas_temporales').select('perfil_id, contrasena').eq('finca_id', fincaId)
+    for (const x of t ?? []) temporales.set(x.perfil_id, x.contrasena)
+  }
+
+  return (perfiles ?? []).map(p => ({
+    ...p,
+    email: emailById.get(p.id) ?? null,
+    rol: rolById.get(p.id) ?? 'operario',
+    contrasena_temporal: temporales.get(p.id) ?? null,
+  }))
+}
+
+/** El administrador le da una contraseña temporal nueva a alguien del equipo */
+export async function nuevaContrasenaTemporal(fincaId: string, operarioId: string): Promise<{ error?: string; contrasena?: string }> {
+  try { await verificarPropietario(fincaId) } catch { return { error: 'Solo el administrador de la finca puede hacerlo' } }
+  const admin = createAdminClient()
+  try { await verificarOperarioDeFinca(admin, fincaId, operarioId) } catch { return { error: 'Esa persona no es del equipo de esta finca' } }
+  const contrasena = generarPasswordTemporal()
+  const { error } = await admin.auth.admin.updateUserById(operarioId, {
+    password: contrasena,
+    app_metadata: { debe_cambiar_password: true },
+  })
+  if (error) return { error: error.message }
+  await admin.from('contrasenas_temporales')
+    .upsert({ finca_id: fincaId, perfil_id: operarioId, contrasena, creada_en: new Date().toISOString() })
+  revalidatePath('/operarios')
+  return { contrasena }
+}
+
+/** La persona pone su propia contraseña; la temporal se borra */
+export async function cambiarContrasenaInicial(nueva: string): Promise<{ error?: string }> {
+  if (!nueva || nueva.length < 8) return { error: 'La contraseña debe tener al menos 8 caracteres' }
+  const supabase = await createClient()
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) return { error: 'Tu sesión se cerró. Vuelve a entrar.' }
+  const admin = createAdminClient()
+  const { error } = await admin.auth.admin.updateUserById(user.id, {
+    password: nueva,
+    app_metadata: { debe_cambiar_password: false },
+  })
+  if (error) return { error: error.message }
+  await admin.from('contrasenas_temporales').delete().eq('perfil_id', user.id)
+  return {}
+}
+
+/** El administrador saca a alguien de la finca: deja de verla; su cuenta sigue */
+export async function quitarDeFinca(fincaId: string, operarioId: string): Promise<{ error?: string }> {
+  try { await verificarPropietario(fincaId) } catch { return { error: 'Solo el administrador de la finca puede hacerlo' } }
+  const admin = createAdminClient()
+  try { await verificarOperarioDeFinca(admin, fincaId, operarioId) } catch { return { error: 'Esa persona no es del equipo de esta finca' } }
+  await admin.from('contrasenas_temporales').delete().eq('finca_id', fincaId).eq('perfil_id', operarioId)
+  const { error } = await admin.from('finca_miembros').delete().eq('finca_id', fincaId).eq('perfil_id', operarioId)
+  if (error) return { error: error.message }
+  revalidatePath('/operarios')
+  return {}
 }
 
 export async function actualizarEstadoOperario(fincaId: string, operarioId: string, activo: boolean) {

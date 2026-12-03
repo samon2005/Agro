@@ -34,6 +34,19 @@ export async function proxy(request: NextRequest) {
     return NextResponse.redirect(url)
   }
 
+  // Quien entra con contraseña temporal tiene que poner la suya primero
+  const enCambio = request.nextUrl.pathname.startsWith('/cambiar-contrasena')
+  if (user && user.app_metadata?.debe_cambiar_password === true && !enCambio) {
+    const url = request.nextUrl.clone()
+    url.pathname = '/cambiar-contrasena'
+    return NextResponse.redirect(url)
+  }
+  if (user && enCambio && user.app_metadata?.debe_cambiar_password !== true) {
+    const url = request.nextUrl.clone()
+    url.pathname = '/dashboard'
+    return NextResponse.redirect(url)
+  }
+
   if (user && isAuthRoute) {
     const url = request.nextUrl.clone()
     url.pathname = '/dashboard'

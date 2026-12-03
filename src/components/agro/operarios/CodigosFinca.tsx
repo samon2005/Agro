@@ -84,6 +84,14 @@ export default function CodigosFinca({ fincaId }: { fincaId: string }) {
     cargar()
   }
 
+  async function borrar(c: Codigo) {
+    if (!confirm(`¿Borrar el código ${c.codigo}? Ya no servirá para entrar. Quien ya entró con él sigue en la finca.`)) return
+    const { error } = await dbGenerico(createClient()).from('invitaciones_finca').delete().eq('id', c.id)
+    if (error) { toast.error(error.message); return }
+    toast.success('Código borrado')
+    cargar()
+  }
+
   function copiar(codigo: string) {
     navigator.clipboard?.writeText(codigo).then(() => toast.success('Código copiado'), () => {})
   }
@@ -140,11 +148,14 @@ export default function CodigosFinca({ fincaId }: { fincaId: string }) {
                     {c.vence ? ` · vence ${new Date(c.vence).toLocaleDateString('es-CO', { day: 'numeric', month: 'short' })}` : ' · no vence'}
                   </span>
                   <span className={cn('rounded-full px-2 py-0.5 text-xs', e.ok ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-500')}>{e.t}</span>
-                  {(c.activa ? e.ok : true) && (
-                    <button onClick={() => pausar(c)} className="ml-auto text-xs text-gray-500 hover:text-gray-800">
-                      {c.activa ? 'Pausar' : 'Activar'}
-                    </button>
-                  )}
+                  <span className="ml-auto flex items-center gap-3">
+                    {(c.activa ? e.ok : true) && (
+                      <button onClick={() => pausar(c)} className="text-xs text-gray-500 hover:text-gray-800">
+                        {c.activa ? 'Pausar' : 'Activar'}
+                      </button>
+                    )}
+                    <button onClick={() => borrar(c)} className="text-xs text-red-600 hover:text-red-800">Borrar</button>
+                  </span>
                 </li>
               )
             })}

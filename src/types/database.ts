@@ -23,6 +23,12 @@ export interface Database {
         Update: { id?: string; propietario_id?: string; nombre?: string; created_at?: string }
         Relationships: []
       }
+      contrasenas_temporales: {
+        Row: { finca_id: string; perfil_id: string; contrasena: string; creada_en: string }
+        Insert: { finca_id: string; perfil_id: string; contrasena: string; creada_en?: string }
+        Update: { finca_id?: string; perfil_id?: string; contrasena?: string; creada_en?: string }
+        Relationships: []
+      }
       finca_miembros: {
         Row: { finca_id: string; perfil_id: string; rol: string }
         Insert: { finca_id: string; perfil_id: string; rol?: string }

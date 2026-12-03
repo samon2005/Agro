@@ -9,7 +9,7 @@ import { dbGenerico } from '@/lib/especiesConfig'
 import { toast } from 'sonner'
 import CodigosFinca from '@/components/agro/operarios/CodigosFinca'
 import DesempenoEquipo from '@/components/agro/operarios/DesempenoEquipo'
-import { getOperarios, actualizarEstadoOperario } from '@/lib/supabase/actions'
+import { getOperarios, actualizarEstadoOperario, nuevaContrasenaTemporal, quitarDeFinca } from '@/lib/supabase/actions'
 import InvitarOperarioModal from '@/components/agro/operarios/InvitarOperarioModal'
 import EditarOperarioModal from '@/components/agro/operarios/EditarOperarioModal'
 import MiPerfilOperario from '@/components/agro/operarios/MiPerfilOperario'
@@ -26,7 +26,7 @@ import { cn } from '@/lib/utils'
 import { hoyLocal } from '@/lib/fechas'
 import { Ic } from '@/components/ui/icon'
 
-type Operario = { id: string; full_name: string | null; cargo: string | null; activo: boolean; email: string | null; pago_monto: number | null; pago_periodo: string | null; rol: RolFinca; tipo_contrato?: string | null }
+type Operario = { id: string; full_name: string | null; cargo: string | null; activo: boolean; email: string | null; pago_monto: number | null; pago_periodo: string | null; rol: RolFinca; tipo_contrato?: string | null; contrasena_temporal?: string | null }
 
 const PERIODO_LABEL: Record<string, string> = {
   mensual: 'mensual', quincenal: 'quincenal', semanal: 'semanal', diario: 'diario', por_hora: 'hora', por_tarea: 'por tarea',
@@ -54,6 +54,8 @@ export default function OperariosPage() {
   const [tab, setTab] = useState<Tab>('turnos')
   const [modalOperario, setModalOperario] = useState(false)
   const [operarioEditar, setOperarioEditar] = useState<Operario | null>(null)
+  // Las contraseñas temporales se ven solo al tocar "Ver"
+  const [verClave, setVerClave] = useState<Record<string, boolean>>({})
 
   const [formTurno, setFormTurno] = useState({ operario_id: '', fecha: hoyLocal(), hora_inicio: '', hora_fin: '', area: '' })
   const [showFormTurno, setShowFormTurno] = useState(false)
@@ -79,6 +81,25 @@ export default function OperariosPage() {
     if (!fincaActual) return
     await actualizarEstadoOperario(fincaActual.id, op.id, !op.activo)
     setOperarios(prev => prev.map(o => o.id === op.id ? { ...o, activo: !o.activo } : o))
+  }
+
+  async function darNuevaClave(op: Operario) {
+    if (!fincaActual) return
+    if (!confirm(`¿Darle a ${op.full_name ?? 'esta persona'} una contraseña temporal nueva? La que tenga deja de servir y al entrar tendrá que poner la suya.`)) return
+    const r = await nuevaContrasenaTemporal(fincaActual.id, op.id)
+    if (r.error || !r.contrasena) { toast.error(r.error ?? 'No se pudo'); return }
+    setOperarios(prev => prev.map(o => o.id === op.id ? { ...o, contrasena_temporal: r.contrasena } : o))
+    setVerClave(prev => ({ ...prev, [op.id]: true }))
+    toast.success('Contraseña temporal nueva lista')
+  }
+
+  async function quitar(op: Operario) {
+    if (!fincaActual) return
+    if (!confirm(`¿Quitar a ${op.full_name ?? 'esta persona'} de la finca? Ya no la podrá ver. Su cuenta sigue y se puede volver a agregar.`)) return
+    const r = await quitarDeFinca(fincaActual.id, op.id)
+    if (r.error) { toast.error(r.error); return }
+    setOperarios(prev => prev.filter(o => o.id !== op.id))
+    toast.success('Quedó fuera de la finca')
   }
 
   async function guardarTurno(e: React.FormEvent) {
@@ -172,7 +193,7 @@ export default function OperariosPage() {
           ) : (
             <Table>
               <TableHeader>
-                <TableRow><TableHead>Nombre</TableHead><TableHead>Rol</TableHead><TableHead>Cargo</TableHead><TableHead>Correo</TableHead><TableHead>Pago</TableHead><TableHead>Estado</TableHead><TableHead></TableHead></TableRow>
+                <TableRow><TableHead>Nombre</TableHead><TableHead>Rol</TableHead><TableHead>Cargo</TableHead><TableHead>Correo</TableHead><TableHead>Contraseña temporal</TableHead><TableHead>Pago</TableHead><TableHead>Estado</TableHead><TableHead></TableHead></TableRow>
               </TableHeader>
               <TableBody>
                 {operarios.map(op => (
@@ -187,6 +208,21 @@ export default function OperariosPage() {
                     </TableCell>
                     <TableCell className="text-sm text-gray-500">{op.cargo ?? '—'}</TableCell>
                     <TableCell className="text-sm text-gray-500 font-mono">{op.email ?? '—'}</TableCell>
+                    <TableCell className="text-sm">
+                      {op.contrasena_temporal ? (
+                        <span className="flex items-center gap-2">
+                          <span className="font-mono text-gray-900">{verClave[op.id] ? op.contrasena_temporal : '••••••••••'}</span>
+                          <button className="text-xs text-green-800 hover:underline" onClick={() => setVerClave(prev => ({ ...prev, [op.id]: !prev[op.id] }))}>
+                            {verClave[op.id] ? 'Ocultar' : 'Ver'}
+                          </button>
+                        </span>
+                      ) : (
+                        <span className="text-xs text-gray-400">Sin contraseña temporal</span>
+                      )}
+                      <button className="mt-0.5 block text-xs text-gray-500 hover:text-gray-800 hover:underline" onClick={() => darNuevaClave(op)}>
+                        Dar una nueva
+                      </button>
+                    </TableCell>
                     <TableCell className="text-sm text-gray-500">
                       {op.pago_monto ? `${cop(op.pago_monto)} / ${PERIODO_LABEL[op.pago_periodo ?? ''] ?? op.pago_periodo}` : '—'}
                     </TableCell>
@@ -201,6 +237,9 @@ export default function OperariosPage() {
                       </Button>
                       <Button size="sm" variant="outline" className="text-xs" onClick={() => toggleActivo(op)}>
                         {op.activo ? 'Desactivar' : 'Activar'}
+                      </Button>
+                      <Button size="sm" variant="outline" className="text-xs text-red-600 hover:text-red-700" onClick={() => quitar(op)}>
+                        Quitar
                       </Button>
                     </TableCell>
                   </TableRow>
