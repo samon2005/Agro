@@ -29,7 +29,8 @@ export default function RegisterPage() {
       data.set('full_name', fullName)
       data.set('email', email)
       data.set('password', password)
-      await registrarCuenta(data)
+      const reg = await registrarCuenta(data)
+      if (reg.error) throw new Error(reg.error)
 
       const supabase = createClient()
       const { error: loginError } = await supabase.auth.signInWithPassword({ email, password })

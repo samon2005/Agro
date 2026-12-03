@@ -6,17 +6,18 @@ import { revalidatePath } from 'next/cache'
 import { dbGenerico } from '@/lib/especiesConfig'
 import { ROLES_ASIGNABLES, type RolFinca } from '@/lib/roles'
 
-export async function registrarCuenta(formData: FormData) {
+/**
+ * En producción Next.js esconde el texto de los errores lanzados en el servidor
+ * ("An error occurred in the Server Components render"), así que se devuelve el
+ * error como dato para que la pantalla diga qué pasó.
+ */
+export async function registrarCuenta(formData: FormData): Promise<{ error?: string }> {
   const fullName = formData.get('full_name') as string
   const email = formData.get('email') as string
   const password = formData.get('password') as string
 
-  if (!fullName?.trim() || !email?.trim() || !password) {
-    throw new Error('Nombre, correo y contraseña son requeridos')
-  }
-  if (password.length < 8) {
-    throw new Error('La contraseña debe tener al menos 8 caracteres')
-  }
+  if (!fullName?.trim() || !email?.trim() || !password) return { error: 'Nombre, correo y contraseña son requeridos' }
+  if (password.length < 8) return { error: 'La contraseña debe tener al menos 8 caracteres' }
 
   const admin = createAdminClient()
   const { error } = await admin.auth.admin.createUser({
@@ -27,11 +28,11 @@ export async function registrarCuenta(formData: FormData) {
   })
 
   if (error) {
-    if (error.message.toLowerCase().includes('already been registered') || error.code === 'email_exists') {
-      throw new Error('Ya existe una cuenta con ese correo')
-    }
-    throw new Error(error.message)
+    if (error.message.toLowerCase().includes('already been registered') || error.code === 'email_exists')
+      return { error: 'Ya existe una cuenta con ese correo. Entra por "Iniciar sesión" con su contraseña; si la finca te dio un código, escríbelo adentro.' }
+    return { error: error.message }
   }
+  return {}
 }
 
 export async function getFincas() {
@@ -163,52 +164,70 @@ function generarPasswordTemporal() {
   return pass
 }
 
-export async function invitarOperario(formData: FormData, fincaId: string) {
-  await verificarPropietario(fincaId)
+export type ResultadoInvitar =
+  | { error: string }
+  | { email: string; password: string | null; yaTeniaCuenta: boolean }
+
+export async function invitarOperario(formData: FormData, fincaId: string): Promise<ResultadoInvitar> {
+  try { await verificarPropietario(fincaId) } catch { return { error: 'Solo el administrador de la finca puede agregar personas' } }
 
   const fullName = formData.get('full_name') as string
-  const email = formData.get('email') as string
+  const email = (formData.get('email') as string)?.trim()
   const cargo = formData.get('cargo') as string
   const pagoMonto = formData.get('pago_monto') as string
   const pagoPeriodo = formData.get('pago_periodo') as string
   const tipoContrato = (formData.get('tipo_contrato') as string) || null
   const rolPedido = (formData.get('rol') as string) || 'operario'
-  if (!ROLES_ASIGNABLES.some(r => r.v === rolPedido)) throw new Error('Rol no válido')
-
-  if (!fullName?.trim() || !email?.trim()) throw new Error('Nombre y correo son requeridos')
+  if (!ROLES_ASIGNABLES.some(r => r.v === rolPedido)) return { error: 'Rol no válido' }
+  if (!fullName?.trim() || !email) return { error: 'Nombre y correo son requeridos' }
 
   const admin = createAdminClient()
-  const password = generarPasswordTemporal()
+  let password: string | null = generarPasswordTemporal()
+  let operarioId: string
+  let yaTeniaCuenta = false
 
   const { data: nuevoUsuario, error: createError } = await admin.auth.admin.createUser({
-    email: email.trim(),
+    email,
     password,
     email_confirm: true,
     user_metadata: { full_name: fullName.trim() },
   })
-  if (createError) throw new Error(createError.message)
-
-  const operarioId = nuevoUsuario.user.id
+  if (createError) {
+    const existe = createError.message.toLowerCase().includes('already been registered') || createError.code === 'email_exists'
+    if (!existe) return { error: createError.message }
+    // Ya tenía cuenta: se agrega a la finca con su contraseña de siempre
+    const { data: lista } = await admin.auth.admin.listUsers({ perPage: 1000 })
+    const usuario = lista?.users.find(u => u.email?.toLowerCase() === email.toLowerCase())
+    if (!usuario) return { error: 'Ya existe una cuenta con ese correo, pero no se encontró' }
+    const { data: miembro } = await admin.from('finca_miembros').select('rol')
+      .eq('finca_id', fincaId).eq('perfil_id', usuario.id).maybeSingle()
+    if (miembro) return { error: 'Esa persona ya está en la finca. Puede entrar por "Iniciar sesión" con su contraseña.' }
+    operarioId = usuario.id
+    password = null
+    yaTeniaCuenta = true
+  } else {
+    operarioId = nuevoUsuario.user.id
+  }
 
   const { error: profileError } = await admin
     .from('profiles')
     .update({
-      rol: 'trabajador',
+      ...(yaTeniaCuenta ? {} : { rol: 'trabajador' }),
       cargo: cargo?.trim() || null,
       pago_monto: pagoMonto ? Number(pagoMonto) : null,
       pago_periodo: pagoPeriodo || null,
       tipo_contrato: tipoContrato,
     })
     .eq('id', operarioId)
-  if (profileError) throw new Error(profileError.message)
+  if (profileError) return { error: profileError.message }
 
   const { error: miembroError } = await admin
     .from('finca_miembros')
     .insert({ finca_id: fincaId, perfil_id: operarioId, rol: rolPedido })
-  if (miembroError) throw new Error(miembroError.message)
+  if (miembroError) return { error: miembroError.message }
 
   revalidatePath('/operarios')
-  return { email: email.trim(), password }
+  return { email, password, yaTeniaCuenta }
 }
 
 export async function actualizarOperario(fincaId: string, operarioId: string, datos: { cargo: string; pagoMonto: string; pagoPeriodo: string; tipoContrato?: string }) {

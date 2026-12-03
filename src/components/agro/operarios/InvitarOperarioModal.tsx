@@ -25,7 +25,7 @@ interface Props {
 export default function InvitarOperarioModal({ open, onClose, fincaId, onCreated }: Props) {
   const [loading, setLoading] = useState(false)
   const [form, setForm] = useState({ full_name: '', email: '', cargo: '', pago_monto: '', pago_periodo: 'mensual', rol: 'operario', tipo_contrato: '' })
-  const [credenciales, setCredenciales] = useState<{ email: string; password: string } | null>(null)
+  const [credenciales, setCredenciales] = useState<{ email: string; password: string | null; yaTeniaCuenta: boolean } | null>(null)
 
   function set(field: string, value: string) {
     setForm(prev => ({ ...prev, [field]: value }))
@@ -47,8 +47,9 @@ export default function InvitarOperarioModal({ open, onClose, fincaId, onCreated
 
     try {
       const result = await invitarOperario(data, fincaId)
+      if ('error' in result) { toast.error(result.error); setLoading(false); return }
       setCredenciales(result)
-      toast.success('Operario creado')
+      toast.success(result.yaTeniaCuenta ? 'Ya tenía cuenta: quedó en la finca' : 'Operario creado')
       onCreated()
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Error al crear el operario')
@@ -68,18 +69,22 @@ export default function InvitarOperarioModal({ open, onClose, fincaId, onCreated
         {credenciales ? (
           <>
             <DialogHeader>
-              <DialogTitle><Ic n="listo" /> Operario creado</DialogTitle>
-              <p className="text-sm text-gray-500">Comparte estas credenciales con el operario. La contraseña solo se muestra una vez.</p>
+              <DialogTitle><Ic n="listo" /> {credenciales.yaTeniaCuenta ? 'Quedó en la finca' : 'Operario creado'}</DialogTitle>
+              <p className="text-sm text-gray-500">{credenciales.yaTeniaCuenta
+                ? 'Esta persona ya tenía cuenta. Entra por "Iniciar sesión" con su correo y su contraseña de siempre.'
+                : 'Comparte estas credenciales con el operario. La contraseña solo se muestra una vez.'}</p>
             </DialogHeader>
             <div className="space-y-3 bg-green-50 border border-green-200 rounded-lg p-4">
               <div>
                 <p className="text-xs text-green-700 font-medium">Correo</p>
                 <p className="text-sm font-mono text-green-900">{credenciales.email}</p>
               </div>
-              <div>
-                <p className="text-xs text-green-700 font-medium">Contraseña temporal</p>
-                <p className="text-sm font-mono text-green-900">{credenciales.password}</p>
-              </div>
+              {credenciales.password && (
+                <div>
+                  <p className="text-xs text-green-700 font-medium">Contraseña temporal</p>
+                  <p className="text-sm font-mono text-green-900">{credenciales.password}</p>
+                </div>
+              )}
             </div>
             <DialogFooter>
               <Button className="bg-green-700 hover:bg-green-800 text-white" onClick={handleClose}>Listo</Button>
