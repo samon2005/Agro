@@ -21,6 +21,7 @@ type EquipoFila = {
   lote_id: string
   numero_serie: string | null
   marca: string | null
+  cantidad?: number | null
   proximo_mantenimiento: string | null
 }
 
@@ -87,7 +88,7 @@ export default function EquiposInventario({ fincaId, especie, onConteo }: {
     const supabase = createClient()
     const [{ data: eq }, { data: lotes }] = await Promise.all([
       supabase.from(tablas.equipos)
-        .select('id, nombre, tipo, estado, lote_id, numero_serie, marca, proximo_mantenimiento')
+        .select(especie === 'aves_ponedoras' ? 'id, nombre, tipo, estado, lote_id, numero_serie, marca, proximo_mantenimiento, cantidad' : 'id, nombre, tipo, estado, lote_id, numero_serie, marca, proximo_mantenimiento')
         .eq('finca_id', fincaId),
       supabase.from(tablas.lotes).select('id, nombre').eq('finca_id', fincaId),
     ])
@@ -235,7 +236,7 @@ export default function EquiposInventario({ fincaId, especie, onConteo }: {
                       <TableRow key={equipo.id}>
                         <TableCell className="py-2 text-sm font-medium text-gray-800">{lugarDe(equipo)}</TableCell>
                         <TableCell className="py-2">
-                          <p className="text-sm font-medium text-gray-800">{equipo.nombre}</p>
+                          <p className="text-sm font-medium text-gray-800">{equipo.nombre}{(equipo.cantidad ?? 1) > 1 ? ` ×${equipo.cantidad}` : ''}</p>
                           <p className="text-xs text-gray-400">
                             {equipo.numero_serie ? `S/N ${equipo.numero_serie}` : 'Sin N° de serie'}
                             {equipo.marca ? ` · ${equipo.marca}` : ''}

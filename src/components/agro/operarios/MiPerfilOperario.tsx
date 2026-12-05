@@ -7,6 +7,8 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { Ic } from '@/components/ui/icon'
 import TareasEquipo from './TareasEquipo'
+import { useRolFinca, useNombreCategoria } from '@/components/agro/RolProvider'
+import { NOMBRE_ROL } from '@/lib/roles'
 
 type Perfil = { full_name: string | null; cargo: string | null; pago_monto: number | null; pago_periodo: string | null }
 type Turno = { id: string; fecha: string; hora_inicio: string; hora_fin: string | null; area: string | null }
@@ -26,6 +28,8 @@ function fmt(d: string) {
 interface Props { fincaId: string }
 
 export default function MiPerfilOperario({ fincaId }: Props) {
+  const rol = useRolFinca()
+  const nombreCategoria = useNombreCategoria()
   const supabase = createClient()
   const [perfil, setPerfil] = useState<Perfil | null>(null)
   const [turnos, setTurnos] = useState<Turno[]>([])
@@ -55,13 +59,13 @@ export default function MiPerfilOperario({ fincaId }: Props) {
     <div className="p-8 space-y-6">
       <div>
         <h2 className="text-2xl font-bold text-gray-900 flex items-center gap-2"><span><Ic n="operario" /></span> Mi Perfil</h2>
-        <p className="text-gray-500 mt-1">Tu función, calendario de turnos y tareas asignadas</p>
+        <p className="text-gray-500 mt-1">Tu rol, calendario de turnos y tareas asignadas</p>
       </div>
 
       <Card className="border-green-200 bg-green-50">
         <CardContent className="p-4 grid grid-cols-2 md:grid-cols-3 gap-3">
           <div><p className="text-xs text-green-700">Nombre</p><p className="font-semibold text-green-900">{perfil?.full_name ?? '—'}</p></div>
-          <div><p className="text-xs text-green-700">Función / cargo</p><p className="font-semibold text-green-900">{perfil?.cargo ?? 'Sin asignar'}</p></div>
+          <div><p className="text-xs text-green-700">Rol en la finca</p><p className="font-semibold text-green-900">{nombreCategoria ?? NOMBRE_ROL[rol]}</p></div>
           <div>
             <p className="text-xs text-green-700">Pago</p>
             <p className="font-semibold text-green-900">

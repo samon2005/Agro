@@ -27,6 +27,7 @@ import { textoDesteteServicio } from '@/lib/configCerdos'
 import { useConfigCerdos } from '@/lib/useConfigCerdos'
 import { actualizarEstadoCerda } from '@/lib/estadoCerda'
 import { Ic } from '@/components/ui/icon'
+import { fijo } from '@/lib/numeros'
 
 type LoteCerdos = Database['public']['Tables']['lotes_cerdos']['Row']
 type Reproductora = Database['public']['Tables']['reproductoras_cerdos']['Row']
@@ -340,7 +341,7 @@ export default function RegistrarDesteteModal({ open, onClose, lote, hembras, pa
               {marcados.length > 0 && (
                 <p className="text-[0.6875rem] text-gray-600">
                   {porTalla.map(t => `${t.nombre}: ${t.total}`).join(' · ')}
-                  {promedio != null && <> · Peso promedio <strong>{promedio.toFixed(2)} kg</strong></>}
+                  {promedio != null && <> · Peso promedio <strong>{fijo(promedio, 2)} kg</strong></>}
                 </p>
               )}
             </div>

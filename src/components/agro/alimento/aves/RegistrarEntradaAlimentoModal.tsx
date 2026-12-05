@@ -12,6 +12,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import type { Database } from '@/types/database'
 import { hoyLocal } from '@/lib/fechas'
 import { recalcularStockAlimentoAves } from '@/lib/inventario'
+import { useVerDinero } from '@/components/agro/RolProvider'
 
 type TipoAlimento = Database['public']['Tables']['tipos_alimento_aves']['Row']
 type Entrada = Database['public']['Tables']['entradas_alimento_aves']['Row']
@@ -47,6 +48,7 @@ function defaultForm(e?: Entrada | null, tipos: TipoAlimento[] = []) {
 }
 
 export default function RegistrarEntradaAlimentoModal({ open, onClose, loteId, fincaId, tiposAlimento, entradaExistente, onCreated }: Props) {
+  const verDinero = useVerDinero()
   const supabase = createClient()
   const [loading, setLoading] = useState(false)
   const [form, setForm] = useState(() => defaultForm(entradaExistente, tiposAlimento))
@@ -180,33 +182,35 @@ export default function RegistrarEntradaAlimentoModal({ open, onClose, loteId, f
               <Label>Fecha de entrada</Label>
               <Input type="date" value={form.fecha} onChange={e => set('fecha', e.target.value)} />
             </div>
-            <div className="space-y-1">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <Label>Precio por bulto</Label>
-                {!editandoPrecio ? (
-                  <button type="button" onClick={() => setEditandoPrecio(true)} className="text-xs font-medium text-green-700 hover:underline">
-                    Cambiar
-                  </button>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => { setEditandoPrecio(false); set('precio_bulto', precioDelCatalogo(tiposAlimento, form.tipo_alimento_id)) }}
-                    className="text-xs text-gray-500 hover:underline"
-                  >
-                    Usar el del catálogo
-                  </button>
-                )}
+            {verDinero && (
+              <div className="space-y-1">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <Label>Precio por bulto</Label>
+                  {!editandoPrecio ? (
+                    <button type="button" onClick={() => setEditandoPrecio(true)} className="text-xs font-medium text-green-700 hover:underline">
+                      Cambiar
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => { setEditandoPrecio(false); set('precio_bulto', precioDelCatalogo(tiposAlimento, form.tipo_alimento_id)) }}
+                      className="text-xs text-gray-500 hover:underline"
+                    >
+                      Usar el del catálogo
+                    </button>
+                  )}
+                </div>
+                <CurrencyInput
+                  placeholder="0"
+                  value={form.precio_bulto}
+                  onValueChange={v => set('precio_bulto', v)}
+                  disabled={!editandoPrecio}
+                />
+                <p className="text-xs text-gray-400">
+                  {editandoPrecio ? 'Precio de esta compra' : tipo?.precio_bulto ? 'Precio del catálogo del alimento' : 'El alimento no tiene precio: usa "Cambiar"'}
+                </p>
               </div>
-              <CurrencyInput
-                placeholder="0"
-                value={form.precio_bulto}
-                onValueChange={v => set('precio_bulto', v)}
-                disabled={!editandoPrecio}
-              />
-              <p className="text-xs text-gray-400">
-                {editandoPrecio ? 'Precio de esta compra' : tipo?.precio_bulto ? 'Precio del catálogo del alimento' : 'El alimento no tiene precio: usa "Cambiar"'}
-              </p>
-            </div>
+            )}
             <div className="space-y-1">
               <Label>Proveedor</Label>
               <Input placeholder="¿Dónde se compró?" value={form.proveedor} onChange={e => set('proveedor', e.target.value)} />
@@ -225,7 +229,7 @@ export default function RegistrarEntradaAlimentoModal({ open, onClose, loteId, f
           {bultos > 0 && (
             <div className="p-3 bg-amber-50 border border-amber-200 rounded-lg space-y-0.5">
               <p className="text-xs text-amber-700">Entran {kgTotales.toLocaleString('es-CO')} kg ({bultos} bultos de {tipo?.peso_bulto_kg ?? 40} kg)</p>
-              {costoTotal > 0 && (
+              {verDinero && costoTotal > 0 && (
                 <p className="text-sm font-semibold text-amber-800">
                   Se registra en Finanzas por {costoTotal.toLocaleString('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 })}
                 </p>

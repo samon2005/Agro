@@ -18,6 +18,7 @@ import {
   diaDeGestacion, diasDesde, edadTexto,
 } from '@/lib/cerdos'
 import { EVENTOS_GESTACION, desdeCuando, estadoCerda } from '@/lib/estadoCerda'
+import { fijo } from '@/lib/numeros'
 
 type Reproductora = Database['public']['Tables']['reproductoras_cerdos']['Row']
 type Servicio = Database['public']['Tables']['servicios_cerdos']['Row']
@@ -311,7 +312,7 @@ export default function FichaCerdaModal({ open, onClose, cerda, onCambio }: Prop
                 const livianos = est.filter(e => e.liviano).length
                 return (
                   <p className="rounded-lg bg-sky-50 px-3 py-2 text-xs text-sky-900">
-                    <Ic n="idea" /> Estimado: destetan con unos <strong>{prom(est.map(e => e.destete!)).toFixed(1)} kg</strong> y salen del precebo con unos <strong>{prom(est.map(e => e.salidaPrecebo!)).toFixed(1)} kg</strong>.
+                    <Ic n="idea" /> Estimado: destetan con unos <strong>{fijo(prom(est.map(e => e.destete!)), 1)} kg</strong> y salen del precebo con unos <strong>{fijo(prom(est.map(e => e.salidaPrecebo!)), 1)} kg</strong>.
                     {livianos > 0 && ` ${livianos} ${livianos === 1 ? 'nació' : 'nacieron'} con menos de 1 kg: crecen más lento, conviene vigilarlos.`} Es una sugerencia de la literatura; se corrige con los pesajes.
                   </p>
                 )

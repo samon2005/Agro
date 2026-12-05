@@ -23,6 +23,8 @@ import LoQueVieneGrupo from './LoQueVieneGrupo'
 import { gdpEntre, gdpAcumulada, estadoPesaje, diasHasta } from '@/lib/crecimiento'
 import { etapasEngordeDeFinca, siguienteEtapa } from '@/lib/cerdos'
 import { useConfigCerdos } from '@/lib/useConfigCerdos'
+import { useVerDinero } from '@/components/agro/RolProvider'
+import { fijo } from '@/lib/numeros'
 
 type LoteCerdos = Database['public']['Tables']['lotes_cerdos']['Row']
 type PesoLote = Database['public']['Tables']['pesos_lote_cerdos']['Row']
@@ -46,6 +48,7 @@ const TIPOS_MOV = [
 ]
 
 export default function TabCrecimiento({ loteActual, onLoteUpdated }: Props) {
+  const verDinero = useVerDinero()
   const { fincaActual } = useFinca()
   const cfg = useConfigCerdos()
   const etapasEngorde = etapasEngordeDeFinca(fincaActual?.etapas_cerdos, cfg)
@@ -222,14 +225,14 @@ export default function TabCrecimiento({ loteActual, onLoteUpdated }: Props) {
 
       {/* KPIs */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-        <Indicador tono="blue" icono="bascula" etiqueta="Peso promedio" valor={ultimoPeso ? `${ultimoPeso.peso_promedio.toFixed(1)} kg` : '—'} detalle={ultimoPeso ? fmt(ultimoPeso.fecha) : 'Sin pesajes'} />
+        <Indicador tono="blue" icono="bascula" etiqueta="Peso promedio" valor={ultimoPeso ? `${fijo(ultimoPeso.peso_promedio, 1)} kg` : '—'} detalle={ultimoPeso ? fmt(ultimoPeso.fecha) : 'Sin pesajes'} />
         <Indicador
           tono="green" icono="tendencia" etiqueta="Ganancia diaria"
-          valor={gdpTotal !== null ? `${gdpTotal.toFixed(3)} kg` : '—'}
+          valor={gdpTotal !== null ? `${fijo(gdpTotal, 3)} kg` : '—'}
           detalle={
             gdpUltimo !== null
-              ? `Entre los dos últimos pesajes: ${gdpUltimo.toFixed(3)} kg/día`
-              : gananciaTotal !== null ? `${gananciaTotal.toFixed(1)} kg ganados en total` : 'Hacen falta dos pesajes'
+              ? `Entre los dos últimos pesajes: ${fijo(gdpUltimo, 3)} kg/día`
+              : gananciaTotal !== null ? `${fijo(gananciaTotal, 1)} kg ganados en total` : 'Hacen falta dos pesajes'
           }
         />
         <Indicador
@@ -303,14 +306,14 @@ export default function TabCrecimiento({ loteActual, onLoteUpdated }: Props) {
                         return (
                           <TableRow key={p.id}>
                             <TableCell className="font-medium text-sm">{fmt(p.fecha)}</TableCell>
-                            <TableCell className="text-right font-semibold">{p.peso_promedio.toFixed(2)}</TableCell>
-                            <TableCell className="text-right text-sm text-gray-500">{p.peso_minimo?.toFixed(1) ?? '—'}</TableCell>
-                            <TableCell className="text-right text-sm text-gray-500">{p.peso_maximo?.toFixed(1) ?? '—'}</TableCell>
+                            <TableCell className="text-right font-semibold">{fijo(p.peso_promedio, 2)}</TableCell>
+                            <TableCell className="text-right text-sm text-gray-500">{fijo(p.peso_minimo, 1) ?? '—'}</TableCell>
+                            <TableCell className="text-right text-sm text-gray-500">{fijo(p.peso_maximo, 1) ?? '—'}</TableCell>
                             <TableCell className="text-right text-sm">
                               {gdp != null ? (
                                 <>
                                   <span className={gdp > 0 ? 'font-medium text-green-700' : 'font-medium text-red-600'}>
-                                    {gdp.toFixed(3)} kg/día
+                                    {fijo(gdp, 3)} kg/día
                                   </span>
                                   {ganancia && <span className="block text-[0.6875rem] text-gray-400">{ganancia} kg desde el anterior</span>}
                                 </>
@@ -445,7 +448,7 @@ export default function TabCrecimiento({ loteActual, onLoteUpdated }: Props) {
                           <TableCell className="text-sm">{fmt(e.fecha)}</TableCell>
                           <TableCell className="text-sm text-gray-500">{e.etapa_anterior ? ETAPAS_LABEL[e.etapa_anterior] : '—'}</TableCell>
                           <TableCell className="text-sm font-medium">{ETAPAS_LABEL[e.etapa_nueva] ?? e.etapa_nueva}</TableCell>
-                          <TableCell className="text-right text-sm">{e.peso_promedio?.toFixed(1) ?? '—'}</TableCell>
+                          <TableCell className="text-right text-sm">{fijo(e.peso_promedio, 1) ?? '—'}</TableCell>
                           <TableCell className="text-sm text-gray-500">{e.corral_destino ?? '—'}</TableCell>
                         </TableRow>
                       ))}
@@ -481,10 +484,12 @@ export default function TabCrecimiento({ loteActual, onLoteUpdated }: Props) {
                     <Label className="text-xs">Destino / Origen</Label>
                     <Input placeholder="A dónde / de dónde" value={formMov.destino_origen} onChange={e => setFormMov(p => ({ ...p, destino_origen: e.target.value }))} />
                   </div>
-                  <div className="space-y-1">
-                    <Label className="text-xs">Precio unit. (COP)</Label>
-                    <Input type="number" min="0" value={formMov.precio_unitario} onChange={e => setFormMov(p => ({ ...p, precio_unitario: e.target.value }))} />
-                  </div>
+                  {verDinero && (
+                    <div className="space-y-1">
+                      <Label className="text-xs">Precio unit. (COP)</Label>
+                      <Input type="number" min="0" value={formMov.precio_unitario} onChange={e => setFormMov(p => ({ ...p, precio_unitario: e.target.value }))} />
+                    </div>
+                  )}
                   <div className="col-span-2 md:col-span-2 flex gap-3">
                     <Input placeholder="Observaciones..." value={formMov.observaciones} onChange={e => setFormMov(p => ({ ...p, observaciones: e.target.value }))} />
                     <Button type="submit" disabled={savingMov} className="shrink-0 bg-blue-600 hover:bg-blue-700 text-white">{savingMov ? '...' : 'Registrar'}</Button>
@@ -504,7 +509,7 @@ export default function TabCrecimiento({ loteActual, onLoteUpdated }: Props) {
                             <TableCell className="text-sm">{fmt(m.fecha)}</TableCell>
                             <TableCell className="text-sm">{TIPOS_MOV.find(t => t.value === m.tipo)?.label ?? m.tipo}</TableCell>
                             <TableCell className="text-right text-sm">{m.cantidad}</TableCell>
-                            <TableCell className="text-right text-sm">{m.peso_promedio?.toFixed(1) ?? '—'}</TableCell>
+                            <TableCell className="text-right text-sm">{fijo(m.peso_promedio, 1) ?? '—'}</TableCell>
                             <TableCell className="text-sm text-gray-500">{m.destino_origen ?? '—'}</TableCell>
                             <TableCell className="text-right text-sm font-medium">{m.valor_total ? Number(m.valor_total).toLocaleString('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 }) : '—'}</TableCell>
                           </TableRow>

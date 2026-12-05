@@ -18,6 +18,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import type { Database } from '@/types/database'
 import { hoyLocal } from '@/lib/fechas'
 import { Ic } from '@/components/ui/icon'
+import { fijo } from '@/lib/numeros'
 
 type LotePollo = Database['public']['Tables']['lotes_pollo']['Row']
 type ProduccionDiaria = Database['public']['Tables']['produccion_diaria_pollo']['Row']
@@ -187,7 +188,7 @@ export default function TabProduccionPollo({ loteActual, onLoteUpdated }: Props)
               ? `${muertesPrimerDia} muertos el día de llegada. `
               : 'Sin muertes registradas el día de llegada. '}
             {muertesPrimeraSemana > 0
-              ? `${muertesPrimeraSemana} en la primera semana (${mortPrimeraSemanaPct.toFixed(1)}% del lote)`
+              ? `${muertesPrimeraSemana} en la primera semana (${fijo(mortPrimeraSemanaPct, 1)}% del lote)`
               : 'Registra cada día las muertes y los eventos clínicos: la primera semana marca todo el ciclo.'}
             {mortPrimeraSemanaPct > 3 && ' — por encima del 3% ya es una mortalidad alta de arranque.'}
           </p>
@@ -205,15 +206,15 @@ export default function TabProduccionPollo({ loteActual, onLoteUpdated }: Props)
 
       {/* KPI cards */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-        <Indicador tono="amber" icono="bascula" etiqueta="Último peso prom." valor={ultimoPeso ? `${ultimoPeso.peso_promedio.toFixed(3)} kg` : '—'}>
+        <Indicador tono="amber" icono="bascula" etiqueta="Último peso prom." valor={ultimoPeso ? `${fijo(ultimoPeso.peso_promedio, 3)} kg` : '—'}>
           {gananciaTotal && <p className="text-xs text-yellow-600">+{gananciaTotal} kg desde ingreso</p>}
         </Indicador>
         <Indicador
           tono={difPct != null && difPct < -5 ? 'red' : 'green'} icono="tendencia" etiqueta="Ganancia diaria"
-          valor={gdpUltimo != null ? `${(gdpUltimo * 1000).toFixed(0)} g` : gdpCiclo != null ? `${(gdpCiclo * 1000).toFixed(0)} g` : '—'}
+          valor={gdpUltimo != null ? `${fijo(gdpUltimo * 1000, 0)} g` : gdpCiclo != null ? `${fijo(gdpCiclo * 1000, 0)} g` : '—'}
           detalle={
             esperadoG && realG
-              ? `${(realG / 1000).toFixed(3)} kg contra ${(esperadoG / 1000).toFixed(3)} kg de referencia (${difPct! >= 0 ? '+' : ''}${difPct!.toFixed(0)}%)`
+              ? `${fijo(realG / 1000, 3)} kg contra ${fijo(esperadoG / 1000, 3)} kg de referencia (${difPct! >= 0 ? '+' : ''}${fijo(difPct!, 0)}%)`
               : 'Registra pesajes para compararlo'
           }
         />
@@ -311,9 +312,9 @@ export default function TabProduccionPollo({ loteActual, onLoteUpdated }: Props)
                       <TableRow key={p.id}>
                         <TableCell className="text-sm">{fmt(p.fecha)}</TableCell>
                         <TableCell className="text-sm text-gray-500">{p.dia_vida ? `Día ${p.dia_vida}` : '—'}</TableCell>
-                        <TableCell className="text-right font-semibold">{p.peso_promedio.toFixed(3)}{ganancia && <span className="text-xs text-green-600 ml-1">+{ganancia}</span>}</TableCell>
-                        <TableCell className="text-right text-sm text-gray-500">{p.peso_minimo?.toFixed(3) ?? '—'}</TableCell>
-                        <TableCell className="text-right text-sm text-gray-500">{p.peso_maximo?.toFixed(3) ?? '—'}</TableCell>
+                        <TableCell className="text-right font-semibold">{fijo(p.peso_promedio, 3)}{ganancia && <span className="text-xs text-green-600 ml-1">+{ganancia}</span>}</TableCell>
+                        <TableCell className="text-right text-sm text-gray-500">{fijo(p.peso_minimo, 3) ?? '—'}</TableCell>
+                        <TableCell className="text-right text-sm text-gray-500">{fijo(p.peso_maximo, 3) ?? '—'}</TableCell>
                         <TableCell className="text-sm">{cv ? <Badge className={Number(cv) < 20 ? 'bg-green-100 text-green-700 text-[10px]' : 'bg-amber-100 text-amber-700 text-[10px]'}>CV {cv}%</Badge> : '—'}</TableCell>
                         <TableCell><Badge variant="secondary" className="text-[10px]">{p.metodo === 'bascula_dinamica' ? 'Dinámica' : 'Manual'}</Badge></TableCell>
                       </TableRow>

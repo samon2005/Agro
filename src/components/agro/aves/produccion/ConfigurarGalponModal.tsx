@@ -20,6 +20,7 @@ import { useReferencia } from '@/lib/useReferencia'
 import { useBaseFinca } from '@/lib/useBaseFinca'
 import { huevosDeMeta, leerMetasSemanales, metasParaGuardar, semanasDelCiclo, type MetasSemanales } from '@/lib/metasPostura'
 import { PROPOSITOS, type Proposito } from '@/lib/lotesAves'
+import { useVerDinero } from '@/components/agro/RolProvider'
 
 type LoteAves = Database['public']['Tables']['lotes_aves']['Row']
 
@@ -35,6 +36,7 @@ interface Props {
 const edadAlLlegar = (lote: LoteAves) => edadGuardada(lote.fecha_nacimiento, lote.fecha_inicio)
 
 export default function ConfigurarGalponModal({ open, onClose, lote, onUpdated, onDeleted }: Props) {
+  const verDinero = useVerDinero()
   const supabase = createClient()
   const [loading, setLoading] = useState(false)
   const [deleting, setDeleting] = useState(false)
@@ -291,15 +293,17 @@ export default function ConfigurarGalponModal({ open, onClose, lote, onUpdated, 
             />
           )}
 
-          {!enLevante && (
+          {!enLevante && verDinero && (
             <p className="text-xs text-gray-400">El precio de venta por tamaño de huevo se define en Ventas de la finca.</p>
           )}
 
           <div className="grid grid-cols-2 gap-4">
-            <div className="space-y-1">
-              <Label>Precio por gramo de alimento ($)</Label>
-              <Input type="number" min="0" step="0.1" placeholder="Ej: 2.5" value={form.precio_gramo_alimento} onChange={e => set('precio_gramo_alimento', e.target.value)} />
-            </div>
+            {verDinero && (
+              <div className="space-y-1">
+                <Label>Precio por gramo de alimento ($)</Label>
+                <Input type="number" min="0" step="0.1" placeholder="Ej: 2.5" value={form.precio_gramo_alimento} onChange={e => set('precio_gramo_alimento', e.target.value)} />
+              </div>
+            )}
             <div className="space-y-1">
               <Label>Peso del bulto de alimento (kg)</Label>
               <Input type="number" min="0" step="1" placeholder="Ej: 40" value={form.peso_bulto_alimento_kg} onChange={e => set('peso_bulto_alimento_kg', e.target.value)} />

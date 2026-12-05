@@ -4,6 +4,7 @@ import { Ic } from '@/components/ui/icon'
 import { gananciaReciente, resumenPesaje } from '@/lib/engordeCerdos'
 import { impactoTemperatura, sugerenciasGrupo } from '@/lib/prediccionCerdos'
 import type { ConfigCerdos, EtapaEngorde, GrupoAnimal } from '@/lib/configCerdos'
+import { fijo } from '@/lib/numeros'
 
 interface Registro { fecha: string; consumo_real_kg: number | null; alimento_kg: number; temperatura_c?: number | null }
 
@@ -59,7 +60,7 @@ export default function SugerenciasGrupo({ lote, registros, mortalidad, pesajes,
       <p className="text-sm font-semibold text-sky-900"><Ic n="idea" /> Sugerencias para este grupo</p>
       {impacto?.difConsumoPct != null && (
         <p className="text-xs text-sky-900">
-          Los {impacto.diasFuera} días fuera de {rango.min} a {rango.max} °C comieron {Math.abs(impacto.difConsumoPct).toFixed(0)} % {impacto.difConsumoPct < 0 ? 'menos' : 'más'} que los días dentro del rango.
+          Los {impacto.diasFuera} días fuera de {rango.min} a {rango.max} °C comieron {fijo(Math.abs(impacto.difConsumoPct), 0)} % {impacto.difConsumoPct < 0 ? 'menos' : 'más'} que los días dentro del rango.
         </p>
       )}
       {sugerencias.map(s => (

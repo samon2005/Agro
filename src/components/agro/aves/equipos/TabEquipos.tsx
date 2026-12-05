@@ -45,6 +45,8 @@ function estadoConfig(estado: string) {
   }
 }
 
+const sumar = (lista: { cantidad: number }[]) => lista.reduce((t, e) => t + (e.cantidad ?? 1), 0)
+
 export default function TabEquipos({ loteActual }: Props) {
   const supabase = createClient()
   const [equipos, setEquipos] = useState<Equipo[]>([])
@@ -87,11 +89,12 @@ export default function TabEquipos({ loteActual }: Props) {
     return {
       tipo,
       info: tipoInfo(tipo),
-      total: items.length,
-      operativos: items.filter(e => e.estado === 'operativo').length,
-      falla: items.filter(e => e.estado === 'falla').length,
-      mantenimiento: items.filter(e => e.estado === 'mantenimiento').length,
-      planificado: items.filter(e => e.estado === 'planificado').length,
+      // CB-25: un registro puede ser de varios equipos iguales
+      total: sumar(items),
+      operativos: sumar(items.filter(e => e.estado === 'operativo')),
+      falla: sumar(items.filter(e => e.estado === 'falla')),
+      mantenimiento: sumar(items.filter(e => e.estado === 'mantenimiento')),
+      planificado: sumar(items.filter(e => e.estado === 'planificado')),
     }
   })
   const equiposDeCategoria = categoriaSeleccionada ? equipos.filter(e => e.tipo === categoriaSeleccionada) : []
@@ -189,7 +192,7 @@ export default function TabEquipos({ loteActual }: Props) {
                             <div className="flex items-center gap-2">
                               <span className={`size-2 shrink-0 rounded-full ${cfg.dot}`} />
                               <div className="min-w-0">
-                                <p className="truncate text-sm font-medium text-gray-800">{equipo.nombre}</p>
+                                <p className="truncate text-sm font-medium text-gray-800">{equipo.nombre}{equipo.cantidad > 1 ? ` ×${equipo.cantidad}` : ''}</p>
                                 <p className="truncate text-[0.6875rem] text-gray-400">
                                   {equipo.numero_serie ? `S/N: ${equipo.numero_serie}` : 'Sin N° de serie'}{equipo.marca ? ` · ${equipo.marca}` : ''}
                                 </p>

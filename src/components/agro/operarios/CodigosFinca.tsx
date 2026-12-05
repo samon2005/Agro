@@ -9,6 +9,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Ic } from '@/components/ui/icon'
 import { cn } from '@/lib/utils'
+import { useCategorias, OpcionesRol, idDeValor } from './CategoriasFinca'
 
 type Codigo = {
   id: string
@@ -18,6 +19,7 @@ type Codigo = {
   usos_max: number | null
   usos: number
   activa: boolean
+  categoria_id: string | null
   created_at: string
 }
 
@@ -42,7 +44,9 @@ function estado(c: Codigo): { t: string; ok: boolean } {
  */
 export default function CodigosFinca({ fincaId }: { fincaId: string }) {
   const [codigos, setCodigos] = useState<Codigo[]>([])
-  const [rol, setRol] = useState<RolAsignable>('operario')
+  // Un rol o una categoría propia ("cat:<id>", CB-11)
+  const [rol, setRol] = useState<string>('operario')
+  const { categorias } = useCategorias(fincaId)
   const [dias, setDias] = useState(7)
   const [usos, setUsos] = useState('')
   const [creando, setCreando] = useState(false)
@@ -55,7 +59,7 @@ export default function CodigosFinca({ fincaId }: { fincaId: string }) {
     let vigente = true
     dbGenerico(createClient())
       .from('invitaciones_finca')
-      .select('id, codigo, rol, vence, usos_max, usos, activa, created_at')
+      .select('id, codigo, rol, vence, usos_max, usos, activa, created_at, categoria_id')
       .eq('finca_id', fincaId)
       .order('created_at', { ascending: false })
       .limit(20)
@@ -67,7 +71,8 @@ export default function CodigosFinca({ fincaId }: { fincaId: string }) {
     setCreando(true)
     const { data, error } = await dbGenerico(createClient()).rpc('crear_codigo_finca', {
       p_finca: fincaId,
-      p_rol: rol,
+      p_rol: idDeValor(rol) ? 'operario' : rol,
+      p_categoria: idDeValor(rol),
       p_dias: dias || null,
       p_usos: usos ? Number(usos) : null,
     })
@@ -108,9 +113,9 @@ export default function CodigosFinca({ fincaId }: { fincaId: string }) {
         <div className="flex flex-wrap items-end gap-3">
           <label className="space-y-1">
             <span className="block text-xs font-medium text-gray-600">Rol</span>
-            <select value={rol} onChange={e => setRol(e.target.value as RolAsignable)}
+            <select value={rol} onChange={e => setRol(e.target.value)}
               className="h-9 rounded-lg border border-gray-200 bg-white px-2 text-sm">
-              {ROLES_ASIGNABLES.map(r => <option key={r.v} value={r.v}>{r.t}</option>)}
+              <OpcionesRol categorias={categorias} />
             </select>
           </label>
           <label className="space-y-1">
@@ -129,7 +134,7 @@ export default function CodigosFinca({ fincaId }: { fincaId: string }) {
             {creando ? 'Creando…' : 'Crear código'}
           </Button>
         </div>
-        <p className="text-xs text-gray-500">{ROLES_ASIGNABLES.find(r => r.v === rol)?.d}</p>
+        <p className="text-xs text-gray-500">{idDeValor(rol) ? 'Categoría de la finca: ve solo sus pantallas y nunca la plata' : ROLES_ASIGNABLES.find(r => r.v === rol)?.d}</p>
 
         {codigos.length > 0 && (
           <ul className="divide-y divide-gray-100 rounded-xl border border-gray-100">
@@ -142,7 +147,7 @@ export default function CodigosFinca({ fincaId }: { fincaId: string }) {
                       e.ok ? 'bg-green-50 text-green-900 hover:bg-green-100' : 'bg-gray-50 text-gray-400 line-through')}>
                     {c.codigo} <Ic n="enlace" className="size-3.5" />
                   </button>
-                  <span className="text-gray-700">{NOMBRE_ROL[c.rol]}</span>
+                  <span className="text-gray-700">{(c.categoria_id && categorias.find(x => x.id === c.categoria_id)?.nombre) || NOMBRE_ROL[c.rol]}</span>
                   <span className="text-gray-500">
                     {c.usos}{c.usos_max != null ? ` de ${c.usos_max}` : ''} {c.usos === 1 ? 'persona' : 'personas'}
                     {c.vence ? ` · vence ${new Date(c.vence).toLocaleDateString('es-CO', { day: 'numeric', month: 'short' })}` : ' · no vence'}

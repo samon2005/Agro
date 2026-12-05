@@ -3,14 +3,15 @@
 import { useCallback, useEffect, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { useFinca } from '@/components/agro/FincaProvider'
-import { useRolFinca } from '@/components/agro/RolProvider'
-import { permisos, ROLES_ASIGNABLES, NOMBRE_ROL, type RolFinca } from '@/lib/roles'
+import { usePermisos } from '@/components/agro/RolProvider'
+import { NOMBRE_ROL, type RolFinca } from '@/lib/roles'
 import { dbGenerico } from '@/lib/especiesConfig'
 import { toast } from 'sonner'
 import CodigosFinca from '@/components/agro/operarios/CodigosFinca'
 import DesempenoEquipo from '@/components/agro/operarios/DesempenoEquipo'
-import { getOperarios, actualizarEstadoOperario, nuevaContrasenaTemporal, quitarDeFinca } from '@/lib/supabase/actions'
+import { getOperarios, actualizarEstadoOperario, nuevaContrasenaTemporal, quitarDeFinca, tareasPendientesDe } from '@/lib/supabase/actions'
 import InvitarOperarioModal from '@/components/agro/operarios/InvitarOperarioModal'
+import { useCategorias, OpcionesRol, NuevaCategoriaModal, ListaCategorias, valorCategoria, idDeValor, NUEVA_CATEGORIA } from '@/components/agro/operarios/CategoriasFinca'
 import EditarOperarioModal from '@/components/agro/operarios/EditarOperarioModal'
 import MiPerfilOperario from '@/components/agro/operarios/MiPerfilOperario'
 import TareasEquipo from '@/components/agro/operarios/TareasEquipo'
@@ -26,7 +27,7 @@ import { cn } from '@/lib/utils'
 import { hoyLocal } from '@/lib/fechas'
 import { Ic } from '@/components/ui/icon'
 
-type Operario = { id: string; full_name: string | null; cargo: string | null; activo: boolean; email: string | null; pago_monto: number | null; pago_periodo: string | null; rol: RolFinca; tipo_contrato?: string | null; contrasena_temporal?: string | null }
+type Operario = { id: string; full_name: string | null; cargo: string | null; activo: boolean; email: string | null; pago_monto: number | null; pago_periodo: string | null; rol: RolFinca; categoria_id?: string | null; tipo_contrato?: string | null; fecha_fin_contrato?: string | null; contrasena_temporal?: string | null }
 
 const PERIODO_LABEL: Record<string, string> = {
   mensual: 'mensual', quincenal: 'quincenal', semanal: 'semanal', diario: 'diario', por_hora: 'hora', por_tarea: 'por tarea',
@@ -45,7 +46,7 @@ function fmt(d: string) {
 
 export default function OperariosPage() {
   const { fincaActual, loading: fincaLoading } = useFinca()
-  const { manejarEquipo, verNomina } = permisos(useRolFinca())
+  const { manejarEquipo, verNomina } = usePermisos()
   const supabase = createClient()
 
   const [operarios, setOperarios] = useState<Operario[]>([])
@@ -53,6 +54,9 @@ export default function OperariosPage() {
   const [loading, setLoading] = useState(true)
   const [tab, setTab] = useState<Tab>('turnos')
   const [modalOperario, setModalOperario] = useState(false)
+  // CB-11: categorías propias en "Rol de la finca"
+  const { categorias, recargar: recargarCategorias } = useCategorias(fincaActual?.id)
+  const [nuevaCategoriaPara, setNuevaCategoriaPara] = useState<Operario | null | 'sin'>(null)
   const [operarioEditar, setOperarioEditar] = useState<Operario | null>(null)
   // Las contraseñas temporales se ven solo al tocar "Ver"
   const [verClave, setVerClave] = useState<Record<string, boolean>>({})
@@ -76,6 +80,11 @@ export default function OperariosPage() {
   }, [fincaActual, supabase, manejarEquipo, verNomina])
 
   useEffect(() => { fetchAll() }, [fetchAll])
+  // Eliminar personas del equipo es solo del Dueño de la finca (CB-08)
+  const [miId, setMiId] = useState<string | null>(null)
+  const [verCodigos, setVerCodigos] = useState(false)
+  useEffect(() => { createClient().auth.getUser().then(({ data }) => setMiId(data.user?.id ?? null)) }, [])
+  const esDueno = !!miId && fincaActual?.propietario_id === miId
 
   async function toggleActivo(op: Operario) {
     if (!fincaActual) return
@@ -95,11 +104,13 @@ export default function OperariosPage() {
 
   async function quitar(op: Operario) {
     if (!fincaActual) return
-    if (!confirm(`¿Quitar a ${op.full_name ?? 'esta persona'} de la finca? Ya no la podrá ver. Su cuenta sigue y se puede volver a agregar.`)) return
+    const pendientes = await tareasPendientesDe(fincaActual.id, op.id)
+    const avisoTareas = pendientes > 0 ? `\n\nTiene ${pendientes} tarea${pendientes === 1 ? '' : 's'} sin hacer: quedará${pendientes === 1 ? '' : 'n'} sin responsable.` : ''
+    if (!confirm(`¿Eliminar a ${op.full_name ?? 'esta persona'} del equipo? Ya no podrá entrar a la finca. Lo que registró se queda con su nombre.${avisoTareas}`)) return
     const r = await quitarDeFinca(fincaActual.id, op.id)
     if (r.error) { toast.error(r.error); return }
     setOperarios(prev => prev.filter(o => o.id !== op.id))
-    toast.success('Quedó fuera de la finca')
+    toast.success(r.tareasSinResponsable ? `Eliminada del equipo. ${r.tareasSinResponsable} tarea${r.tareasSinResponsable === 1 ? '' : 's'} quedó sin responsable: asígnala en Tareas.` : 'Eliminada del equipo')
   }
 
   async function guardarTurno(e: React.FormEvent) {
@@ -129,9 +140,18 @@ export default function OperariosPage() {
 
   async function cambiarRol(op: Operario, rol: string) {
     if (!fincaActual) return
+    if (rol === NUEVA_CATEGORIA) { setNuevaCategoriaPara(op); return }
+    const categoriaId = idDeValor(rol)
+    if (categoriaId) {
+      const { error } = await dbGenerico(supabase).rpc('asignar_categoria_miembro', { p_finca: fincaActual.id, p_perfil: op.id, p_categoria: categoriaId })
+      if (error) { toast.error(error.message); return }
+      setOperarios(prev => prev.map(o => o.id === op.id ? { ...o, rol: 'operario', categoria_id: categoriaId } : o))
+      toast.success(`${op.full_name ?? 'La persona'} ahora es ${categorias.find(c => c.id === categoriaId)?.nombre ?? 'de la categoría'}`)
+      return
+    }
     const { error } = await dbGenerico(supabase).rpc('cambiar_rol_miembro', { p_finca: fincaActual.id, p_perfil: op.id, p_rol: rol })
     if (error) { toast.error(error.message); return }
-    setOperarios(prev => prev.map(o => o.id === op.id ? { ...o, rol: rol as RolFinca } : o))
+    setOperarios(prev => prev.map(o => o.id === op.id ? { ...o, rol: rol as RolFinca, categoria_id: null } : o))
     toast.success(`${op.full_name ?? 'La persona'} ahora es ${NOMBRE_ROL[rol as RolFinca]}`)
   }
 
@@ -173,14 +193,20 @@ export default function OperariosPage() {
   return (
     <div className="p-4 md:p-8 space-y-6">
       <div>
-        <h2 className="font-heading text-2xl md:text-3xl font-medium text-gray-900">Operarios</h2>
+        <h2 className="font-heading text-2xl md:text-3xl font-medium text-gray-900">Equipo</h2>
         <p className="text-gray-500 mt-1">Equipo de trabajo, turnos y tareas de la finca</p>
       </div>
 
       <Card>
         <CardHeader className="flex-row items-center justify-between space-y-0">
-          <CardTitle className="text-base">Equipo</CardTitle>
-          <Button className="bg-green-700 hover:bg-green-800 text-white text-sm" onClick={() => setModalOperario(true)}>+ Nuevo operario</Button>
+          <CardTitle className="text-base">Personas</CardTitle>
+          <div className="flex flex-wrap items-center justify-end gap-2">
+            {/* CB-20: el código de la finca va en un botón pequeño, no en un cuadro grande */}
+            <Button variant="outline" className="text-sm" aria-expanded={verCodigos} onClick={() => setVerCodigos(v => !v)}>
+              <Ic n="enlace" className="size-4" /> Código de la finca
+            </Button>
+            <Button className="bg-green-700 hover:bg-green-800 text-white text-sm" onClick={() => setModalOperario(true)}>+ Agregar persona</Button>
+          </div>
         </CardHeader>
         <CardContent className="p-0">
           {loading ? (
@@ -188,25 +214,24 @@ export default function OperariosPage() {
           ) : operarios.length === 0 ? (
             <div className="py-10 text-center text-gray-400">
               <p className="text-3xl mb-2"><Ic n="operario" /></p>
-              <p>Sin operarios registrados</p>
+              <p>Sin personas en el equipo</p>
             </div>
           ) : (
             <Table>
               <TableHeader>
-                <TableRow><TableHead>Nombre</TableHead><TableHead>Rol</TableHead><TableHead>Cargo</TableHead><TableHead>Correo</TableHead><TableHead>Contraseña temporal</TableHead><TableHead>Pago</TableHead><TableHead>Estado</TableHead><TableHead></TableHead></TableRow>
+                <TableRow><TableHead>Nombre</TableHead><TableHead>Rol de la finca</TableHead><TableHead>Correo</TableHead><TableHead>Contraseña temporal</TableHead><TableHead>Pago</TableHead><TableHead>Estado</TableHead><TableHead></TableHead></TableRow>
               </TableHeader>
               <TableBody>
                 {operarios.map(op => (
                   <TableRow key={op.id}>
                     <TableCell className="font-medium text-sm">{op.full_name ?? '—'}</TableCell>
                     <TableCell>
-                      <select value={op.rol === 'trabajador' ? 'operario' : op.rol} onChange={e => cambiarRol(op, e.target.value)}
+                      <select value={op.categoria_id ? valorCategoria(op.categoria_id) : op.rol === 'trabajador' ? 'operario' : op.rol} onChange={e => cambiarRol(op, e.target.value)}
                         aria-label={`Rol de ${op.full_name ?? 'la persona'}`}
                         className="h-8 rounded-md border border-gray-200 bg-white px-1.5 text-sm">
-                        {ROLES_ASIGNABLES.map(r => <option key={r.v} value={r.v}>{r.t}</option>)}
+                        <OpcionesRol categorias={categorias} conNueva />
                       </select>
                     </TableCell>
-                    <TableCell className="text-sm text-gray-500">{op.cargo ?? '—'}</TableCell>
                     <TableCell className="text-sm text-gray-500 font-mono">{op.email ?? '—'}</TableCell>
                     <TableCell className="text-sm">
                       {op.contrasena_temporal ? (
@@ -238,22 +263,26 @@ export default function OperariosPage() {
                       <Button size="sm" variant="outline" className="text-xs" onClick={() => toggleActivo(op)}>
                         {op.activo ? 'Desactivar' : 'Activar'}
                       </Button>
-                      <Button size="sm" variant="outline" className="text-xs text-red-600 hover:text-red-700" onClick={() => quitar(op)}>
-                        Quitar
-                      </Button>
+                      {esDueno && (
+                        <Button size="sm" variant="outline" className="text-xs text-red-600 hover:text-red-700" onClick={() => quitar(op)}>
+                          Eliminar
+                        </Button>
+                      )}
                     </TableCell>
                   </TableRow>
                 ))}
               </TableBody>
             </Table>
           )}
+          <ListaCategorias categorias={categorias} onBorrada={recargarCategorias}
+            personasPorCategoria={operarios.reduce<Record<string, number>>((m, o) => { if (o.categoria_id) m[o.categoria_id] = (m[o.categoria_id] ?? 0) + 1; return m }, {})} />
         </CardContent>
       </Card>
 
-      {fincaActual && <CodigosFinca fincaId={fincaActual.id} />}
+      {fincaActual && verCodigos && <CodigosFinca fincaId={fincaActual.id} />}
 
       <div className="flex flex-wrap gap-x-2 border-b border-gray-200">
-        {([{ id: 'turnos' as const, label: 'Turnos' }, { id: 'tareas' as const, label: 'Tareas' }, { id: 'desempeno' as const, label: 'Desempeño y pago' }]).map(t => (
+        {([{ id: 'turnos' as const, label: 'Turnos' }, { id: 'tareas' as const, label: 'Tareas' }, { id: 'desempeno' as const, label: 'Nómina' }]).map(t => (
           <button key={t.id} onClick={() => setTab(t.id)}
             className={cn('px-3 sm:px-4 py-2 text-sm font-medium border-b-2 -mb-px transition-colors', tab === t.id ? 'border-green-600 text-green-700' : 'border-transparent text-gray-500 hover:text-gray-700')}>
             {t.label}
@@ -315,7 +344,16 @@ export default function OperariosPage() {
 
       {fincaActual && (
         <>
-          <InvitarOperarioModal open={modalOperario} onClose={() => setModalOperario(false)} fincaId={fincaActual.id} onCreated={fetchAll} />
+          <InvitarOperarioModal open={modalOperario} onClose={() => setModalOperario(false)} fincaId={fincaActual.id} onCreated={fetchAll}
+            categorias={categorias} onNuevaCategoria={() => setNuevaCategoriaPara('sin')} />
+          <NuevaCategoriaModal open={nuevaCategoriaPara !== null} fincaId={fincaActual.id} categorias={categorias}
+            onClose={() => setNuevaCategoriaPara(null)}
+            onCreada={c => {
+              const op = nuevaCategoriaPara
+              setNuevaCategoriaPara(null)
+              recargarCategorias()
+              if (op && op !== 'sin') cambiarRol(op, valorCategoria(c.id))
+            }} />
           <EditarOperarioModal
             open={!!operarioEditar}
             onClose={() => setOperarioEditar(null)}

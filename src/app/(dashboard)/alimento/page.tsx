@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { useFinca } from '@/components/agro/FincaProvider'
+import { useVerDinero } from '@/components/agro/RolProvider'
 import { cn } from '@/lib/utils'
 import TabAlimentoAves from '@/components/agro/alimento/aves/TabAlimentoAves'
 import TabAlimentoGenerico from '@/components/agro/comun/TabAlimentoGenerico'
@@ -18,6 +19,7 @@ type LoteSimple = { id: string; finca_id: string; nombre: string }
 
 export default function AlimentoPage() {
   const { fincaActual, loading: fincaLoading } = useFinca()
+  const verDinero = useVerDinero()
   const supabase = createClient()
 
   const especies = (fincaActual?.tipo_produccion ?? []) as EspecieFinca[]
@@ -85,7 +87,7 @@ export default function AlimentoPage() {
         <h2 className="font-heading text-2xl md:text-3xl font-medium text-gray-900">Alimento
         </h2>
         <p className="text-gray-500 mt-1">
-          {especies.length > 1 ? 'Consumo, costos y balance nutricional por especie' : 'Consumo, costos y balance nutricional'}
+          {verDinero ? 'Consumo, costos y balance nutricional' : 'Consumo y balance nutricional'}{especies.length > 1 ? ' por especie' : ''}
         </p>
       </div>
 

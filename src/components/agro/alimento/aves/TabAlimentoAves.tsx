@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { todasLasFilas } from '@/lib/todasLasFilas'
 import { createClient } from '@/lib/supabase/client'
-import { useRol } from '@/components/agro/RolProvider'
+import { useRol, usePermisos } from '@/components/agro/RolProvider'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
@@ -27,6 +27,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '
 import { useRouter } from 'next/navigation'
 import { Ic } from '@/components/ui/icon'
 import { CATEGORIAS_ALIMENTO_AVES } from '@/lib/programaAlimento'
+import { fijo } from '@/lib/numeros'
 
 type LoteAves = Database['public']['Tables']['lotes_aves']['Row']
 type ProduccionDiaria = Database['public']['Tables']['produccion_diaria_aves']['Row']
@@ -86,6 +87,9 @@ export default function TabAlimentoAves({ lotes, loteInicialId, modo = 'finca', 
   const supabase = createClient()
   const rol = useRol()
   const puedeVerCostos = rol !== 'trabajador'
+  // CB-36: solo quien maneja los lotes (Zootecnista, Administrador) pone o cambia el consumo
+  const { manejarLotes: editaConsumo } = usePermisos()
+  const [consumoDesdeFinca, setConsumoDesdeFinca] = useState(false)
   const [subTab, setSubTab] = useState<SubTab>('alimento')
   const router = useRouter()
   const [loteId, setLoteId] = useState(
@@ -376,18 +380,32 @@ export default function TabAlimentoAves({ lotes, loteInicialId, modo = 'finca', 
         ) : <span />}
         {subTab === 'alimento' ? (
           enGalpon ? (
-            <Button
-              className="bg-green-700 hover:bg-green-800 text-white text-sm"
-              disabled={tiposActivos.length === 0}
-              title={tiposActivos.length === 0 ? 'Primero crea el alimento en Alimento (menú izquierdo)' : undefined}
-              onClick={() => { setConsumoEditar(null); setModalConsumo(true) }}
-            >
-              + Registrar consumo
-            </Button>
+            editaConsumo ? (
+              <Button
+                className="bg-green-700 hover:bg-green-800 text-white text-sm"
+                disabled={tiposActivos.length === 0}
+                title={tiposActivos.length === 0 ? 'Primero crea el alimento en Alimento (menú izquierdo)' : undefined}
+                onClick={() => { setConsumoEditar(null); setConsumoDesdeFinca(false); setModalConsumo(true) }}
+              >
+                + Registrar consumo
+              </Button>
+            ) : <span />
           ) : (
-            <Button variant="outline" className="text-sm" onClick={() => { setTipoEditar(null); setModalTipo(true) }}>
-              + Tipo de alimento
-            </Button>
+            <div className="flex flex-wrap gap-2">
+              {editaConsumo && lotes.length > 0 && (
+                <Button
+                  className="bg-green-700 hover:bg-green-800 text-white text-sm"
+                  disabled={tiposActivos.length === 0}
+                  title={tiposActivos.length === 0 ? 'Primero crea el tipo de alimento' : undefined}
+                  onClick={() => { setConsumoEditar(null); setConsumoDesdeFinca(true); setModalConsumo(true) }}
+                >
+                  + Agregar consumo
+                </Button>
+              )}
+              <Button variant="outline" className="text-sm" onClick={() => { setTipoEditar(null); setModalTipo(true) }}>
+                + Tipo de alimento
+              </Button>
+            </div>
           )
         ) : subTab === 'inventario' ? (
           <Button
@@ -425,7 +443,7 @@ export default function TabAlimentoAves({ lotes, loteInicialId, modo = 'finca', 
           <Indicador
             tono="green" icono="alimento" etiqueta="Consume al día"
             valor={<>{consumoDelGalpon.toLocaleString('es-CO', { maximumFractionDigits: 1 })} <span className="text-base font-medium text-gray-500">kg</span></>}
-            detalle={bultosDia ? `${bultosDia.toFixed(2)} bultos al día · ${stockActivo.nombre}` : stockActivo.nombre}
+            detalle={bultosDia ? `${fijo(bultosDia, 2)} bultos al día · ${stockActivo.nombre}` : stockActivo.nombre}
           />
           <Indicador
             tono={sinEntradas || stockActivo.bultos_disponibles <= 0 || (diasQueAlcanza != null && diasQueAlcanza <= 7) ? 'red' : 'amber'}
@@ -479,6 +497,7 @@ export default function TabAlimentoAves({ lotes, loteInicialId, modo = 'finca', 
                       <TableHead>Nombre</TableHead>
                       <TableHead>Marca</TableHead>
                       <TableHead>Tipo</TableHead>
+                      <TableHead>Nutrientes</TableHead>
                       <TableHead></TableHead>
                     </TableRow>
                   </TableHeader>
@@ -488,6 +507,15 @@ export default function TabAlimentoAves({ lotes, loteInicialId, modo = 'finca', 
                         <TableCell className="font-medium text-sm">{t.nombre}</TableCell>
                         <TableCell className="text-sm text-gray-600">{t.marca || '—'}</TableCell>
                         <TableCell className="text-sm text-gray-600">{t.tipo_alimento_categoria ? CATEGORIA_LABEL[t.tipo_alimento_categoria] ?? t.tipo_alimento_categoria : '—'}</TableCell>
+                        <TableCell className="text-xs text-gray-600">
+                          {[
+                            t.proteina_bruta_pct != null && `Proteína ${fijo(Number(t.proteina_bruta_pct), 1)} %`,
+                            t.calcio_pct != null && `Calcio ${fijo(Number(t.calcio_pct), 2)} %`,
+                            t.fosforo_pct != null && `Fósforo ${fijo(Number(t.fosforo_pct), 2)} %`,
+                            t.grasa_pct != null && `Grasa ${fijo(Number(t.grasa_pct), 1)} %`,
+                            t.energia_metabolizable_kcal != null && `EM ${fijo(Number(t.energia_metabolizable_kcal), 0)} kcal/kg`,
+                          ].filter(Boolean).join(' · ') || '—'}
+                        </TableCell>
                         <TableCell>
                           <div className="flex items-center justify-end gap-1">
                             <Button size="sm" variant="ghost" className="h-7 w-7 p-0 text-gray-500" onClick={() => { setTipoEditar(t); setModalTipo(true) }}><Ic n="editar" /></Button>
@@ -548,8 +576,8 @@ export default function TabAlimentoAves({ lotes, loteInicialId, modo = 'finca', 
                         </TableCell>
                         <TableCell className="py-2 text-sm text-gray-600">{c.alimento}</TableCell>
                         <TableCell className="py-2 text-right text-sm">{c.kg.toLocaleString('es-CO', { maximumFractionDigits: 1 })}</TableCell>
-                        <TableCell className="py-2 text-right text-sm">{c.bultos.toFixed(2)}</TableCell>
-                        <TableCell className="py-2 text-right text-sm text-gray-600">{c.gramosAve != null ? `${c.gramosAve.toFixed(1)} g` : '—'}</TableCell>
+                        <TableCell className="py-2 text-right text-sm">{fijo(c.bultos, 2)}</TableCell>
+                        <TableCell className="py-2 text-right text-sm text-gray-600">{c.gramosAve != null ? `${fijo(c.gramosAve, 1)} g` : '—'}</TableCell>
                       </TableRow>
                     ))}
                     <TableRow className="bg-gray-50 hover:bg-gray-50">
@@ -558,7 +586,7 @@ export default function TabAlimentoAves({ lotes, loteInicialId, modo = 'finca', 
                         {consumosActivos.reduce((s, c) => s + c.kg, 0).toLocaleString('es-CO', { maximumFractionDigits: 1 })}
                       </TableCell>
                       <TableCell className="py-2 text-right text-sm font-semibold">
-                        {consumosActivos.reduce((s, c) => s + c.bultos, 0).toFixed(2)}
+                        {fijo(consumosActivos.reduce((s, c) => s + c.bultos, 0), 2)}
                       </TableCell>
                       <TableCell />
                     </TableRow>
@@ -598,7 +626,7 @@ export default function TabAlimentoAves({ lotes, loteInicialId, modo = 'finca', 
           </p>
           <p className="text-xs text-amber-700 mt-0.5">
             El galpón consume {alimentoActivo.consumo_activo_kg} kg/día
-            {repartidoKg != null && repartidoKg > 0 ? ` y hay ${repartidoKg.toFixed(1)} kg repartidos` : ''}.
+            {repartidoKg != null && repartidoKg > 0 ? ` y hay ${fijo(repartidoKg, 1)} kg repartidos` : ''}.
             Agrega abajo los horarios con la porción de cada uno hasta cubrir ese total.
           </p>
         </div>
@@ -649,10 +677,10 @@ export default function TabAlimentoAves({ lotes, loteInicialId, modo = 'finca', 
                               : '—'}
                           </TableCell>
                           <TableCell>
-                            <div className="flex items-center justify-end gap-1">
+                            <div className={cn('flex items-center justify-end gap-1', !editaConsumo && 'hidden')}>
                               <Button
                                 size="sm" variant="ghost" className="h-7 w-7 p-0 text-gray-500"
-                                onClick={() => { setConsumoEditar(c); setModalConsumo(true) }}
+                                onClick={() => { setConsumoEditar(c); setConsumoDesdeFinca(false); setModalConsumo(true) }}
                               >
                                 <Ic n="editar" />
                               </Button>
@@ -928,12 +956,12 @@ export default function TabAlimentoAves({ lotes, loteInicialId, modo = 'finca', 
                       return (
                         <TableRow key={n.key}>
                           <TableCell className="font-medium text-sm">{n.label}</TableCell>
-                          <TableCell className="text-right text-sm text-gray-600">{mant.toFixed(2)} g</TableCell>
-                          <TableCell className="text-right text-sm text-gray-600">{prod.toFixed(2)} g</TableCell>
-                          <TableCell className="text-right text-sm font-semibold text-gray-800">{total.toFixed(2)} g/ave</TableCell>
-                          <TableCell className="text-right text-sm">{consumoAve != null ? `${consumoAve.toFixed(2)} g/ave` : '—'}</TableCell>
+                          <TableCell className="text-right text-sm text-gray-600">{fijo(mant, 2)} g</TableCell>
+                          <TableCell className="text-right text-sm text-gray-600">{fijo(prod, 2)} g</TableCell>
+                          <TableCell className="text-right text-sm font-semibold text-gray-800">{fijo(total, 2)} g/ave</TableCell>
+                          <TableCell className="text-right text-sm">{consumoAve != null ? `${fijo(consumoAve, 2)} g/ave` : '—'}</TableCell>
                           <TableCell className={`text-right text-sm font-medium ${sinDatos ? 'text-gray-400' : bien ? 'text-green-700' : 'text-red-700'}`}>
-                            {diferencia != null ? `${diferencia >= 0 ? '+' : ''}${diferencia.toFixed(2)} g/ave` : '—'}
+                            {diferencia != null ? `${diferencia >= 0 ? '+' : ''}${fijo(diferencia, 2)} g/ave` : '—'}
                           </TableCell>
                           <TableCell>
                             {sinDatos ? (
@@ -991,11 +1019,14 @@ export default function TabAlimentoAves({ lotes, loteInicialId, modo = 'finca', 
             fincaId={lote.finca_id}
             tiposAlimento={tiposActivos}
             consumoExistente={consumoEditar}
-            requerimientos={requerimientos}
+            requerimientos={consumoDesdeFinca ? null : requerimientos}
             enPostura={lote.estado === 'activo'}
             avesActuales={lote.aves_actuales}
             posturaFraccion={posturaFraccion}
             consumoActualKg={alimentoActivo?.consumo_activo_kg}
+            nombreGalpon={lote.nombre}
+            stock={stockAlimento}
+            galpones={consumoDesdeFinca ? lotes.map(l => ({ id: l.id, nombre: l.nombre, aves_actuales: l.aves_actuales, consumo_activo_kg: l.consumo_activo_kg })) : undefined}
             onCreated={() => {
               // Desde el galpón, el galpón se refresca solo (ya puede registrar días);
               // desde el general, se ofrece volver a él

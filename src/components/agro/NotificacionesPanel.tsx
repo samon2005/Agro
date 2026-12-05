@@ -6,14 +6,20 @@ import { createClient } from '@/lib/supabase/client'
 import { faseSugerida, type FaseAlimento } from '@/lib/programaAlimento'
 import { semanaDeVida } from '@/lib/referencias'
 import { useFinca } from './FincaProvider'
+import { useRolFinca, useSeccionesCategoria } from './RolProvider'
+import { permisos, seccionDeRuta } from '@/lib/roles'
 import { Badge } from '@/components/ui/badge'
 import { aFechaLocal } from '@/lib/fechas'
 import { Ic } from '@/components/ui/icon'
+import { esDeInventario } from '@/lib/inventario'
+import { cargarProgramadas, DIAS_AVISO_PROGRAMADA } from '@/lib/programadas'
 
-type Notificacion = { tipo: 'stock' | 'equipo' | 'recoleccion' | 'postura' | 'ventas' | 'tarea'; mensaje: string; href: string }
+type Notificacion = { tipo: 'stock' | 'equipo' | 'recoleccion' | 'postura' | 'ventas' | 'tarea' | 'programada'; mensaje: string; href: string }
 
 export default function NotificacionesPanel() {
   const { fincaActual } = useFinca()
+  const rol = useRolFinca()
+  const secCategoria = useSeccionesCategoria()
   const [abierto, setAbierto] = useState(false)
   const [notificaciones, setNotificaciones] = useState<Notificacion[]>([])
 
@@ -39,10 +45,11 @@ export default function NotificacionesPanel() {
 
     const { data: inventario } = await supabase
       .from('inventario')
-      .select('nombre, cantidad_actual, cantidad_minima')
+      .select('nombre, cantidad_actual, cantidad_minima, tipo_alimento_aves_id, tipo_alimento_cerdos_id, tipo_alimento_pollo_id, inventario_categorias(nombre)')
       .eq('finca_id', fincaActual.id)
 
-    for (const item of inventario ?? []) {
+    // CB-24: el huevo y el alimento ya no son del Inventario (sus avisos salen de Alimento)
+    for (const item of ((inventario ?? []) as unknown as { nombre: string; cantidad_actual: number; cantidad_minima: number }[]).filter(esDeInventario)) {
       if (item.cantidad_minima > 0 && item.cantidad_actual <= item.cantidad_minima) {
         notifs.push({ tipo: 'stock', mensaje: `Stock bajo: ${item.nombre}`, href: '/inventario' })
       }
@@ -72,6 +79,27 @@ export default function NotificacionesPanel() {
     if (especies.includes('cerdos')) tareas.push(chequearEquipos('equipos_cerdos'))
     if (especies.includes('pollo_engorde')) tareas.push(chequearEquipos('equipos_pollo'))
     await Promise.all(tareas)
+
+    // CB-29 y CB-33: visitas del veterinario y pesajes programados, unos días antes
+    if (especies.includes('aves_ponedoras')) {
+      const limite = new Date(); limite.setDate(hoy.getDate() + DIAS_AVISO_PROGRAMADA)
+      const [programadas, { data: vets }, { data: lotesProg }] = await Promise.all([
+        cargarProgramadas(supabase, fincaActual.id),
+        supabase.from('veterinarios').select('id, nombre').eq('finca_id', fincaActual.id),
+        supabase.from('lotes_aves').select('id, nombre').eq('finca_id', fincaActual.id),
+      ])
+      const hoyTxt = aFechaLocal(); const limTxt = aFechaLocal(limite)
+      for (const a of programadas) {
+        if (a.hecha || a.fecha > limTxt) continue
+        // Las visitas pasadas no se marcan hechas: solo avisan hasta su día
+        if (a.tipo === 'visita_veterinario' && a.fecha < hoyTxt) continue
+        const cuando = a.fecha < hoyTxt ? 'atrasado desde el' : a.fecha === hoyTxt ? 'hoy,' : 'el'
+        const fecha = new Date(a.fecha + 'T00:00:00').toLocaleDateString('es-CO', { day: 'numeric', month: 'short' })
+        notifs.push(a.tipo === 'visita_veterinario'
+          ? { tipo: 'programada', mensaje: `Visita de ${(vets ?? []).find(v => v.id === a.veterinario_id)?.nombre ?? 'veterinario'} ${cuando} ${fecha}`, href: '/calendario' }
+          : { tipo: 'programada', mensaje: `Pesaje programado ${cuando} ${fecha} en ${(lotesProg ?? []).find(l => l.id === a.lote_id)?.nombre ?? 'el galpón'}`, href: '/calendario' })
+      }
+    }
 
     if (especies.includes('aves_ponedoras')) {
       const { data: lotes } = await supabase.from('lotes_aves').select('id, nombre, estado, fecha_inicio_postura, fecha_salida_programada, proposito, referencia_id, fecha_nacimiento').eq('finca_id', fincaActual.id).in('estado', ['activo', 'preparacion'])
@@ -173,8 +201,15 @@ export default function NotificacionesPanel() {
       }
     }
 
-    setNotificaciones(notifs)
-  }, [fincaActual])
+    // A cada quien solo le llegan los avisos de las pantallas que ve (CB-12). El
+    // recolector, además, solo los de su trabajo: tareas, recolección y postura.
+    const puede = permisos(rol, secCategoria)
+    setNotificaciones(notifs.filter(n => {
+      const seccion = seccionDeRuta(n.href.split('?')[0])
+      if (seccion && !puede.ve(seccion)) return false
+      return !puede.soloProduccion || ['tarea', 'recoleccion', 'postura'].includes(n.tipo)
+    }))
+  }, [fincaActual, rol, secCategoria])
 
   useEffect(() => { cargar() }, [cargar])
 

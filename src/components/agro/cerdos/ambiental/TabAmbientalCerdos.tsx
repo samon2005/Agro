@@ -13,6 +13,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import type { Database } from '@/types/database'
 import { hoyLocal } from '@/lib/fechas'
 import { Ic } from '@/components/ui/icon'
+import { fijo } from '@/lib/numeros'
 
 type LoteCerdos = Database['public']['Tables']['lotes_cerdos']['Row']
 type Parametro = Database['public']['Tables']['parametros_ambientales_cerdos']['Row']
@@ -112,11 +113,11 @@ export default function TabAmbientalCerdos({ loteActual }: Props) {
       {ultimo && (
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
           {[
-            { label: 'T° interior', val: ultimo.temperatura_interior?.toFixed(1), unit: '°C', warn: !!ultimo.temperatura_interior && ultimo.temperatura_interior > 28 },
-            { label: 'T° exterior', val: ultimo.temperatura_exterior?.toFixed(1), unit: '°C', warn: false },
-            { label: 'Humedad int.', val: ultimo.humedad_interior?.toFixed(1), unit: '%', warn: !!ultimo.humedad_interior && ultimo.humedad_interior > 80 },
-            { label: 'NH₃', val: ultimo.nh3_ppm?.toFixed(1), unit: 'ppm', warn: !!ultimo.nh3_ppm && ultimo.nh3_ppm > 20 },
-            { label: 'CO₂', val: ultimo.co2_ppm?.toFixed(0), unit: 'ppm', warn: !!ultimo.co2_ppm && ultimo.co2_ppm > 3000 },
+            { label: 'T° interior', val: fijo(ultimo.temperatura_interior, 1), unit: '°C', warn: !!ultimo.temperatura_interior && ultimo.temperatura_interior > 28 },
+            { label: 'T° exterior', val: fijo(ultimo.temperatura_exterior, 1), unit: '°C', warn: false },
+            { label: 'Humedad int.', val: fijo(ultimo.humedad_interior, 1), unit: '%', warn: !!ultimo.humedad_interior && ultimo.humedad_interior > 80 },
+            { label: 'NH₃', val: fijo(ultimo.nh3_ppm, 1), unit: 'ppm', warn: !!ultimo.nh3_ppm && ultimo.nh3_ppm > 20 },
+            { label: 'CO₂', val: fijo(ultimo.co2_ppm, 0), unit: 'ppm', warn: !!ultimo.co2_ppm && ultimo.co2_ppm > 3000 },
           ].map((item, i) => (
             <Card key={i} className={item.warn ? 'border-red-300 bg-red-50' : ''}>
               <CardContent className="p-3">
@@ -146,11 +147,11 @@ export default function TabAmbientalCerdos({ loteActual }: Props) {
                     <TableRow key={r.id} className={r.temperatura_interior && r.temperatura_interior > 28 ? 'bg-red-50' : ''}>
                       <TableCell className="text-sm">{fmt(r.fecha)}</TableCell>
                       <TableCell className="text-sm text-gray-500">{r.hora ?? '—'}</TableCell>
-                      <TableCell className={`text-right text-sm ${r.temperatura_interior && r.temperatura_interior > 28 ? 'text-red-600 font-semibold' : ''}`}>{r.temperatura_interior?.toFixed(1) ?? '—'}</TableCell>
-                      <TableCell className="text-right text-sm">{r.temperatura_exterior?.toFixed(1) ?? '—'}</TableCell>
-                      <TableCell className={`text-right text-sm ${r.humedad_interior && r.humedad_interior > 80 ? 'text-amber-600' : ''}`}>{r.humedad_interior?.toFixed(1) ?? '—'}</TableCell>
-                      <TableCell className={`text-right text-sm ${r.nh3_ppm && r.nh3_ppm > 20 ? 'text-red-600 font-semibold' : ''}`}>{r.nh3_ppm?.toFixed(1) ?? '—'}</TableCell>
-                      <TableCell className={`text-right text-sm ${r.co2_ppm && r.co2_ppm > 3000 ? 'text-red-600 font-semibold' : ''}`}>{r.co2_ppm?.toFixed(0) ?? '—'}</TableCell>
+                      <TableCell className={`text-right text-sm ${r.temperatura_interior && r.temperatura_interior > 28 ? 'text-red-600 font-semibold' : ''}`}>{fijo(r.temperatura_interior, 1) ?? '—'}</TableCell>
+                      <TableCell className="text-right text-sm">{fijo(r.temperatura_exterior, 1) ?? '—'}</TableCell>
+                      <TableCell className={`text-right text-sm ${r.humedad_interior && r.humedad_interior > 80 ? 'text-amber-600' : ''}`}>{fijo(r.humedad_interior, 1) ?? '—'}</TableCell>
+                      <TableCell className={`text-right text-sm ${r.nh3_ppm && r.nh3_ppm > 20 ? 'text-red-600 font-semibold' : ''}`}>{fijo(r.nh3_ppm, 1) ?? '—'}</TableCell>
+                      <TableCell className={`text-right text-sm ${r.co2_ppm && r.co2_ppm > 3000 ? 'text-red-600 font-semibold' : ''}`}>{fijo(r.co2_ppm, 0) ?? '—'}</TableCell>
                       <TableCell><Badge variant="secondary" className="text-[10px]">{r.fuente === 'sensor' ? '' : ''}</Badge></TableCell>
                     </TableRow>
                   ))}

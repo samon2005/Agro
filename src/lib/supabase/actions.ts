@@ -174,15 +174,24 @@ export async function invitarOperario(formData: FormData, fincaId: string): Prom
 
   const fullName = formData.get('full_name') as string
   const email = (formData.get('email') as string)?.trim()
-  const cargo = formData.get('cargo') as string
   const pagoMonto = formData.get('pago_monto') as string
   const pagoPeriodo = formData.get('pago_periodo') as string
   const tipoContrato = (formData.get('tipo_contrato') as string) || null
-  const rolPedido = (formData.get('rol') as string) || 'operario'
+  // CB-22: el contrato a término fijo lleva la fecha en que termina
+  const fechaFin = tipoContrato === 'fijo' ? ((formData.get('fecha_fin_contrato') as string) || null) : null
+  if (tipoContrato === 'fijo' && !fechaFin) return { error: 'Pon la fecha en que termina el contrato a término fijo' }
+  // CB-11: el rol o una categoría propia de la finca ("cat:<id>"), que es Operario
+  const rolElegido = (formData.get('rol') as string) || 'operario'
+  const categoriaId = rolElegido.startsWith('cat:') ? rolElegido.slice(4) : null
+  const rolPedido = categoriaId ? 'operario' : rolElegido
   if (!ROLES_ASIGNABLES.some(r => r.v === rolPedido)) return { error: 'Rol no válido' }
   if (!fullName?.trim() || !email) return { error: 'Nombre y correo son requeridos' }
 
   const admin = createAdminClient()
+  if (categoriaId) {
+    const { data: cat } = await dbGenerico(admin).from('categorias_finca').select('id').eq('id', categoriaId).eq('finca_id', fincaId).maybeSingle()
+    if (!cat) return { error: 'Esa categoría no es de esta finca' }
+  }
   let password: string | null = generarPasswordTemporal()
   let operarioId: string
   let yaTeniaCuenta = false
@@ -216,17 +225,17 @@ export async function invitarOperario(formData: FormData, fincaId: string): Prom
     .from('profiles')
     .update({
       ...(yaTeniaCuenta ? {} : { rol: 'trabajador' }),
-      cargo: cargo?.trim() || null,
       pago_monto: pagoMonto ? Number(pagoMonto) : null,
       pago_periodo: pagoPeriodo || null,
       tipo_contrato: tipoContrato,
+      fecha_fin_contrato: fechaFin,
     })
     .eq('id', operarioId)
   if (profileError) return { error: profileError.message }
 
   const { error: miembroError } = await admin
     .from('finca_miembros')
-    .insert({ finca_id: fincaId, perfil_id: operarioId, rol: rolPedido })
+    .insert({ finca_id: fincaId, perfil_id: operarioId, rol: rolPedido, ...(categoriaId ? { categoria_id: categoriaId } : {}) })
   if (miembroError) return { error: miembroError.message }
 
   // El administrador la puede volver a ver en Operarios hasta que la cambie
@@ -239,7 +248,7 @@ export async function invitarOperario(formData: FormData, fincaId: string): Prom
   return { email, password, yaTeniaCuenta }
 }
 
-export async function actualizarOperario(fincaId: string, operarioId: string, datos: { cargo: string; pagoMonto: string; pagoPeriodo: string; tipoContrato?: string }) {
+export async function actualizarOperario(fincaId: string, operarioId: string, datos: { cargo: string; pagoMonto: string; pagoPeriodo: string; tipoContrato?: string; fechaFinContrato?: string }) {
   await verificarNomina(fincaId)
   const admin = createAdminClient()
   await verificarOperarioDeFinca(admin, fincaId, operarioId)
@@ -249,7 +258,11 @@ export async function actualizarOperario(fincaId: string, operarioId: string, da
       cargo: datos.cargo.trim() || null,
       pago_monto: datos.pagoMonto ? Number(datos.pagoMonto) : null,
       pago_periodo: datos.pagoPeriodo || null,
-      ...(datos.tipoContrato !== undefined ? { tipo_contrato: datos.tipoContrato || null } : {}),
+      ...(datos.tipoContrato !== undefined ? {
+        tipo_contrato: datos.tipoContrato || null,
+        // CB-22: solo el término fijo guarda la fecha de fin
+        fecha_fin_contrato: datos.tipoContrato === 'fijo' ? (datos.fechaFinContrato || null) : null,
+      } : {}),
     })
     .eq('id', operarioId)
   if (error) throw new Error(error.message)
@@ -295,17 +308,18 @@ export async function getOperarios(fincaId: string) {
   const admin = createAdminClient()
   const { data: miembros } = await admin
     .from('finca_miembros')
-    .select('perfil_id, rol')
+    .select('perfil_id, rol, categoria_id')
     .eq('finca_id', fincaId)
     .neq('rol', 'propietario')
 
   const ids = (miembros ?? []).map(m => m.perfil_id)
   const rolById = new Map((miembros ?? []).map(m => [m.perfil_id, m.rol as RolFinca]))
+  const categoriaById = new Map((miembros ?? []).map(m => [m.perfil_id, m.categoria_id ?? null]))
   if (ids.length === 0) return []
 
   const { data: perfiles } = await admin
     .from('profiles')
-    .select('id, full_name, cargo, activo, pago_monto, pago_periodo, tipo_contrato')
+    .select('id, full_name, cargo, activo, pago_monto, pago_periodo, tipo_contrato, fecha_fin_contrato')
     .in('id', ids)
 
   const { data: authUsers } = await admin.auth.admin.listUsers({ perPage: 1000 })
@@ -324,6 +338,7 @@ export async function getOperarios(fincaId: string) {
     ...p,
     email: emailById.get(p.id) ?? null,
     rol: rolById.get(p.id) ?? 'operario',
+    categoria_id: categoriaById.get(p.id) ?? null,
     contrasena_temporal: temporales.get(p.id) ?? null,
   }))
 }
@@ -362,15 +377,35 @@ export async function cambiarContrasenaInicial(nueva: string): Promise<{ error?:
 }
 
 /** El administrador saca a alguien de la finca: deja de verla; su cuenta sigue */
-export async function quitarDeFinca(fincaId: string, operarioId: string): Promise<{ error?: string }> {
-  try { await verificarPropietario(fincaId) } catch { return { error: 'Solo el administrador de la finca puede hacerlo' } }
+/**
+ * Eliminar a una persona del equipo (CB-08): solo el Dueño de la finca. Pierde el
+ * acceso; lo que registró se queda con su nombre y sus tareas pendientes quedan
+ * sin responsable. Su cuenta sigue (puede estar en otras fincas).
+ */
+export async function quitarDeFinca(fincaId: string, operarioId: string): Promise<{ error?: string; tareasSinResponsable?: number }> {
+  const supabase = await createClient()
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) return { error: 'No autenticado' }
   const admin = createAdminClient()
+  const { data: finca } = await admin.from('fincas').select('propietario_id').eq('id', fincaId).single()
+  if (!finca || finca.propietario_id !== user.id) return { error: 'Solo el Dueño de la finca puede eliminar personas del equipo' }
   try { await verificarOperarioDeFinca(admin, fincaId, operarioId) } catch { return { error: 'Esa persona no es del equipo de esta finca' } }
   await admin.from('contrasenas_temporales').delete().eq('finca_id', fincaId).eq('perfil_id', operarioId)
+  const { data: tareas } = await admin.from('tareas_operarios').update({ operario_id: null })
+    .eq('finca_id', fincaId).eq('operario_id', operarioId).neq('estado', 'completada').select('id')
   const { error } = await admin.from('finca_miembros').delete().eq('finca_id', fincaId).eq('perfil_id', operarioId)
   if (error) return { error: error.message }
   revalidatePath('/operarios')
-  return {}
+  return { tareasSinResponsable: tareas?.length ?? 0 }
+}
+
+/** Cuántas tareas sin hacer tiene una persona (para avisar antes de eliminarla) */
+export async function tareasPendientesDe(fincaId: string, operarioId: string): Promise<number> {
+  try { await verificarPropietario(fincaId) } catch { return 0 }
+  const admin = createAdminClient()
+  const { count } = await admin.from('tareas_operarios').select('id', { count: 'exact', head: true })
+    .eq('finca_id', fincaId).eq('operario_id', operarioId).neq('estado', 'completada')
+  return count ?? 0
 }
 
 export async function actualizarEstadoOperario(fincaId: string, operarioId: string, activo: boolean) {

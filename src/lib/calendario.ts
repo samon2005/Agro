@@ -4,10 +4,12 @@ import { aFechaLocal } from '@/lib/fechas'
 import { calcularFechaLiberacion } from '@/lib/sanitario'
 import type { FaseAlimento } from '@/lib/programaAlimento'
 import { fechaDeSemanaDeVida } from '@/lib/referencias'
+import { cargarProgramadas } from '@/lib/programadas'
+import { dbGenerico } from '@/lib/especiesConfig'
 
 export type CategoriaCalendario =
   | 'vacuna' | 'tratamiento' | 'retiro' | 'recordatorio' | 'desinfeccion' | 'evento'
-  | 'pesaje' | 'postura' | 'alimento' | 'entrada' | 'salida' | 'vacio'
+  | 'pesaje' | 'postura' | 'alimento' | 'entrada' | 'salida' | 'vacio' | 'visita' | 'venta'
 
 export const CATEGORIAS_CALENDARIO: { v: CategoriaCalendario; t: string; color: string; punto: string }[] = [
   { v: 'vacuna', t: 'Vacunas', color: 'bg-purple-100 text-purple-800', punto: 'bg-purple-500' },
@@ -16,12 +18,14 @@ export const CATEGORIAS_CALENDARIO: { v: CategoriaCalendario; t: string; color: 
   { v: 'retiro', t: 'Retiro (huevo no comercializable)', color: 'bg-red-100 text-red-800', punto: 'bg-red-500' },
   { v: 'evento', t: 'Eventos clínicos', color: 'bg-rose-100 text-rose-800', punto: 'bg-rose-500' },
   { v: 'desinfeccion', t: 'Desinfecciones', color: 'bg-teal-100 text-teal-800', punto: 'bg-teal-500' },
+  { v: 'visita', t: 'Visitas del veterinario', color: 'bg-indigo-100 text-indigo-800', punto: 'bg-indigo-500' },
   { v: 'pesaje', t: 'Pesajes', color: 'bg-gray-200 text-gray-700', punto: 'bg-gray-500' },
   { v: 'alimento', t: 'Cambio de alimento', color: 'bg-orange-100 text-orange-800', punto: 'bg-orange-500' },
   { v: 'postura', t: 'Inicio de postura', color: 'bg-amber-100 text-amber-800', punto: 'bg-amber-500' },
   { v: 'entrada', t: 'Entrada de aves', color: 'bg-green-100 text-green-800', punto: 'bg-green-600' },
   { v: 'salida', t: 'Salida de aves', color: 'bg-stone-200 text-stone-700', punto: 'bg-stone-500' },
   { v: 'vacio', t: 'Vacío sanitario', color: 'bg-lime-100 text-lime-800', punto: 'bg-lime-500' },
+  { v: 'venta', t: 'Ventas', color: 'bg-yellow-100 text-yellow-800', punto: 'bg-yellow-500' },
 ]
 export const INFO_CATEGORIA = Object.fromEntries(CATEGORIAS_CALENDARIO.map(c => [c.v, c])) as Record<CategoriaCalendario, typeof CATEGORIAS_CALENDARIO[number]>
 
@@ -45,9 +49,13 @@ const sumarDias = (fecha: string, dias: number) => {
   return aFechaLocal(d)
 }
 
-/** Todo lo sanitario y del ciclo de los galpones de la finca, pasado y por venir. */
+/**
+ * Todas las fechas de la finca (CB-32), programadas y hechas: lo sanitario, el
+ * ciclo de los galpones, pesajes, visitas del veterinario y ventas. No entran las
+ * labores diarias (recolección, lavado de bebederos): esas viven en Tareas.
+ */
 export async function cargarCalendario(supabase: SupabaseClient<Database>, fincaId: string, hoy: string): Promise<EventoCalendario[]> {
-  const [lotesRes, vacRes, medRes, recRes, desRes, evRes, pesRes] = await Promise.all([
+  const [lotesRes, vacRes, medRes, recRes, desRes, evRes, pesRes, programadas, vetsRes, ventasRes] = await Promise.all([
     supabase.from('lotes_aves').select('*').eq('finca_id', fincaId),
     supabase.from('vacunaciones_aves').select('id, lote_id, fecha_aplicacion, vacuna, dosis, proxima_dosis').eq('finca_id', fincaId),
     supabase.from('medicaciones_aves').select('id, lote_id, fecha_inicio, fecha_fin, medicamento, dosis, periodo_retiro_dias').eq('finca_id', fincaId),
@@ -55,6 +63,10 @@ export async function cargarCalendario(supabase: SupabaseClient<Database>, finca
     supabase.from('desinfecciones_aves').select('id, lote_id, fecha, producto').eq('finca_id', fincaId),
     supabase.from('eventos_clinicos_aves').select('id, lote_id, fecha, tipo_evento, descripcion, aves_afectadas, origen, resuelto').eq('finca_id', fincaId),
     supabase.from('pesos_lote_aves').select('id, lote_id, fecha, peso_promedio_g').eq('finca_id', fincaId),
+    cargarProgramadas(supabase, fincaId),
+    supabase.from('veterinarios').select('id, nombre').eq('finca_id', fincaId),
+    // Ventas sin valores: la base las da a todo el equipo, sin precios ni totales (105)
+    dbGenerico(supabase).rpc('ventas_calendario', { p_finca: fincaId }),
   ])
   const lotes = lotesRes.data ?? []
   const lote = new Map(lotes.map(l => [l.id, l]))
@@ -93,6 +105,24 @@ export async function cargarCalendario(supabase: SupabaseClient<Database>, finca
   }
   for (const p of pesRes.data ?? []) {
     ev.push({ id: `pes-${p.id}`, categoria: 'pesaje', fecha: p.fecha, hasta: null, titulo: `Pesaje: ${Math.round(Number(p.peso_promedio_g))} g`, detalle: null, loteId: p.lote_id, galpon: galpon(p.lote_id), programado: false })
+  }
+
+  // ── Lo programado a mano: visitas del veterinario (CB-29) y pesajes (CB-33) ──
+  const vets = new Map((vetsRes.data ?? []).map(v => [v.id, v.nombre]))
+  for (const a of programadas) {
+    const enLote = a.lote_id ? galpon(a.lote_id) : 'Toda la finca'
+    if (a.tipo === 'visita_veterinario') {
+      ev.push({ id: `vis-${a.id}`, categoria: 'visita', fecha: a.fecha, hasta: null, titulo: `Visita de ${vets.get(a.veterinario_id ?? '') ?? 'veterinario'}`, detalle: a.nota, loteId: a.lote_id ?? '', galpon: enLote, programado: !a.hecha && a.fecha >= hoy })
+    } else if (!a.hecha) {
+      ev.push({ id: `pesp-${a.id}`, categoria: 'pesaje', fecha: a.fecha, hasta: null, titulo: a.fecha < hoy ? 'Pesaje programado (atrasado)' : 'Pesaje programado', detalle: a.nota, loteId: a.lote_id ?? '', galpon: enLote, programado: true })
+    }
+  }
+  // ── Ventas hechas, sin valores ──
+  const TIPO_VENTA: Record<string, string> = { huevo: 'huevos', descarte: 'aves de descarte', pollas: 'pollas', gallinaza: 'gallinaza', otro: '' }
+  for (const v of (ventasRes.data ?? []) as { id: string; origen: string; lote_id: string | null; fecha: string; tipo: string; cantidad: number; unidad: string; cliente: string | null }[]) {
+    const cuanto = Number(v.cantidad).toLocaleString('es-CO')
+    const que = v.tipo === 'gallinaza' || v.tipo === 'otro' ? `${v.unidad} ${TIPO_VENTA[v.tipo]}`.trim() : TIPO_VENTA[v.tipo] ?? v.tipo
+    ev.push({ id: `ven-${v.origen}-${v.id}`, categoria: 'venta', fecha: v.fecha, hasta: null, titulo: `Venta de ${cuanto} ${que}`, detalle: v.cliente, loteId: v.lote_id ?? '', galpon: v.lote_id ? galpon(v.lote_id) : 'Toda la finca', programado: false })
   }
 
   // ── El ciclo de cada lote ──

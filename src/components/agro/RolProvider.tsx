@@ -1,7 +1,7 @@
 'use client'
 
 import { createContext, useContext } from 'react'
-import { permisos, type RolFinca } from '@/lib/roles'
+import { permisos, type RolFinca, type Seccion } from '@/lib/roles'
 
 type Rol = 'admin' | 'propietario' | 'trabajador'
 
@@ -12,6 +12,24 @@ const RolContext = createContext<{ rol: Rol; esAdmin: boolean } | null>(null)
  * undefined mientras llega de la base; null sin finca.
  */
 export const RolFincaContext = createContext<RolFinca | null | undefined>(null)
+
+/** Las pantallas de la categoría propia de quien entra (CB-11); null si no tiene */
+export const SeccionesCategoriaContext = createContext<Seccion[] | null>(null)
+
+export function useSeccionesCategoria(): Seccion[] | null {
+  return useContext(SeccionesCategoriaContext)
+}
+
+/** El nombre de la categoría propia de quien entra (Aseador…); null si no tiene */
+export const NombreCategoriaContext = createContext<string | null>(null)
+export function useNombreCategoria(): string | null {
+  return useContext(NombreCategoriaContext)
+}
+
+/** Lo que puede hacer quien entra en la finca que está viendo (rol y categoría) */
+export function usePermisos() {
+  return permisos(useRolFinca(), useSeccionesCategoria())
+}
 
 /**
  * El rol de siempre, para lo que solo distingue si se ve la plata: "propietario"
@@ -36,6 +54,14 @@ export function useRolFinca(): RolFinca {
   const rolFinca = useContext(RolFincaContext)
   if (ctx?.esAdmin) return 'propietario'
   return rolFinca ?? (ctx?.rol === 'trabajador' ? 'trabajador' : 'propietario')
+}
+
+/**
+ * Si quien entra ve la plata (costos, precios, valores): solo Dueño, Administrador,
+ * Contador y Asesor (CB-27). Para el resto los campos de dinero no aparecen.
+ */
+export function useVerDinero(): boolean {
+  return useRol() !== 'trabajador'
 }
 
 /** false mientras el rol de la finca todavía no llega de la base */

@@ -23,6 +23,7 @@ import { useConfigCerdos } from '@/lib/useConfigCerdos'
 import { alertasGrupo, alertasParaRol, nivelBandeja } from '@/lib/alertasCerdos'
 import { useRolFinca } from '@/components/agro/RolProvider'
 import { Ic } from '@/components/ui/icon'
+import { fijo } from '@/lib/numeros'
 
 type LoteCerdos = Database['public']['Tables']['lotes_cerdos']['Row']
 type NutricionDiaria = Database['public']['Tables']['nutricion_diaria_cerdos']['Row']
@@ -289,7 +290,7 @@ export default function TabDiarioCerdos({ loteActual, onLoteUpdated, onIrAliment
                         <TableCell className="font-medium text-sm">{fmt(r.fecha)}</TableCell>
                         <TableCell className="text-right text-sm text-gray-500">{Number(r.alimento_kg).toFixed(1)}</TableCell>
                         <TableCell className="text-right text-sm text-gray-500">{r.sobrante_kg != null ? Number(r.sobrante_kg).toFixed(1) : '—'}</TableCell>
-                        <TableCell className="text-right text-sm font-medium">{comido(r).toFixed(1)}</TableCell>
+                        <TableCell className="text-right text-sm font-medium">{fijo(comido(r), 1)}</TableCell>
                         {mostrarAgua && <TableCell className="text-right text-sm text-gray-500">{r.agua_litros != null ? Number(r.agua_litros).toFixed(0) : '—'}</TableCell>}
                         <TableCell className="text-right text-sm text-gray-500">{r.temperatura_c != null || r.humedad_pct != null ? `${r.temperatura_c != null ? Number(r.temperatura_c).toLocaleString('es-CO') : '—'} · ${r.humedad_pct != null ? Number(r.humedad_pct).toFixed(0) : '—'}` : '—'}</TableCell>
                         <TableCell className="text-right">

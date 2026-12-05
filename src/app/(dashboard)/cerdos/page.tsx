@@ -12,8 +12,7 @@ import TabDiarioCerdos from '@/components/agro/cerdos/diario/TabDiarioCerdos'
 import TabReproduccion from '@/components/agro/cerdos/reproduccion/TabReproduccion'
 import AlimentoCorral from '@/components/agro/cerdos/corral/AlimentoCorral'
 import TableroReportes from '@/components/agro/reportes/TableroReportes'
-import { useRol, useRolFinca } from '@/components/agro/RolProvider'
-import { permisos } from '@/lib/roles'
+import { useRol, usePermisos } from '@/components/agro/RolProvider'
 import { edadTexto } from '@/lib/cerdos'
 import { usoCorralLabel, esNaveDeCria, arbolNaves, nombrePuestos } from '@/lib/instalaciones'
 import type { Database } from '@/types/database'
@@ -70,7 +69,7 @@ const SUELTOS = 'sueltos'
 export default function CerdosPage() {
   const { fincaActual, loading: fincaLoading, refetch: refetchFinca } = useFinca()
   const rol = useRol()
-  const { manejarLotes } = permisos(useRolFinca())
+  const { manejarLotes } = usePermisos()
   const cfg = useConfigCerdos()
   const [modalVisitas, setModalVisitas] = useState(false)
   const supabase = createClient()

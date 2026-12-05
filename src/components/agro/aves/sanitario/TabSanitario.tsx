@@ -13,6 +13,7 @@ import { cn } from '@/lib/utils'
 import { toast } from 'sonner'
 import { calcularFechaLiberacion } from '@/lib/sanitario'
 import { avisoCostoVinculado } from '@/lib/eliminarConAviso'
+import { useVerDinero } from '@/components/agro/RolProvider'
 import RegistrarVacunacionModal from './RegistrarVacunacionModal'
 import RegistrarMedicacionModal from './RegistrarMedicacionModal'
 import RegistrarEventoClinicoModal from './RegistrarEventoClinicoModal'
@@ -46,6 +47,7 @@ const TIPO_LABELS: Record<string, string> = {
 }
 
 export default function TabSanitario({ loteActual, onChange }: Props) {
+  const verDinero = useVerDinero()
   const supabase = createClient()
   const [subTab, setSubTab] = useState<SubTab>('eventos')
   const [vacunas, setVacunas] = useState<Vacunacion[]>([])
@@ -508,10 +510,9 @@ export default function TabSanitario({ loteActual, onChange }: Props) {
                     <TableRow>
                       <TableHead>Fecha</TableHead>
                       <TableHead>Producto</TableHead>
-                      <TableHead>Previene</TableHead>
                       <TableHead>Dosis</TableHead>
                       <TableHead>Responsable</TableHead>
-                      <TableHead className="text-right">Costo</TableHead>
+                      {verDinero && <TableHead className="text-right">Costo</TableHead>}
                       <TableHead></TableHead>
                     </TableRow>
                   </TableHeader>
@@ -520,10 +521,9 @@ export default function TabSanitario({ loteActual, onChange }: Props) {
                       <TableRow key={d.id}>
                         <TableCell className="text-sm">{fmt(d.fecha)}</TableCell>
                         <TableCell className="font-medium text-sm">{d.producto}</TableCell>
-                        <TableCell className="text-sm text-gray-500">{d.previene ?? '—'}</TableCell>
                         <TableCell className="text-sm text-gray-500">{d.dosis ?? '—'}</TableCell>
                         <TableCell className="text-sm text-gray-500">{d.responsable ?? '—'}</TableCell>
-                        <TableCell className="text-right text-sm">{d.costo ? cop(d.costo) : '—'}</TableCell>
+                        {verDinero && <TableCell className="text-right text-sm">{d.costo ? cop(d.costo) : '—'}</TableCell>}
                         <TableCell>
                           <div className="flex items-center justify-end gap-1">
                             <Button size="sm" variant="ghost" className="h-7 w-7 p-0 text-gray-500" onClick={() => { setDesinfeccionEditar(d); setModalDesinfeccion(true) }}><Ic n="editar" /></Button>

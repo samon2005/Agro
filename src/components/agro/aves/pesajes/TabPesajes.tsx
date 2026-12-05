@@ -14,6 +14,14 @@ import { compararConRango, esperadoDeSemana, semanaDeVida, type EstadoComparacio
 import { useReferencia } from '@/lib/useReferencia'
 import type { Database } from '@/types/database'
 import RegistrarPesajeModal from './RegistrarPesajeModal'
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import { usePermisos } from '@/components/agro/RolProvider'
+import { hoyLocal } from '@/lib/fechas'
+import { sumarDias } from '@/lib/cierreSemanal'
+import { dbGenerico } from '@/lib/especiesConfig'
+import { programar, type ActividadProgramada } from '@/lib/programadas'
 
 type LoteAves = Database['public']['Tables']['lotes_aves']['Row']
 type Pesaje = Database['public']['Tables']['pesos_lote_aves']['Row']
@@ -47,6 +55,87 @@ export default function TabPesajes({ loteActual }: { loteActual: LoteAves }) {
   const [editando, setEditando] = useState<Pesaje | null>(null)
   const [confirmandoBorrar, setConfirmandoBorrar] = useState<string | null>(null)
   const ref = useReferencia(loteActual.referencia_id)
+  // CB-33: pesajes programados y cada cuánto se pesa
+  const { manejarLotes } = usePermisos()
+  const hoy = hoyLocal()
+  const cerrado = loteActual.estado === 'finalizado' || loteActual.estado === 'vendido'
+  const [programados, setProgramados] = useState<ActividadProgramada[]>([])
+  const [frecuencia, setFrecuencia] = useState<number | null>(loteActual.frecuencia_pesaje_dias ?? null)
+  const [programando, setProgramando] = useState<{ modo: 'fecha' | 'frecuencia'; fecha: string; cada: string; unidad: 'dias' | 'semanas' } | null>(null)
+  const [guardandoProg, setGuardandoProg] = useState(false)
+
+  const cargarProgramados = useCallback(async () => {
+    const { data } = await dbGenerico(supabase).from('actividades_programadas')
+      .select('id, finca_id, lote_id, tipo, fecha, veterinario_id, nota, hecha')
+      .eq('lote_id', loteActual.id).eq('tipo', 'pesaje').eq('hecha', false).order('fecha')
+    setProgramados((data ?? []) as ActividadProgramada[])
+  }, [loteActual.id, supabase])
+
+  useEffect(() => {
+    cargarProgramados()
+    setFrecuencia(loteActual.frecuencia_pesaje_dias ?? null)
+  }, [cargarProgramados, loteActual.frecuencia_pesaje_dias])
+
+  /** Al registrar un pesaje: los programados hasta ese día quedan hechos y, con frecuencia, se programa el siguiente */
+  async function despuesDeRegistrar(fechaNueva: string | null) {
+    await cargar()
+    if (!fechaNueva) return
+    const db = dbGenerico(supabase)
+    await db.from('actividades_programadas').update({ hecha: true })
+      .eq('lote_id', loteActual.id).eq('tipo', 'pesaje').eq('hecha', false).lte('fecha', fechaNueva)
+    if (frecuencia && !cerrado) {
+      const siguiente = sumarDias(fechaNueva, frecuencia)
+      const yaEsta = programados.some(p => p.fecha === siguiente)
+      if (siguiente >= hoy && !yaEsta) {
+        await programar(supabase, { finca_id: loteActual.finca_id, lote_id: loteActual.id, tipo: 'pesaje', fecha: siguiente })
+        toast.success(`Próximo pesaje: ${fmtFecha(siguiente)}`)
+      }
+    }
+    cargarProgramados()
+  }
+
+  async function guardarProgramacion() {
+    if (!programando) return
+    const db = dbGenerico(supabase)
+    let fecha = programando.fecha
+    let nuevaFrecuencia: number | null = frecuencia
+    if (programando.modo === 'frecuencia') {
+      const n = Number(programando.cada)
+      if (!(Number.isInteger(n) && n > 0)) { toast.error('Cada cuánto va en números enteros, mayor que 0'); return }
+      nuevaFrecuencia = programando.unidad === 'semanas' ? n * 7 : n
+      // El siguiente sale del último pesaje; sin pesajes, desde hoy
+      fecha = sumarDias(pesajes[0]?.fecha ?? hoy, nuevaFrecuencia)
+      if (fecha < hoy) fecha = hoy
+    }
+    if (!fecha) { toast.error('Pon la fecha del pesaje'); return }
+    if (fecha < hoy) { toast.error('La fecha del pesaje no puede estar en el pasado'); return }
+    setGuardandoProg(true)
+    if (programando.modo === 'frecuencia') {
+      const { error } = await supabase.from('lotes_aves').update({ frecuencia_pesaje_dias: nuevaFrecuencia }).eq('id', loteActual.id)
+      if (error) { setGuardandoProg(false); toast.error('No se pudo guardar la frecuencia'); return }
+      setFrecuencia(nuevaFrecuencia)
+    }
+    const { error } = programados.some(p => p.fecha === fecha)
+      ? { error: null }
+      : await programar(supabase, { finca_id: loteActual.finca_id, lote_id: loteActual.id, tipo: 'pesaje', fecha })
+    setGuardandoProg(false)
+    if (error) { toast.error('No se pudo programar el pesaje'); return }
+    toast.success(`Pesaje programado para el ${fmtFecha(fecha)}: sale en el Calendario`)
+    setProgramando(null)
+    cargarProgramados()
+  }
+
+  async function quitarProgramado(id: string) {
+    await dbGenerico(supabase).from('actividades_programadas').delete().eq('id', id)
+    cargarProgramados()
+  }
+
+  async function quitarFrecuencia() {
+    const { error } = await supabase.from('lotes_aves').update({ frecuencia_pesaje_dias: null }).eq('id', loteActual.id)
+    if (error) { toast.error('No se pudo quitar la frecuencia'); return }
+    setFrecuencia(null)
+    toast.success('Ya no se programan pesajes solos')
+  }
 
   const cargar = useCallback(async () => {
     setCargando(true)
@@ -114,10 +203,33 @@ export default function TabPesajes({ loteActual }: { loteActual: LoteAves }) {
               : 'El peso de una muestra de aves. El último de cada semana sale en el resumen semanal.'}
           </p>
         </div>
-        <Button onClick={() => { setEditando(null); setModalAbierto(true) }}>
-          <Ic n="mas" /> Registrar pesaje
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          {manejarLotes && !cerrado && (
+            <Button variant="outline" onClick={() => setProgramando({ modo: frecuencia ? 'fecha' : 'frecuencia', fecha: '', cada: '7', unidad: 'dias' })}>
+              <Ic n="calendario" /> Programar pesaje
+            </Button>
+          )}
+          <Button onClick={() => { setEditando(null); setModalAbierto(true) }}>
+            <Ic n="mas" /> Registrar pesaje
+          </Button>
+        </div>
       </div>
+
+      {(programados.length > 0 || frecuencia) && !cerrado && (
+        <div className="flex flex-wrap items-center gap-2 rounded-xl border border-sky-200 bg-sky-50 px-3 py-2 text-sm text-sky-900">
+          <Ic n="calendario" />
+          {programados.length > 0
+            ? <span>Próximo pesaje: <strong>{fmtFecha(programados[0].fecha)}</strong>{programados[0].fecha < hoy ? ' (atrasado)' : ''}</span>
+            : <span>Sin pesaje programado</span>}
+          {frecuencia && <span className="text-sky-700">· se pesa cada {frecuencia % 7 === 0 ? `${frecuencia / 7} semana${frecuencia === 7 ? '' : 's'}` : `${frecuencia} días`}</span>}
+          {manejarLotes && (
+            <span className="ml-auto flex gap-1">
+              {programados.length > 0 && <Button size="sm" variant="ghost" className="h-7 text-xs" onClick={() => quitarProgramado(programados[0].id)}>Quitar este</Button>}
+              {frecuencia && <Button size="sm" variant="ghost" className="h-7 text-xs" onClick={quitarFrecuencia}>Quitar frecuencia</Button>}
+            </span>
+          )}
+        </div>
+      )}
 
       {cargando ? (
         <div className="grid grid-cols-[repeat(auto-fit,minmax(13rem,1fr))] gap-3">
@@ -263,8 +375,49 @@ export default function TabPesajes({ loteActual }: { loteActual: LoteAves }) {
         fechaEntrada={loteActual.fecha_inicio}
         avesActuales={loteActual.aves_actuales}
         pesajeExistente={editando}
-        onGuardado={cargar}
+        onGuardado={despuesDeRegistrar}
       />
+
+      <Dialog open={programando != null} onOpenChange={o => !o && !guardandoProg && setProgramando(null)}>
+        <DialogContent className="max-w-sm">
+          <DialogHeader><DialogTitle><Ic n="calendario" /> Programar pesaje</DialogTitle></DialogHeader>
+          {programando && (
+            <div className="space-y-3">
+              <div className="inline-flex rounded-lg bg-gray-100 p-1 text-sm">
+                {([['fecha', 'Una fecha'], ['frecuencia', 'Cada cuánto']] as const).map(([m, t]) => (
+                  <button key={m} type="button" onClick={() => setProgramando(p => p && { ...p, modo: m })}
+                    className={`h-8 rounded-md px-3 ${programando.modo === m ? 'bg-white font-medium shadow-sm' : 'text-gray-500'}`}>{t}</button>
+                ))}
+              </div>
+              {programando.modo === 'fecha' ? (
+                <div className="space-y-1">
+                  <Label>Fecha *</Label>
+                  <Input type="date" min={hoy} value={programando.fecha} onChange={e => setProgramando(p => p && { ...p, fecha: e.target.value })} />
+                </div>
+              ) : (
+                <div className="space-y-1">
+                  <Label>Se pesa cada *</Label>
+                  <div className="flex items-center gap-2">
+                    <Input type="number" min={1} step={1} className="w-20" value={programando.cada} onChange={e => setProgramando(p => p && { ...p, cada: e.target.value })} />
+                    <select value={programando.unidad} onChange={e => setProgramando(p => p && { ...p, unidad: e.target.value as 'dias' | 'semanas' })}
+                      className="h-9 rounded-lg border border-gray-200 bg-white px-2 text-sm">
+                      <option value="dias">días</option>
+                      <option value="semanas">semanas</option>
+                    </select>
+                  </div>
+                  <p className="text-xs text-gray-500">
+                    El próximo sale {pesajes[0] ? `del último pesaje (${fmtFecha(pesajes[0].fecha)})` : 'desde hoy'} más la frecuencia. Al registrar cada pesaje se programa el siguiente.
+                  </p>
+                </div>
+              )}
+            </div>
+          )}
+          <DialogFooter>
+            <Button variant="outline" disabled={guardandoProg} onClick={() => setProgramando(null)}>Cancelar</Button>
+            <Button disabled={guardandoProg} onClick={guardarProgramacion}>{guardandoProg ? 'Guardando...' : 'Programar'}</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }

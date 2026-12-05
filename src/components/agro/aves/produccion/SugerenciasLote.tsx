@@ -51,7 +51,7 @@ export default function SugerenciasLote({ lote, version }: { lote: LoteAves; ver
     })
     if (error) { toast.error('No se pudo programar la tarea'); return }
     setProgramadas(prev => new Set(prev).add(id))
-    toast.success('Tarea programada para mañana: asígnala en Operarios')
+    toast.success('Tarea programada para mañana: asígnala en Equipo')
   }
 
   useEffect(() => {

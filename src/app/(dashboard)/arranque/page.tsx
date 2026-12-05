@@ -6,8 +6,7 @@ import { toast } from 'sonner'
 import { createClient } from '@/lib/supabase/client'
 import { dbGenerico } from '@/lib/especiesConfig'
 import { useFinca } from '@/components/agro/FincaProvider'
-import { useRolFinca } from '@/components/agro/RolProvider'
-import { permisos } from '@/lib/roles'
+import { usePermisos } from '@/components/agro/RolProvider'
 import { TAMANOS_HUEVO } from '@/lib/huevos'
 import { hoyLocal } from '@/lib/fechas'
 import { Button } from '@/components/ui/button'
@@ -36,7 +35,7 @@ interface Estado {
  */
 export default function ArranquePage() {
   const { fincaActual } = useFinca()
-  const puede = permisos(useRolFinca())
+  const puede = usePermisos()
   const [e, setE] = useState<Estado | null>(null)
   const [version, setVersion] = useState(0)
   const [saldo, setSaldo] = useState<Record<string, string>>({})
@@ -130,7 +129,7 @@ export default function ArranquePage() {
       icono: 'operario', titulo: 'El equipo', hecho: e.equipo > 0, opcional: true,
       texto: 'Crea los códigos para que cada persona entre con su rol.',
       detalle: e.equipo > 0 ? `${e.equipo} personas` : undefined,
-      accion: <Link href="/operarios"><Button size="sm" variant="outline">Ir a Operarios</Button></Link>,
+      accion: <Link href="/operarios"><Button size="sm" variant="outline">Ir a Equipo</Button></Link>,
     },
   ]
   const obligatorios = pasos.filter(p => !p.opcional)

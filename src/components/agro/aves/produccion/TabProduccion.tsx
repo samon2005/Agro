@@ -14,6 +14,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import RegistrarProduccionModal from './RegistrarProduccionModal'
 import ConfigurarGalponModal from './ConfigurarGalponModal'
+import MetasLoteModal from './MetasLoteModal'
 import HorariosRecoleccion from './HorariosRecoleccion'
 import RevisionCalidadHuevo from './RevisionCalidadHuevo'
 import GraficasPostura from './GraficasPostura'
@@ -33,8 +34,8 @@ import { preciosDeFinca, hayPrecios } from '@/lib/huevos'
 import { useReferencia } from '@/lib/useReferencia'
 import { huevosDeMeta, metaDeFecha, NOMBRE_ORIGEN_META } from '@/lib/metasPostura'
 import { useBaseFinca } from '@/lib/useBaseFinca'
-import { useRolFinca } from '@/components/agro/RolProvider'
-import { permisos } from '@/lib/roles'
+import { usePermisos } from '@/components/agro/RolProvider'
+import { fijo } from '@/lib/numeros'
 
 type LoteAves = Database['public']['Tables']['lotes_aves']['Row']
 type ProduccionDiaria = Database['public']['Tables']['produccion_diaria_aves']['Row']
@@ -80,6 +81,7 @@ export default function TabProduccion({ loteActual, onLoteUpdated, onLoteDeleted
   const [loading, setLoading] = useState(true)
   const [modalOpen, setModalOpen] = useState(false)
   const [configOpen, setConfigOpen] = useState(false)
+  const [metasOpen, setMetasOpen] = useState(false)
   const [iniciarPosturaOpen, setIniciarPosturaOpen] = useState(false)
   const [registroEditar, setRegistroEditar] = useState<ProduccionDiaria | null>(null)
   const [confirmandoEliminar, setConfirmandoEliminar] = useState<string | null>(null)
@@ -632,7 +634,7 @@ export default function TabProduccion({ loteActual, onLoteUpdated, onLoteDeleted
     : { texto: 'Registrar alimento', href: `/alimento?lote=${loteActual.id}` }
   const n1 = (v: number) => v.toLocaleString('es-CO', { maximumFractionDigits: 1 })
   // Configurar el galpón y cargar Excel es del administrador y del zootecnista (lib/roles)
-  const puede = permisos(useRolFinca())
+  const puede = usePermisos()
   const { manejarLotes } = puede
   const definirMeta = (texto: string) => manejarLotes ? (
     <button type="button" onClick={() => setConfigOpen(true)} className="font-medium text-green-700 hover:underline">{texto} →</button>
@@ -663,6 +665,12 @@ export default function TabProduccion({ loteActual, onLoteUpdated, onLoteDeleted
           </p>
         </div>
         <div className="flex w-full flex-wrap gap-2 sm:w-auto">
+          {/* CB-14: las metas propias del lote, a la vista (en levante todavía no hay postura) */}
+          {loteActual.estado !== 'preparacion' && (
+            <Button onClick={() => setMetasOpen(true)} variant="outline">
+              <Ic n="meta" /> Metas
+            </Button>
+          )}
           {/* Configurar e importar: en celular, en "Más" */}
           {manejarLotes && (
             <AccionesResponsive>
@@ -888,7 +896,7 @@ export default function TabProduccion({ loteActual, onLoteUpdated, onLoteDeleted
           </PlegableMovil>
         )}
 
-        {enPostura && (
+        {enPostura && puede.verDinero && (
           <Widget plegable className={ANCHO.tercio} titulo={`Dinero ${delDia}`} icono="dinero" info="Según el precio por tamaño configurado en Ventas de la finca">
             <div className="space-y-4">
               <Cifra etiqueta={`Ingreso por venta ${delDia}`} valor={ingresoHoy > 0 ? cop(ingresoHoy) : '—'} grande
@@ -1028,7 +1036,7 @@ export default function TabProduccion({ loteActual, onLoteUpdated, onLoteDeleted
                               <span>
                                 {fila.inicio.toLocaleDateString('es-CO', { day: '2-digit', month: 'short' })} – {fila.fin.toLocaleDateString('es-CO', { day: '2-digit', month: 'short' })}
                               </span>
-                              <span>Alimento: {fila.totalAlimento.toFixed(1)} kg</span>
+                              <span>Alimento: {fijo(fila.totalAlimento, 1)} kg</span>
                               <span>Mortalidad: {fila.mortalidad}</span>
                             </div>
                           </TableCell>
@@ -1063,7 +1071,7 @@ export default function TabProduccion({ loteActual, onLoteUpdated, onLoteDeleted
                         )}
                         <TableCell className="text-right">
                           {(consumoEfectivoPorFecha.get(r.fecha) ?? 0) > 0
-                            ? (consumoEfectivoPorFecha.get(r.fecha) ?? 0).toFixed(1)
+                            ? fijo(consumoEfectivoPorFecha.get(r.fecha) ?? 0, 1)
                             : '—'}
                           {/* El cambio de consumo va en un punto con su detalle al pasar o tocar,
                               para no desordenar la tabla (José, 23 nov 2026) */}
@@ -1173,6 +1181,14 @@ export default function TabProduccion({ loteActual, onLoteUpdated, onLoteDeleted
         })()}
         onConfirmar={marcarInicioPostura}
       />
+
+      {metasOpen && <MetasLoteModal
+        open
+        onClose={() => setMetasOpen(false)}
+        lote={loteActual}
+        soloLectura={cerrado || !manejarLotes}
+        onUpdated={updated => onLoteUpdated(updated)}
+      />}
 
       <ConfigurarGalponModal
         open={configOpen}

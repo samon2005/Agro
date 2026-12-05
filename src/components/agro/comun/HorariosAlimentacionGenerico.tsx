@@ -10,6 +10,7 @@ import { Label } from '@/components/ui/label'
 import { dbGenerico, type ConfigEspecie } from '@/lib/especiesConfig'
 import { hoyLocal } from '@/lib/fechas'
 import { Ic } from '@/components/ui/icon'
+import { fijo } from '@/lib/numeros'
 
 interface Horario {
   id: string
@@ -180,10 +181,10 @@ export default function HorariosAlimentacionGenerico({ loteId, fincaId, config, 
           <CardTitle className="text-sm font-semibold text-gray-700"><Ic n="reloj" /> Horarios de Alimentación</CardTitle>
           <div className="flex items-center gap-2 flex-wrap">
             <span className="text-xs font-semibold text-green-700 bg-green-50 border border-green-200 rounded-full px-2.5 py-1">
-              Alimento parcial (hoy): {totalParcialKg.toFixed(1)} kg
+              Alimento parcial (hoy): {fijo(totalParcialKg, 1)} kg
             </span>
             <span className="text-xs font-semibold text-amber-700 bg-amber-50 border border-amber-200 rounded-full px-2.5 py-1">
-              Total del día (fijo): {totalProgramadoKg.toFixed(1)} kg
+              Total del día (fijo): {fijo(totalProgramadoKg, 1)} kg
             </span>
           </div>
         </div>

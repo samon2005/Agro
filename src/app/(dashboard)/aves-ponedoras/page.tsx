@@ -15,8 +15,7 @@ import CambiarSalidaModal from '@/components/agro/aves/CambiarSalidaModal'
 import AlimentoDelLote from '@/components/agro/alimento/aves/AlimentoDelLote'
 import TabRentabilidad from '@/components/agro/aves/rentabilidad/TabRentabilidad'
 import TableroReportes from '@/components/agro/reportes/TableroReportes'
-import { useRol, useRolFinca } from '@/components/agro/RolProvider'
-import { permisos } from '@/lib/roles'
+import { useRol, usePermisos } from '@/components/agro/RolProvider'
 import VisitasModal from '@/components/agro/comun/VisitasModal'
 import { AccionesResponsive } from '@/components/ui/acciones-responsive'
 import AccionesLoteModal from '@/components/agro/aves/AccionesLoteModal'
@@ -38,6 +37,7 @@ import { nombreSeccion } from '@/lib/especies'
 import { recalcularStockAlimentoAves } from '@/lib/inventario'
 import { semanaDeVida } from '@/lib/referencias'
 import { hoyLocal } from '@/lib/fechas'
+import { fijo } from '@/lib/numeros'
 
 type LoteAves = Database['public']['Tables']['lotes_aves']['Row']
 type Instalacion = Database['public']['Tables']['instalaciones']['Row']
@@ -71,7 +71,7 @@ export default function AvesPonedorasPage() {
   // Los costos y la utilidad no son para el operario
   const puedeVerCostos = useRol() !== 'trabajador'
   // Registrar, importar y cambiar lotes es del administrador y del zootecnista; el recolector solo ve Producción (lib/roles)
-  const { manejarLotes, soloProduccion } = permisos(useRolFinca())
+  const { manejarLotes, soloProduccion } = usePermisos()
   const [modalVisitas, setModalVisitas] = useState(false)
   const { fincaActual, loading: fincaLoading, refetch: refetchFinca } = useFinca()
   const supabase = createClient()
@@ -182,7 +182,7 @@ export default function AvesPonedorasPage() {
       if (semanasPostura > 6 && ultimaProd?.huevos_totales && ultimaProd?.aves_en_dia && ultimaProd.aves_en_dia > 0) {
         const postura = (ultimaProd.huevos_totales / ultimaProd.aves_en_dia) * 100
         if (postura < 70)
-          nuevasAlertas.push({ tipo: 'warning', mensaje: `Postura: ${postura.toFixed(1)}% — por debajo del umbral (70%)` })
+          nuevasAlertas.push({ tipo: 'warning', mensaje: `Postura: ${fijo(postura, 1)}% — por debajo del umbral (70%)` })
       }
 
       const hoy = new Date()
@@ -272,16 +272,18 @@ export default function AvesPonedorasPage() {
                 <Ic n="diario" className="size-4" /> Importar Excel
               </button>
             )}
-            {cerrados.length > 0 && (
+            {!soloProduccion && cerrados.length > 0 && (
               <button onClick={() => setVerAnteriores(true)}
                 className="inline-flex h-9 items-center gap-1.5 rounded-full px-3 text-sm text-gray-500 transition-colors hover:bg-white hover:text-gray-800">
                 <Ic n="agenda" className="size-4" /> Lotes anteriores ({cerrados.length})
               </button>
             )}
-            <button onClick={() => setModalVisitas(true)}
-              className="inline-flex h-9 items-center gap-1.5 rounded-full px-3 text-sm text-gray-500 transition-colors hover:bg-white hover:text-gray-800">
-              <Ic n="desinfeccion" className="size-4" /> Visitas
-            </button>
+            {!soloProduccion && (
+              <button onClick={() => setModalVisitas(true)}
+                className="inline-flex h-9 items-center gap-1.5 rounded-full px-3 text-sm text-gray-500 transition-colors hover:bg-white hover:text-gray-800">
+                <Ic n="desinfeccion" className="size-4" /> Visitas
+              </button>
+            )}
             {manejarLotes && (
               <button onClick={() => setModalFinca(true)}
                 className="inline-flex h-9 items-center gap-1.5 rounded-full px-3 text-sm text-gray-500 transition-colors hover:bg-white hover:text-gray-800">

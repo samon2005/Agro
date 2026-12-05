@@ -13,6 +13,8 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import type { Database } from '@/types/database'
 import { hoyLocal } from '@/lib/fechas'
 import { Ic } from '@/components/ui/icon'
+import { useVerDinero } from '@/components/agro/RolProvider'
+import { fijo } from '@/lib/numeros'
 
 type LoteCerdos = Database['public']['Tables']['lotes_cerdos']['Row']
 type NutricionDiaria = Database['public']['Tables']['nutricion_diaria_cerdos']['Row']
@@ -22,6 +24,7 @@ interface Props {
 }
 
 export default function TabNutricion({ loteActual }: Props) {
+  const verDinero = useVerDinero()
   const supabase = createClient()
   const [registros, setRegistros] = useState<NutricionDiaria[]>([])
   const [loading, setLoading] = useState(true)
@@ -107,8 +110,8 @@ export default function TabNutricion({ loteActual }: Props) {
 
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
         <Indicador tono="orange" icono="alimento" etiqueta="Alimento prom/día (30d)" valor={promedioAlimentoDia ? `${promedioAlimentoDia} kg` : '—'} detalle={alimPorAnimal ?? 'Total lote'} />
-        <Indicador tono="blue" icono="gota" etiqueta="Agua total (30d)" valor={totalAgua30 > 0 ? `${totalAgua30.toFixed(0)} L` : '—'} detalle={<>prom: {totalAgua30 > 0 && registros.length > 0 ? (totalAgua30 / Math.min(registros.length, 30)).toFixed(0) : '—'} L/día</>} />
-        <Indicador tono="green" icono="caja" etiqueta="Total alimento (30d)" valor={totalAlimento30 > 0 ? `${totalAlimento30.toFixed(1)} kg` : '—'} detalle="acumulado" />
+        <Indicador tono="blue" icono="gota" etiqueta="Agua total (30d)" valor={totalAgua30 > 0 ? `${fijo(totalAgua30, 0)} L` : '—'} detalle={<>prom: {totalAgua30 > 0 && registros.length > 0 ? fijo(totalAgua30 / Math.min(registros.length, 30), 0) : '—'} L/día</>} />
+        <Indicador tono="green" icono="caja" etiqueta="Total alimento (30d)" valor={totalAlimento30 > 0 ? `${fijo(totalAlimento30, 1)} kg` : '—'} detalle="acumulado" />
         <Indicador tono="purple" icono="calendario" etiqueta="Días registrados" valor={registros.length} detalle="historial completo" />
       </div>
 
@@ -139,10 +142,12 @@ export default function TabNutricion({ loteActual }: Props) {
               <Label className="text-xs">Aditivos / Medicamentos en agua</Label>
               <Input placeholder="Vitaminas, electrolitos..." value={form.aditivos} onChange={e => setForm(p => ({ ...p, aditivos: e.target.value }))} />
             </div>
-            <div className="space-y-1">
-              <Label className="text-xs">Costo alimento (COP)</Label>
-              <Input type="number" min="0" value={form.costo_alimento} onChange={e => setForm(p => ({ ...p, costo_alimento: e.target.value }))} />
-            </div>
+            {verDinero && (
+              <div className="space-y-1">
+                <Label className="text-xs">Costo alimento (COP)</Label>
+                <Input type="number" min="0" value={form.costo_alimento} onChange={e => setForm(p => ({ ...p, costo_alimento: e.target.value }))} />
+              </div>
+            )}
             <div className="col-span-2 md:col-span-2 space-y-1">
               <Label className="text-xs">Observaciones</Label>
               <Input placeholder="Notas del día..." value={form.observaciones} onChange={e => setForm(p => ({ ...p, observaciones: e.target.value }))} />
@@ -179,7 +184,7 @@ export default function TabNutricion({ loteActual }: Props) {
                     <TableHead>Tipo</TableHead>
                     <TableHead className="text-right">Agua (L)</TableHead>
                     <TableHead>Aditivos</TableHead>
-                    <TableHead className="text-right">Costo</TableHead>
+                    {verDinero && <TableHead className="text-right">Costo</TableHead>}
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -190,7 +195,7 @@ export default function TabNutricion({ loteActual }: Props) {
                       <TableCell className="text-sm text-gray-500">{r.tipo_alimento ?? '—'}</TableCell>
                       <TableCell className="text-right text-sm">{r.agua_litros ? Number(r.agua_litros).toFixed(1) : '—'}</TableCell>
                       <TableCell className="text-sm text-gray-500">{r.aditivos ?? '—'}</TableCell>
-                      <TableCell className="text-right text-sm">{r.costo_alimento ? cop(Number(r.costo_alimento)) : '—'}</TableCell>
+                      {verDinero && <TableCell className="text-right text-sm">{r.costo_alimento ? cop(Number(r.costo_alimento)) : '—'}</TableCell>}
                     </TableRow>
                   ))}
                 </TableBody>

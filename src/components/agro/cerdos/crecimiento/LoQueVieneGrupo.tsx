@@ -11,6 +11,7 @@ import { sumarDias } from '@/lib/cierreSemanal'
 import { proyeccionGrupo, resumenPesaje } from '@/lib/engordeCerdos'
 import type { ConfigCerdos, EtapaEngorde } from '@/lib/configCerdos'
 import type { Database } from '@/types/database'
+import { fijo } from '@/lib/numeros'
 
 type LoteCerdos = Database['public']['Tables']['lotes_cerdos']['Row']
 type PesoLote = Database['public']['Tables']['pesos_lote_cerdos']['Row']
@@ -55,9 +56,9 @@ export default function LoQueVieneGrupo({ lote, pesos, cfg, onCambio }: {
     <div className="superficie grid gap-3 rounded-2xl p-4 md:grid-cols-3">
       <div>
         <p className="text-xs font-medium text-gray-500">Peso estimado hoy</p>
-        <p className="text-xl font-semibold text-gray-900">{proy ? `${proy.pesoHoy.toFixed(1)} kg` : '—'}</p>
+        <p className="text-xl font-semibold text-gray-900">{proy ? `${fijo(proy.pesoHoy, 1)} kg` : '—'}</p>
         <p className="text-xs text-gray-500">
-          {proy ? `Gana ${(proy.gdp * 1000).toFixed(0)} g/día según los últimos pesajes` : 'Hacen falta pesajes para proyectar'}
+          {proy ? `Gana ${fijo(proy.gdp * 1000, 0)} g/día según los últimos pesajes` : 'Hacen falta pesajes para proyectar'}
         </p>
       </div>
       <div>
@@ -65,7 +66,7 @@ export default function LoQueVieneGrupo({ lote, pesos, cfg, onCambio }: {
         <p className="text-xl font-semibold text-gray-900">{proy?.fechaObjetivo ? (proy.diasFaltan === 0 ? 'Ya llegó' : fmt(proy.fechaObjetivo)) : porDias ? fmt(porDias) : '—'}</p>
         <p className="text-xs text-gray-500">
           {proy?.diasFaltan ? `En unos ${proy.diasFaltan} días, si sigue ganando igual` : porDias ? `Por los ${etapa.dias} días de la etapa` : 'Sin datos para estimar'}
-          {unif && <> · uniformidad del último pesaje <strong className={unif.uniformidadPct >= 80 ? 'text-green-800' : 'text-amber-700'}>{unif.uniformidadPct.toFixed(0)} %</strong></>}
+          {unif && <> · uniformidad del último pesaje <strong className={unif.uniformidadPct >= 80 ? 'text-green-800' : 'text-amber-700'}>{fijo(unif.uniformidadPct, 0)} %</strong></>}
         </p>
       </div>
       <div>

@@ -19,6 +19,7 @@ import HorariosAlimentacionGenerico from './HorariosAlimentacionGenerico'
 import { dbGenerico, type ConfigEspecie } from '@/lib/especiesConfig'
 import { hoyLocal } from '@/lib/fechas'
 import { Ic } from '@/components/ui/icon'
+import { fijo } from '@/lib/numeros'
 
 interface LoteMinimo {
   id: string
@@ -329,8 +330,8 @@ export default function TabAlimentoGenerico({ lotes, config }: Props) {
             <Card className="border-lime-200 bg-lime-50">
               <CardContent className="p-4">
                 <p className="text-xs text-lime-700 font-medium">Bultos (consumo activo)</p>
-                <p className="text-lg font-bold text-lime-900">{alimentoKgHoy > 0 ? bultosHoy.toFixed(2) : '—'}</p>
-                <p className="text-xs text-lime-600 mt-0.5">{alimentoKgHoy > 0 ? `${alimentoKgHoy.toFixed(1)} kg del galpón` : 'Sin consumo registrado'}</p>
+                <p className="text-lg font-bold text-lime-900">{alimentoKgHoy > 0 ? fijo(bultosHoy, 2) : '—'}</p>
+                <p className="text-xs text-lime-600 mt-0.5">{alimentoKgHoy > 0 ? `${fijo(alimentoKgHoy, 1)} kg del galpón` : 'Sin consumo registrado'}</p>
               </CardContent>
             </Card>
             {puedeVerCostos && (
@@ -383,7 +384,7 @@ export default function TabAlimentoGenerico({ lotes, config }: Props) {
                           <TableCell className="text-right text-sm text-gray-600">{requerido > 0 ? `${requerido} ${n.unidad}` : '—'}</TableCell>
                           <TableCell className="text-right text-sm">{aporta != null && aporta > 0 ? `${aporta} ${n.unidad}` : '—'}</TableCell>
                           <TableCell className={`text-right text-sm font-medium ${sinDatos ? 'text-gray-400' : bien ? 'text-green-700' : 'text-red-700'}`}>
-                            {diferencia != null ? `${diferencia >= 0 ? '+' : ''}${diferencia.toFixed(2)} ${n.unidad}` : '—'}
+                            {diferencia != null ? `${diferencia >= 0 ? '+' : ''}${fijo(diferencia, 2)} ${n.unidad}` : '—'}
                           </TableCell>
                           <TableCell>
                             {sinDatos ? (
@@ -406,7 +407,7 @@ export default function TabAlimentoGenerico({ lotes, config }: Props) {
                         {consumoPorAnimal > 0 ? `${consumoPorAnimal.toFixed(nutri.unidadConsumo === 'g' ? 0 : 2)} ${nutri.unidadConsumo}/día` : '—'}
                       </TableCell>
                       <TableCell className="text-right text-sm font-medium">
-                        {cumplimientoConsumo != null && consumoPorAnimal > 0 ? `${cumplimientoConsumo.toFixed(0)}%` : '—'}
+                        {cumplimientoConsumo != null && consumoPorAnimal > 0 ? `${fijo(cumplimientoConsumo, 0)}%` : '—'}
                       </TableCell>
                       <TableCell>
                         {cumplimientoConsumo == null || consumoPorAnimal === 0 ? (

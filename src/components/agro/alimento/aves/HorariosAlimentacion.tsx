@@ -10,6 +10,7 @@ import { Label } from '@/components/ui/label'
 import type { Database } from '@/types/database'
 import { hoyLocal } from '@/lib/fechas'
 import { Ic } from '@/components/ui/icon'
+import { fijo } from '@/lib/numeros'
 
 type Horario = Database['public']['Tables']['horarios_alimentacion_aves']['Row']
 
@@ -176,10 +177,10 @@ export default function HorariosAlimentacion({ loteId, fincaId, consumoRegistrad
           <CardTitle className="text-sm font-semibold text-gray-700"><Ic n="reloj" /> Horarios de Alimentación</CardTitle>
           <div className="flex items-center gap-2 flex-wrap">
             <span className="text-xs font-semibold text-green-700 bg-green-50 border border-green-200 rounded-full px-2.5 py-1">
-              Parcial (hoy): {parcialKg.toFixed(1)} kg
+              Parcial (hoy): {fijo(parcialKg, 1)} kg
             </span>
             <span className={`text-xs font-semibold rounded-full px-2.5 py-1 border ${excedido ? 'text-red-700 bg-red-50 border-red-200' : 'text-amber-700 bg-amber-50 border-amber-200'}`}>
-              Repartido: {totalProgramadoKg.toFixed(1)} kg
+              Repartido: {fijo(totalProgramadoKg, 1)} kg
             </span>
           </div>
         </div>
@@ -188,7 +189,7 @@ export default function HorariosAlimentacion({ loteId, fincaId, consumoRegistrad
             <>
               <p className="text-xs text-gray-500">
                 Consumo del galpón: <span className="font-semibold text-gray-700">{limiteKg} kg/día</span>
-                {sinRepartir > 0 && ` · quedan ${sinRepartir.toFixed(1)} kg por repartir`}
+                {sinRepartir > 0 && ` · quedan ${fijo(sinRepartir, 1)} kg por repartir`}
               </p>
               <button
                 type="button"
@@ -206,12 +207,12 @@ export default function HorariosAlimentacion({ loteId, fincaId, consumoRegistrad
         </div>
         {excedido && (
           <p className="text-xs text-red-600 pt-1">
-            <Ic n="alerta" /> Estás repartiendo {(totalProgramadoKg - limiteKg).toFixed(1)} kg más que el consumo registrado del galpón.
+            <Ic n="alerta" /> Estás repartiendo {fijo(totalProgramadoKg - limiteKg, 1)} kg más que el consumo registrado del galpón.
           </p>
         )}
         {faltaPorRepartir && (
           <p className="text-xs text-amber-600 pt-1">
-            <Ic n="alerta" /> Faltan {sinRepartir.toFixed(1)} kg para cumplir con el consumo registrado ({limiteKg} kg/día).
+            <Ic n="alerta" /> Faltan {fijo(sinRepartir, 1)} kg para cumplir con el consumo registrado ({limiteKg} kg/día).
           </p>
         )}
       </CardHeader>
@@ -251,7 +252,7 @@ export default function HorariosAlimentacion({ loteId, fincaId, consumoRegistrad
                   {h.cantidad_kg != null && <span className="text-amber-600 text-xs">· porción: {h.cantidad_kg} kg</span>}
                   {desajustado && (
                     <span className={`text-[11px] rounded-full border px-2 py-0.5 ${excedido ? 'bg-red-50 border-red-200 text-red-600' : 'bg-amber-100 border-amber-300 text-amber-700'}`}>
-                      <Ic n="alerta" /> Hay que cambiar esta porción · parejo serían {porcionSugerida.toFixed(1)} kg
+                      <Ic n="alerta" /> Hay que cambiar esta porción · parejo serían {fijo(porcionSugerida, 1)} kg
                     </span>
                   )}
                   <div className="flex-1" />

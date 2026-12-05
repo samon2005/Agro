@@ -10,6 +10,7 @@ import { cop } from '@/lib/huevos'
 import { MOTIVO_LABEL, PROPOSITO_LABEL } from '@/lib/lotesAves'
 import type { Database } from '@/types/database'
 import TabResumenSemanal from './resumen/TabResumenSemanal'
+import { useVerDinero } from '@/components/agro/RolProvider'
 
 type LoteAves = Database['public']['Tables']['lotes_aves']['Row']
 
@@ -36,6 +37,7 @@ function semanas(desde: string, hasta: string | null) {
  * cuánto produjeron. Se consultan sin poder registrarles nada nuevo.
  */
 export default function LotesAnterioresModal({ open, onClose, lotes }: Props) {
+  const verDinero = useVerDinero()
   const [elegido, setElegido] = useState<LoteAves | null>(null)
   const [totales, setTotales] = useState<Record<string, Totales>>({})
   // Mientras falte algún lote por sumar
@@ -96,8 +98,8 @@ export default function LotesAnterioresModal({ open, onClose, lotes }: Props) {
                   <th className="px-3 py-2 text-right font-medium">Aves</th>
                   <th className="px-3 py-2 text-right font-medium">Mortalidad</th>
                   <th className="px-3 py-2 text-right font-medium">Huevos</th>
-                  <th className="px-3 py-2 text-right font-medium">Costos</th>
-                  <th className="px-3 py-2 text-right font-medium">Venta de aves</th>
+                  {verDinero && <th className="px-3 py-2 text-right font-medium">Costos</th>}
+                  {verDinero && <th className="px-3 py-2 text-right font-medium">Venta de aves</th>}
                   <th />
                 </tr>
               </thead>
@@ -118,15 +120,15 @@ export default function LotesAnterioresModal({ open, onClose, lotes }: Props) {
                       <td className="px-3 py-2 text-xs text-gray-600">{l.motivo_cierre ? MOTIVO_LABEL[l.motivo_cierre] : (l.estado === 'vendido' ? 'Vendido' : 'Finalizado')}</td>
                       <td className="px-3 py-2 text-right tabular-nums">{l.aves_iniciales.toLocaleString('es-CO')}</td>
                       {cargando || !t ? (
-                        <td colSpan={4} className="px-3 py-2"><Skeleton className="h-4 w-full" /></td>
+                        <td colSpan={verDinero ? 4 : 2} className="px-3 py-2"><Skeleton className="h-4 w-full" /></td>
                       ) : (
                         <>
                           <td className="px-3 py-2 text-right tabular-nums">
                             {l.aves_iniciales > 0 ? `${((t.muertes / l.aves_iniciales) * 100).toLocaleString('es-CO', { maximumFractionDigits: 1 })} %` : '—'}
                           </td>
                           <td className="px-3 py-2 text-right tabular-nums">{t.huevos.toLocaleString('es-CO')}</td>
-                          <td className="px-3 py-2 text-right tabular-nums">{cop(t.costos)}</td>
-                          <td className="px-3 py-2 text-right tabular-nums">{cop(t.ventasAves)}</td>
+                          {verDinero && <td className="px-3 py-2 text-right tabular-nums">{cop(t.costos)}</td>}
+                          {verDinero && <td className="px-3 py-2 text-right tabular-nums">{cop(t.ventasAves)}</td>}
                         </>
                       )}
                       <td className="px-3 py-2 text-right">

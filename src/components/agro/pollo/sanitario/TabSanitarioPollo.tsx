@@ -15,6 +15,7 @@ import type { Database } from '@/types/database'
 import { hoyLocal, aFechaLocal } from '@/lib/fechas'
 import { Ic } from '@/components/ui/icon'
 import PlanVacunacion from '@/components/agro/comun/PlanVacunacion'
+import { useVerDinero } from '@/components/agro/RolProvider'
 
 type LotePollo = Database['public']['Tables']['lotes_pollo']['Row']
 type Vacuna = Database['public']['Tables']['vacunaciones_pollo']['Row']
@@ -35,6 +36,7 @@ const VIAS = ['Ocular', 'Nasal', 'Agua de bebida', 'Spray', 'Subcutánea', 'Intr
 const TIPOS_EVENTO = ['Respiratorio', 'Digestivo', 'Nervioso', 'Locomotor', 'Dérmico', 'Sistémico', 'Otro']
 
 export default function TabSanitarioPollo({ loteActual }: Props) {
+  const verDinero = useVerDinero()
   const supabase = createClient()
   const [subTab, setSubTab] = useState<SubTab>('vacunas')
   const [vacunas, setVacunas] = useState<Vacuna[]>([])
@@ -220,7 +222,9 @@ export default function TabSanitarioPollo({ loteActual }: Props) {
             <div className="space-y-1"><Label className="text-xs">Lote vacuna</Label><Input value={fVacuna.lote_vacuna} onChange={e => setFVacuna(p => ({ ...p, lote_vacuna: e.target.value }))} /></div>
             <div className="space-y-1"><Label className="text-xs">N° aves</Label><Input type="number" value={fVacuna.numero_aves} onChange={e => setFVacuna(p => ({ ...p, numero_aves: e.target.value }))} /></div>
             <div className="space-y-1"><Label className="text-xs">Próxima dosis</Label><Input type="date" value={fVacuna.proxima_dosis} onChange={e => setFVacuna(p => ({ ...p, proxima_dosis: e.target.value }))} /></div>
-            <div className="space-y-1"><Label className="text-xs">Costo (COP)</Label><Input type="number" value={fVacuna.costo} onChange={e => setFVacuna(p => ({ ...p, costo: e.target.value }))} /></div>
+            {verDinero && (
+              <div className="space-y-1"><Label className="text-xs">Costo (COP)</Label><Input type="number" value={fVacuna.costo} onChange={e => setFVacuna(p => ({ ...p, costo: e.target.value }))} /></div>
+            )}
             <div className="col-span-2 md:col-span-3 flex justify-end">
               <Button type="submit" disabled={saving} className="bg-yellow-600 hover:bg-yellow-700 text-white">{saving ? 'Guardando...' : 'Registrar vacunación'}</Button>
             </div>
@@ -244,7 +248,9 @@ export default function TabSanitarioPollo({ loteActual }: Props) {
             <div className="space-y-1"><Label className="text-xs">Vía</Label><Input value={fMed.via_administracion} onChange={e => setFMed(p => ({ ...p, via_administracion: e.target.value }))} /></div>
             <div className="space-y-1"><Label className="text-xs">Dosis</Label><Input value={fMed.dosis} onChange={e => setFMed(p => ({ ...p, dosis: e.target.value }))} /></div>
             <div className="space-y-1"><Label className="text-xs">Motivo</Label><Input value={fMed.motivo} onChange={e => setFMed(p => ({ ...p, motivo: e.target.value }))} /></div>
-            <div className="space-y-1"><Label className="text-xs">Costo (COP)</Label><Input type="number" value={fMed.costo} onChange={e => setFMed(p => ({ ...p, costo: e.target.value }))} /></div>
+            {verDinero && (
+              <div className="space-y-1"><Label className="text-xs">Costo (COP)</Label><Input type="number" value={fMed.costo} onChange={e => setFMed(p => ({ ...p, costo: e.target.value }))} /></div>
+            )}
             <div className="col-span-2 md:col-span-3 flex justify-end">
               <Button type="submit" disabled={saving} className="bg-yellow-600 hover:bg-yellow-700 text-white">{saving ? 'Guardando...' : 'Registrar medicación'}</Button>
             </div>
@@ -283,7 +289,9 @@ export default function TabSanitarioPollo({ loteActual }: Props) {
             <div className="space-y-1"><Label className="text-xs">Qué previene</Label><Input placeholder="Ej: Newcastle, Gumboro..." value={fDesinf.previene} onChange={e => setFDesinf(p => ({ ...p, previene: e.target.value }))} /></div>
             <div className="space-y-1"><Label className="text-xs">Dosis / dilución</Label><Input placeholder="Ej: 1:200" value={fDesinf.dosis} onChange={e => setFDesinf(p => ({ ...p, dosis: e.target.value }))} /></div>
             <div className="space-y-1"><Label className="text-xs">Responsable</Label><Input value={fDesinf.responsable} onChange={e => setFDesinf(p => ({ ...p, responsable: e.target.value }))} /></div>
-            <div className="space-y-1"><Label className="text-xs">Costo (COP)</Label><Input type="number" value={fDesinf.costo} onChange={e => setFDesinf(p => ({ ...p, costo: e.target.value }))} /></div>
+            {verDinero && (
+              <div className="space-y-1"><Label className="text-xs">Costo (COP)</Label><Input type="number" value={fDesinf.costo} onChange={e => setFDesinf(p => ({ ...p, costo: e.target.value }))} /></div>
+            )}
             <div className="col-span-2 md:col-span-3 flex justify-end">
               <Button type="submit" disabled={saving} className="bg-yellow-600 hover:bg-yellow-700 text-white">{saving ? 'Guardando...' : 'Registrar desinfección'}</Button>
             </div>
@@ -341,7 +349,7 @@ export default function TabSanitarioPollo({ loteActual }: Props) {
         ) : subTab === 'desinfecciones' ? (
           desinfecciones.length === 0 ? <div className="py-8 text-center text-gray-400"><p className="text-3xl mb-2"><Ic n="desinfeccion" /></p><p>Sin desinfecciones registradas</p></div> : (
             <div className="overflow-x-auto"><Table>
-              <TableHeader><TableRow><TableHead>Fecha</TableHead><TableHead>Producto</TableHead><TableHead>Previene</TableHead><TableHead>Dosis</TableHead><TableHead>Responsable</TableHead><TableHead className="text-right">Costo</TableHead></TableRow></TableHeader>
+              <TableHeader><TableRow><TableHead>Fecha</TableHead><TableHead>Producto</TableHead><TableHead>Previene</TableHead><TableHead>Dosis</TableHead><TableHead>Responsable</TableHead>{verDinero && <TableHead className="text-right">Costo</TableHead>}</TableRow></TableHeader>
               <TableBody>{desinfecciones.map(d => (
                 <TableRow key={d.id}>
                   <TableCell className="text-sm">{fmt(d.fecha)}</TableCell>
@@ -349,7 +357,7 @@ export default function TabSanitarioPollo({ loteActual }: Props) {
                   <TableCell className="text-sm text-gray-500">{d.previene ?? '—'}</TableCell>
                   <TableCell className="text-sm text-gray-500">{d.dosis ?? '—'}</TableCell>
                   <TableCell className="text-sm text-gray-500">{d.responsable ?? '—'}</TableCell>
-                  <TableCell className="text-right text-sm">{d.costo ? cop(d.costo) : '—'}</TableCell>
+                  {verDinero && <TableCell className="text-right text-sm">{d.costo ? cop(d.costo) : '—'}</TableCell>}
                 </TableRow>
               ))}</TableBody>
             </Table></div>

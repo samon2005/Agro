@@ -3,9 +3,9 @@
 import { createContext, useContext, useState, useEffect } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import type { Json } from '@/types/database'
-import { useEsAdmin, RolFincaContext } from './RolProvider'
+import { useEsAdmin, RolFincaContext, SeccionesCategoriaContext, NombreCategoriaContext } from './RolProvider'
 import { dbGenerico } from '@/lib/especiesConfig'
-import type { RolFinca } from '@/lib/roles'
+import type { RolFinca, Seccion } from '@/lib/roles'
 
 type Finca = {
   id: string
@@ -94,13 +94,19 @@ export default function FincaProvider({ children }: { children: React.ReactNode 
   useEffect(() => { fetchFincas() }, [])
 
   // El rol de quien entra en la finca que está viendo (lo decide la base: rol_en_finca)
-  const [rolFinca, setRolFinca] = useState<{ finca: string; rol: RolFinca | null } | null>(null)
+  // y, si tiene una categoría propia de la finca (CB-11), las pantallas que ve
+  const [rolFinca, setRolFinca] = useState<{ finca: string; rol: RolFinca | null; secciones: Seccion[] | null; categoria: string | null } | null>(null)
   const idActual = fincaActual?.id ?? null
   useEffect(() => {
     if (!idActual) return
     let vigente = true
-    dbGenerico(createClient()).rpc('rol_en_finca', { finca: idActual }).then(({ data }) => {
-      if (vigente) setRolFinca({ finca: idActual, rol: (data as RolFinca | null) ?? null })
+    const db = dbGenerico(createClient())
+    Promise.all([
+      db.rpc('rol_en_finca', { finca: idActual }),
+      db.rpc('mi_categoria_en_finca', { finca: idActual }),
+    ]).then(([{ data }, { data: cat }]) => {
+      const c = (cat as { nombre: string; secciones: Seccion[] }[] | null)?.[0] ?? null
+      if (vigente) setRolFinca({ finca: idActual, rol: (data as RolFinca | null) ?? null, secciones: c?.secciones ?? null, categoria: c?.nombre ?? null })
     })
     return () => { vigente = false }
   }, [idActual])
@@ -120,7 +126,11 @@ export default function FincaProvider({ children }: { children: React.ReactNode 
   return (
     <FincaContext.Provider value={{ fincas, fincaActual, setFincaActual: elegirFinca, salirDeFinca, loading, refetch: fetchFincas }}>
       <RolFincaContext.Provider value={rolVigente}>
-        {children}
+        <SeccionesCategoriaContext.Provider value={rolFinca && rolFinca.finca === idActual ? rolFinca.secciones : null}>
+          <NombreCategoriaContext.Provider value={rolFinca && rolFinca.finca === idActual ? rolFinca.categoria : null}>
+            {children}
+          </NombreCategoriaContext.Provider>
+        </SeccionesCategoriaContext.Provider>
       </RolFincaContext.Provider>
     </FincaContext.Provider>
   )

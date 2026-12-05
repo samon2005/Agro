@@ -18,6 +18,7 @@ import { hoyLocal } from '@/lib/fechas'
 import type { Database } from '@/types/database'
 import type { ConfigEspecie } from '@/lib/especiesConfig'
 import type { TipoAlimentoGenerico } from './CrearTipoAlimentoGenericoModal'
+import { fijo } from '@/lib/numeros'
 
 type Entrada = Database['public']['Tables']['entradas_alimento_lote']['Row']
 
@@ -201,7 +202,7 @@ export default function InventarioAlimentoGenerico({
             valor={<>{consumoDiarioKg.toLocaleString('es-CO', { maximumFractionDigits: 1 })} <span className="text-base font-medium text-gray-500">kg</span></>}
             detalle={
               consumoDiarioKg > 0
-                ? `${(consumoDiarioKg / stockActivo.peso_bulto_kg).toFixed(2)} bultos al día · ${stockActivo.nombre}`
+                ? `${fijo(consumoDiarioKg / stockActivo.peso_bulto_kg, 2)} bultos al día · ${stockActivo.nombre}`
                 : 'Registra el consumo del lote'
             }
           />

@@ -8,8 +8,7 @@ import { Button } from '@/components/ui/button'
 import { Ic } from '@/components/ui/icon'
 import { cn } from '@/lib/utils'
 import { useFinca } from './FincaProvider'
-import { useRolFinca } from './RolProvider'
-import { permisos } from '@/lib/roles'
+import { usePermisos } from './RolProvider'
 import { ESPECIES_FINCA, type EspecieFinca } from '@/lib/especies'
 
 const NOMBRE_ESPECIE: Record<EspecieFinca, string> = {
@@ -25,7 +24,7 @@ const NOMBRE_ESPECIE: Record<EspecieFinca, string> = {
  */
 export default function ElegirEspecieFinca() {
   const { fincaActual, refetch } = useFinca()
-  const puedeElegir = permisos(useRolFinca()).configurarFinca
+  const puedeElegir = usePermisos().configurarFinca
   const [especie, setEspecie] = useState<EspecieFinca | null>(null)
   const [guardando, setGuardando] = useState(false)
 

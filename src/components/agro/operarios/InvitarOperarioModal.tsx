@@ -12,6 +12,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Ic } from '@/components/ui/icon'
 import { PERIODOS_PAGO, CONTRATOS } from '@/lib/desempeno'
 import { ROLES_ASIGNABLES } from '@/lib/roles'
+import { OpcionesRol, NUEVA_CATEGORIA, idDeValor, type Categoria } from './CategoriasFinca'
 
 const PERIODOS = PERIODOS_PAGO.map(p => ({ value: p.v, label: p.t }))
 
@@ -20,11 +21,13 @@ interface Props {
   onClose: () => void
   fincaId: string
   onCreated: () => void
+  categorias: Categoria[]
+  onNuevaCategoria: () => void
 }
 
-export default function InvitarOperarioModal({ open, onClose, fincaId, onCreated }: Props) {
+export default function InvitarOperarioModal({ open, onClose, fincaId, onCreated, categorias, onNuevaCategoria }: Props) {
   const [loading, setLoading] = useState(false)
-  const [form, setForm] = useState({ full_name: '', email: '', cargo: '', pago_monto: '', pago_periodo: 'mensual', rol: 'operario', tipo_contrato: '' })
+  const [form, setForm] = useState({ full_name: '', email: '', pago_monto: '', pago_periodo: 'mensual', rol: 'operario', tipo_contrato: '', fecha_fin_contrato: '' })
   const [credenciales, setCredenciales] = useState<{ email: string; password: string | null; yaTeniaCuenta: boolean } | null>(null)
 
   function set(field: string, value: string) {
@@ -34,16 +37,17 @@ export default function InvitarOperarioModal({ open, onClose, fincaId, onCreated
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
     if (!form.full_name.trim() || !form.email.trim()) { toast.error('Nombre y correo son requeridos'); return }
+    if (form.tipo_contrato === 'fijo' && !form.fecha_fin_contrato) { toast.error('Pon la fecha en que termina el contrato a término fijo'); return }
 
     setLoading(true)
     const data = new FormData()
     data.set('full_name', form.full_name)
     data.set('email', form.email)
-    data.set('cargo', form.cargo)
     data.set('pago_monto', form.pago_monto)
     data.set('pago_periodo', form.pago_periodo)
     data.set('rol', form.rol)
     data.set('tipo_contrato', form.tipo_contrato)
+    data.set('fecha_fin_contrato', form.fecha_fin_contrato)
 
     try {
       const result = await invitarOperario(data, fincaId)
@@ -58,7 +62,7 @@ export default function InvitarOperarioModal({ open, onClose, fincaId, onCreated
   }
 
   function handleClose() {
-    setForm({ full_name: '', email: '', cargo: '', pago_monto: '', pago_periodo: 'mensual', rol: 'operario', tipo_contrato: '' })
+    setForm({ full_name: '', email: '', pago_monto: '', pago_periodo: 'mensual', rol: 'operario', tipo_contrato: '', fecha_fin_contrato: '' })
     setCredenciales(null)
     onClose()
   }
@@ -72,7 +76,7 @@ export default function InvitarOperarioModal({ open, onClose, fincaId, onCreated
               <DialogTitle><Ic n="listo" /> {credenciales.yaTeniaCuenta ? 'Quedó en la finca' : 'Operario creado'}</DialogTitle>
               <p className="text-sm text-gray-500">{credenciales.yaTeniaCuenta
                 ? 'Esta persona ya tenía cuenta. Entra por "Iniciar sesión" con su correo y su contraseña de siempre.'
-                : 'Comparte estas credenciales con la persona. También la ves en Operarios hasta que ponga la suya; al entrar la primera vez tendrá que cambiarla.'}</p>
+                : 'Comparte estas credenciales con la persona. También la ves en Equipo hasta que ponga la suya; al entrar la primera vez tendrá que cambiarla.'}</p>
             </DialogHeader>
             <div className="space-y-3 bg-green-50 border border-green-200 rounded-lg p-4">
               <div>
@@ -93,7 +97,7 @@ export default function InvitarOperarioModal({ open, onClose, fincaId, onCreated
         ) : (
           <>
             <DialogHeader>
-              <DialogTitle><Ic n="operario" /> Nuevo Operario</DialogTitle>
+              <DialogTitle><Ic n="operario" /> Agregar persona al equipo</DialogTitle>
               <p className="text-sm text-gray-500">Se crea su cuenta y entra a la finca con el rol que le des. Si prefieres que la persona cree su propia cuenta, dale un código.</p>
             </DialogHeader>
             <form onSubmit={handleSubmit} className="space-y-4">
@@ -107,17 +111,17 @@ export default function InvitarOperarioModal({ open, onClose, fincaId, onCreated
               </div>
               <div className="space-y-1">
                 <Label>Rol en la finca</Label>
-                <Select value={form.rol} onValueChange={v => set('rol', v ?? 'operario')}>
-                  <SelectTrigger><SelectValue>{(v: string) => ROLES_ASIGNABLES.find(r => r.v === v)?.t ?? v}</SelectValue></SelectTrigger>
-                  <SelectContent>{ROLES_ASIGNABLES.map(r => <SelectItem key={r.v} value={r.v}>{r.t}</SelectItem>)}</SelectContent>
-                </Select>
-                <p className="text-xs text-gray-500">{ROLES_ASIGNABLES.find(r => r.v === form.rol)?.d}</p>
+                <select value={form.rol} onChange={e => e.target.value === NUEVA_CATEGORIA ? onNuevaCategoria() : set('rol', e.target.value)}
+                  aria-label="Rol en la finca" className="h-9 w-full rounded-lg border border-gray-200 bg-white px-2 text-sm">
+                  <OpcionesRol categorias={categorias} conNueva />
+                </select>
+                <p className="text-xs text-gray-500">
+                  {idDeValor(form.rol)
+                    ? 'Categoría de la finca: ve solo sus pantallas y nunca la plata'
+                    : ROLES_ASIGNABLES.find(r => r.v === form.rol)?.d}
+                </p>
               </div>
               <div className="space-y-1">
-                <Label>Cargo / función</Label>
-                <Input placeholder="Ej: Encargado de alimentación" value={form.cargo} onChange={e => set('cargo', e.target.value)} />
-              </div>
-<div className="space-y-1">
                 <Label>Tipo de contrato</Label>
                 <select value={form.tipo_contrato} onChange={e => set('tipo_contrato', e.target.value)}
                   className="h-9 w-full rounded-lg border border-gray-200 bg-white px-2 text-sm">
@@ -125,6 +129,12 @@ export default function InvitarOperarioModal({ open, onClose, fincaId, onCreated
                   {CONTRATOS.map(c => <option key={c.v} value={c.v}>{c.t}</option>)}
                 </select>
               </div>
+              {form.tipo_contrato === 'fijo' && (
+                <div className="space-y-1">
+                  <Label htmlFor="fin-contrato-nuevo">Termina el *</Label>
+                  <Input id="fin-contrato-nuevo" type="date" value={form.fecha_fin_contrato} onChange={e => set('fecha_fin_contrato', e.target.value)} />
+                </div>
+              )}
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1">
                   <Label>Pago</Label>
@@ -141,7 +151,7 @@ export default function InvitarOperarioModal({ open, onClose, fincaId, onCreated
               <DialogFooter>
                 <Button type="button" variant="outline" onClick={handleClose}>Cancelar</Button>
                 <Button type="submit" disabled={loading} className="bg-green-700 hover:bg-green-800 text-white">
-                  {loading ? 'Creando...' : 'Crear operario'}
+                  {loading ? 'Creando...' : 'Agregar'}
                 </Button>
               </DialogFooter>
             </form>

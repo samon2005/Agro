@@ -19,7 +19,7 @@ export type Seccion =
   | 'huevos'       // Huevos de la finca (bodega)
   | 'alimento'     // Alimento
   | 'inventario'   // Inventario de insumos y equipos
-  | 'sanidad'      // Calendario sanitario
+  | 'sanidad'      // Calendario
   | 'historial'    // Historial de cría de cerdos
   | 'reportes'     // Reportes y análisis
   | 'ventas'       // Ventas de la finca
@@ -58,17 +58,37 @@ export const SECCIONES_ROL: Record<RolFinca, Seccion[]> = {
   asesor: ['resumen', 'galpones', 'huevos', 'alimento', 'inventario', 'sanidad', 'historial', 'reportes', 'ventas', 'finanzas', 'nomina'],
   zootecnista: ['resumen', 'galpones', 'huevos', 'alimento', 'inventario', 'sanidad', 'historial', 'reportes', 'misTareas'],
   operario: ['resumen', 'galpones', 'huevos', 'alimento', 'inventario', 'sanidad', 'historial', 'misTareas'],
-  recolector: ['resumen', 'galpones', 'huevos', 'misTareas'],
+  // José (CB-12): el recolector solo ve Mis tareas y la pestaña Producción del galpón
+  recolector: ['galpones', 'misTareas'],
   contador: ['resumen', 'reportes', 'ventas', 'finanzas', 'nomina'],
   trabajador: ['resumen', 'galpones', 'huevos', 'alimento', 'inventario', 'sanidad', 'historial', 'misTareas'],
 }
 
 export const esAdministrador = (r: RolFinca | null) => r === 'propietario' || r === 'administrador'
 
-/** Lo que puede hacer cada rol. */
-export function permisos(r: RolFinca | null) {
+/**
+ * Las pantallas que se pueden marcar en una categoría propia de la finca (CB-11).
+ * Ninguna con plata: la categoría es un Operario con otras pantallas.
+ */
+export const SECCIONES_CATEGORIA: { v: Seccion; t: string }[] = [
+  { v: 'misTareas', t: 'Mis tareas' },
+  { v: 'galpones', t: 'Galpones, naves y pollo' },
+  { v: 'huevos', t: 'Huevos de la finca' },
+  { v: 'alimento', t: 'Alimento' },
+  { v: 'inventario', t: 'Inventario' },
+  { v: 'sanidad', t: 'Calendario' },
+  { v: 'historial', t: 'Historial de cría' },
+  { v: 'reportes', t: 'Reportes de producción' },
+  { v: 'resumen', t: 'Resumen' },
+]
+
+/**
+ * Lo que puede hacer cada rol. Con categoría (CB-11), las pantallas son las que
+ * marcó el administrador; lo demás sigue al rol (Operario).
+ */
+export function permisos(r: RolFinca | null, seccionesCategoria?: Seccion[] | null) {
   const rol: RolFinca = r ?? 'trabajador'
-  const secciones = SECCIONES_ROL[rol]
+  const secciones = seccionesCategoria ?? SECCIONES_ROL[rol]
   const ve = (s: Seccion) => secciones.includes(s)
   const admin = esAdministrador(rol)
   return {
@@ -89,6 +109,17 @@ export function permisos(r: RolFinca | null) {
     /** En el galpón, solo la pestaña de producción (el recolector) */
     soloProduccion: rol === 'recolector',
   }
+}
+
+/**
+ * La primera página de cada rol: el Resumen, o si no lo ve (el recolector), sus
+ * galpones; si tampoco, sus tareas.
+ */
+export function paginaInicio(r: RolFinca | null, hrefGalpones: string | null, seccionesCategoria?: Seccion[] | null): string {
+  const p = permisos(r, seccionesCategoria)
+  if (p.ve('resumen')) return '/dashboard'
+  if (p.ve('galpones') && hrefGalpones) return hrefGalpones
+  return '/operarios'
 }
 
 /** La sección de cada página (para bloquear la que no le toca al rol) */

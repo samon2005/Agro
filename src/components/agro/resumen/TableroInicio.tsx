@@ -17,7 +17,7 @@ import RadarGalpones from '@/components/agro/aves/resumen/RadarGalpones'
 import { aFechaLocal, hoyLocal } from '@/lib/fechas'
 import { semanaDelLote } from '@/lib/postura'
 import { cargarFinanzasFinca } from '@/lib/finanzas'
-import { recalcularStockAlimentoAves, leerStockAlimentoAves, type StockAlimentoAves } from '@/lib/inventario'
+import { recalcularStockAlimentoAves, leerStockAlimentoAves, esDeInventario, type StockAlimentoAves } from '@/lib/inventario'
 import { ESPECIES_FINCA, nombreSeccion, type EspecieFinca } from '@/lib/especies'
 import { usoCorralLabel } from '@/lib/instalaciones'
 import NavesResumen, { resumenNaves } from '@/components/agro/resumen/NavesResumen'
@@ -30,8 +30,7 @@ import { useGuias } from '@/lib/useGuias'
 import { useBaseFinca } from '@/lib/useBaseFinca'
 import { leerConfigAves } from '@/lib/configAves'
 import type { Database } from '@/types/database'
-import { useRolFinca } from '@/components/agro/RolProvider'
-import { permisos } from '@/lib/roles'
+import { usePermisos } from '@/components/agro/RolProvider'
 
 type Finca = Pick<Database['public']['Tables']['fincas']['Row'], 'id' | 'nombre' | 'municipio' | 'departamento' | 'area_valor' | 'area_unidad' | 'tipo_produccion'> & { config_aves?: Database['public']['Tables']['fincas']['Row']['config_aves'] }
 type Instalacion = Database['public']['Tables']['instalaciones']['Row']
@@ -82,7 +81,7 @@ export default function TableroInicio<F extends Finca>({ finca, fincas, onEditar
   const hoy = hoyLocal()
   // Con varias especies el resumen se ve por especie, no todo junto
   const [vistaElegida, setVista] = useState<EspecieFinca | null>(null)
-  const puedeConfigurar = permisos(useRolFinca()).configurarFinca
+  const puedeConfigurar = usePermisos().configurarFinca
   const vista = vistaElegida && especies.includes(vistaElegida) ? vistaElegida : especies[0] ?? null
 
   useEffect(() => {
@@ -102,7 +101,7 @@ export default function TableroInicio<F extends Finca>({ finca, fincas, onEditar
         especies.includes('pollo_engorde') ? supabase.from('produccion_diaria_pollo').select('lote_id, fecha, alimento_kg, muertes').eq('finca_id', finca.id).gte('fecha', desde) : Promise.resolve({ data: [] }),
         hayAves ? leerStockAlimentoAves(supabase, finca.id) : Promise.resolve([] as StockAlimentoAves[]),
         especies.length > 0 ? cargarFinanzasFinca(supabase, finca.id, especies) : Promise.resolve({ costos: [], ingresos: [], lotes: [] }),
-        supabase.from('inventario').select('cantidad_actual, cantidad_minima').eq('finca_id', finca.id),
+        supabase.from('inventario').select('cantidad_actual, cantidad_minima, tipo_alimento_aves_id, tipo_alimento_cerdos_id, tipo_alimento_pollo_id, inventario_categorias(nombre)').eq('finca_id', finca.id),
         hayAves ? supabase.from('lotes_aves').select('instalacion_id, vacio_sanitario_hasta').eq('finca_id', finca.id).in('estado', ['vendido', 'finalizado']).gt('vacio_sanitario_hasta', hoy) : Promise.resolve({ data: [] as { instalacion_id: string | null; vacio_sanitario_hasta: string | null }[] }),
         especies.includes('cerdos') ? supabase.from('reproductoras_cerdos').select('ubicacion_id').eq('finca_id', finca.id).neq('estado', 'descartada') : Promise.resolve({ data: [] as { ubicacion_id: string | null }[] }),
       ])
@@ -128,7 +127,7 @@ export default function TableroInicio<F extends Finca>({ finca, fincas, onEditar
             ...fin.ingresos.map(i => ({ fecha: i.fecha, ingreso: i.monto, costo: 0, especie: i.especie })),
             ...fin.costos.map(c => ({ fecha: c.fecha, ingreso: 0, costo: Number(c.monto), especie: c.especie })),
           ],
-          inventario: { total: (inv.data ?? []).length, bajos: (inv.data ?? []).filter(i => Number(i.cantidad_minima) > 0 && Number(i.cantidad_actual) <= Number(i.cantidad_minima)).length },
+          inventario: { total: ((inv.data ?? []) as unknown as { cantidad_actual: number; cantidad_minima: number }[]).filter(esDeInventario).length, bajos: ((inv.data ?? []) as unknown as { cantidad_actual: number; cantidad_minima: number }[]).filter(esDeInventario).filter(i => Number(i.cantidad_minima) > 0 && Number(i.cantidad_actual) <= Number(i.cantidad_minima)).length },
           vacioSanitario: vacio,
           cerdasPorUbicacion: (cerdas.data ?? []).reduce<Record<string, number>>((m, c) => {
             if (c.ubicacion_id) m[c.ubicacion_id] = (m[c.ubicacion_id] ?? 0) + 1
@@ -200,7 +199,7 @@ export function ContenidoInicio({ d, finca, fincas, especies, periodo, setPeriod
   const ayer = restar(hoy, 1)
   const hayAves = especies.includes('aves_ponedoras')
   // Cada rol ve solo los recuadros de su trabajo (lib/roles)
-  const p = permisos(useRolFinca())
+  const p = usePermisos()
   // La guía de cada línea: la meta de hoy de un galpón sin meta propia sale de ella
   const guias = useGuias(d.aves)
   const base = useBaseFinca()

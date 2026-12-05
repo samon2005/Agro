@@ -13,6 +13,7 @@ import type { Database } from '@/types/database'
 import { hoyLocal } from '@/lib/fechas'
 import { Ic } from '@/components/ui/icon'
 import { DIAS_CICLO_POR_SEXO } from '@/lib/pollo'
+import { useVerDinero } from '@/components/agro/RolProvider'
 
 type LotePollo = Database['public']['Tables']['lotes_pollo']['Row']
 
@@ -43,6 +44,7 @@ function formVacio() {
  * como dos lotes, porque machos y hembras no se venden el mismo día.
  */
 export default function CrearLotePolloModal({ open, onClose, fincaId, onCreated }: Props) {
+  const verDinero = useVerDinero()
   const supabase = createClient()
   const [saving, setSaving] = useState(false)
   const [form, setForm] = useState(formVacio)
@@ -190,10 +192,12 @@ export default function CrearLotePolloModal({ open, onClose, fincaId, onCreated 
               <Label className="text-xs">Peso promedio al llegar (g)</Label>
               <Input type="number" step="0.1" placeholder="Ej: 42" value={form.peso_promedio_inicial} onChange={e => set('peso_promedio_inicial', e.target.value)} />
             </div>
-            <div className="space-y-1">
-              <Label className="text-xs">Costo por pollito</Label>
-              <CurrencyInput placeholder="0" value={form.costo_pollito} onValueChange={v => set('costo_pollito', v ?? '')} />
-            </div>
+            {verDinero && (
+              <div className="space-y-1">
+                <Label className="text-xs">Costo por pollito</Label>
+                <CurrencyInput placeholder="0" value={form.costo_pollito} onValueChange={v => set('costo_pollito', v ?? '')} />
+              </div>
+            )}
             <div className="space-y-1">
               <Label className="text-xs">Galpón asignado</Label>
               <Input placeholder="Ej: Galpón Norte" value={form.galpone} onChange={e => set('galpone', e.target.value)} />

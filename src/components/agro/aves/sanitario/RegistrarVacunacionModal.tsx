@@ -10,6 +10,7 @@ import { Label } from '@/components/ui/label'
 import { CurrencyInput } from '@/components/ui/currency-input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import EncargadoSelect from '@/components/agro/EncargadoSelect'
+import { useVerDinero } from '@/components/agro/RolProvider'
 import type { Database } from '@/types/database'
 import { hoyLocal } from '@/lib/fechas'
 
@@ -66,6 +67,7 @@ function splitDosis(dosis: string): [string, string] {
 }
 
 export default function RegistrarVacunacionModal({ open, onClose, loteId, fincaId, avesActuales, vacunacionExistente, onCreated }: Props) {
+  const verDinero = useVerDinero()
   const supabase = createClient()
   const [loading, setLoading] = useState(false)
   const [form, setForm] = useState(() => defaultForm(vacunacionExistente))
@@ -183,10 +185,12 @@ export default function RegistrarVacunacionModal({ open, onClose, loteId, fincaI
               <Label>N° aves vacunadas</Label>
               <Input type="number" min="0" placeholder={avesActuales != null ? String(avesActuales) : undefined} value={form.numero_aves} onChange={e => set('numero_aves', e.target.value)} />
             </div>
-            <div className="space-y-1">
-              <Label>Costo</Label>
-              <CurrencyInput placeholder="0" value={form.costo} onValueChange={v => set('costo', v)} />
-            </div>
+            {verDinero && (
+              <div className="space-y-1">
+                <Label>Costo</Label>
+                <CurrencyInput placeholder="0" value={form.costo} onValueChange={v => set('costo', v)} />
+              </div>
+            )}
             <div className="space-y-1">
               <Label>Próxima vacunación</Label>
               <Input type="date" disabled={form.sin_proxima} value={form.proxima_dosis} onChange={e => set('proxima_dosis', e.target.value)} />

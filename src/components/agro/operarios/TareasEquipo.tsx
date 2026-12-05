@@ -14,6 +14,7 @@ import { Ic } from '@/components/ui/icon'
 import { cn } from '@/lib/utils'
 import { hoyLocal } from '@/lib/fechas'
 import type { Database } from '@/types/database'
+import { Textarea } from '@/components/ui/textarea'
 
 type Tarea = Database['public']['Tables']['tareas_operarios']['Row']
 type Galpon = { id: string; nombre: string }
@@ -180,7 +181,7 @@ export default function TareasEquipo({ fincaId, operarios, soloDe, puedeEditar }
                             ? `hecha el ${new Date(t.completada_en).toLocaleString('es-CO', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })}${t.completada_por && !soloDe ? ` por ${nombre(t.completada_por)}` : ''}`
                             : t.estado === 'en_progreso' ? 'en progreso' : ''}
                         </p>
-                        {t.notas && <p className="text-xs text-gray-400">{t.notas}</p>}
+                        {t.notas && <p className={cn('mt-0.5 whitespace-pre-line text-xs', hecha ? 'text-gray-400' : 'text-gray-600')}>{t.notas}</p>}
                       </div>
                       {puedeEditar && (
                         <div className="flex shrink-0 gap-1">
@@ -242,7 +243,11 @@ export default function TareasEquipo({ fincaId, operarios, soloDe, puedeEditar }
               <input type="checkbox" className="accent-red-600" checked={form.prioridad === 'alta'} onChange={e => setForm(p => ({ ...p, prioridad: e.target.checked ? 'alta' : 'normal' }))} />
               Urgente
             </label>
-            <div className="col-span-2 space-y-1"><Label>Notas</Label><Input value={form.notas} onChange={e => setForm(p => ({ ...p, notas: e.target.value }))} /></div>
+            {/* CB-21: la descripción explica la tarea; la ve quien la hace y pasa a la siguiente si se repite */}
+            <div className="col-span-2 space-y-1">
+              <Label>Descripción</Label>
+              <Textarea rows={3} placeholder="Ej: Recoger los 4 galpones, clasificar por tamaño y anotar los rotos" value={form.notas} onChange={e => setForm(p => ({ ...p, notas: e.target.value }))} />
+            </div>
           </div>
           <DialogFooter>
             <Button variant="outline" disabled={guardando} onClick={() => setEditando(null)}>Cancelar</Button>

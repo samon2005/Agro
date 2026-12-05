@@ -13,8 +13,7 @@ import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import FasesAlimentoReferencia from '@/components/agro/aves/referencias/FasesAlimentoReferencia'
-import { permisos } from '@/lib/roles'
-import { useRolFinca } from '@/components/agro/RolProvider'
+import { usePermisos } from '@/components/agro/RolProvider'
 import { useResumenSemanal } from '@/lib/useResumenSemanal'
 import {
   alimentoSirveParaFase, cargarFases, faseSugerida, CATEGORIA_FASE_LABEL, CATEGORIAS_ALIMENTO_AVES, type FaseAlimento,
@@ -45,7 +44,7 @@ export default function ProgramaAlimentacion({ lote: loteProp, consumoKgDia, ali
   // Si la finca hace su propio programa, el galpón pasa a usar esa copia de la guía
   const [refPropia, setRefPropia] = useState<{ lote: string; id: string } | null>(null)
   const lote = refPropia?.lote === loteProp.id ? { ...loteProp, referencia_id: refPropia.id } : loteProp
-  const { manejarLotes } = permisos(useRolFinca())
+  const { manejarLotes } = usePermisos()
   const [editor, setEditor] = useState(false)
   const [linea, setLinea] = useState<{ id: string; nombre: string; deLaFinca: boolean } | null>(null)
   const [copiando, setCopiando] = useState(false)

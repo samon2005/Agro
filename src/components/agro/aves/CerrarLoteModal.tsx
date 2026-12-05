@@ -16,6 +16,7 @@ import { hoyLocal } from '@/lib/fechas'
 import { cop } from '@/lib/huevos'
 import { MOTIVOS_CIERRE, motivoSegunProposito, type MotivoCierre } from '@/lib/lotesAves'
 import type { Database } from '@/types/database'
+import { useVerDinero } from '@/components/agro/RolProvider'
 
 type LoteAves = Database['public']['Tables']['lotes_aves']['Row']
 
@@ -39,6 +40,7 @@ function sumarDias(fecha: string, dias: number) {
  * historial y el galpón entra en vacío sanitario antes de recibir aves nuevas.
  */
 export default function CerrarLoteModal({ open, onClose, lote, onCerrado }: Props) {
+  const verDinero = useVerDinero()
   const supabase = createClient()
   const { fincaActual, refetch } = useFinca()
   const diasFinca = fincaActual?.dias_vacio_sanitario ?? 21
@@ -122,13 +124,15 @@ export default function CerrarLoteModal({ open, onClose, lote, onCerrado }: Prop
             <>
               <div className="col-span-2 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800">
                 Quedan <strong>{quedan.toLocaleString('es-CO')} aves</strong>: salen como venta de {tipoVenta === 'pollas' ? 'pollas' : 'gallinas de descarte'}.
-                Si se regalan o se sacrifican en la finca, deja el precio en 0. Las que murieron se registran antes como mortalidad.
+                {verDinero ? 'Si se regalan o se sacrifican en la finca, deja el precio en 0. ' : 'El precio lo pone después quien maneja la plata, en Ventas. '}Las que murieron se registran antes como mortalidad.
               </div>
-              <div className="space-y-1">
-                <Label>Precio por ave</Label>
-                <CurrencyInput placeholder="Ej: 12000" value={form.precio} onValueChange={v => setForm(p => ({ ...p, precio: v }))} />
-                <p className="text-xs text-gray-400">Total: {cop(precio * quedan)}</p>
-              </div>
+              {verDinero && (
+                <div className="space-y-1">
+                  <Label>Precio por ave</Label>
+                  <CurrencyInput placeholder="Ej: 12000" value={form.precio} onValueChange={v => setForm(p => ({ ...p, precio: v }))} />
+                  <p className="text-xs text-gray-400">Total: {cop(precio * quedan)}</p>
+                </div>
+              )}
               <div className="space-y-1">
                 <Label>Cliente</Label>
                 <Input placeholder="Opcional" value={form.cliente} onChange={e => setForm(p => ({ ...p, cliente: e.target.value }))} />

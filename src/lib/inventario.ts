@@ -151,3 +151,28 @@ export function tramosConsumoFinca(
   }
   return tramos
 }
+
+/**
+ * CB-24: el Inventario es solo de equipos, objetos, fármacos e insumos. El huevo
+ * se lleva en Huevos de la finca y el alimento en Alimento: sus filas siguen en la
+ * tabla (las mueve la base) pero no se muestran ni cuentan para el stock bajo.
+ */
+export const CATEGORIAS_FUERA_DE_INVENTARIO = ['alimento', 'huevos']
+
+export function normalizaCategoria(s: string) {
+  return s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').trim()
+}
+
+export function esDeInventario(fila: object): boolean {
+  // Sirve para cualquier consulta del inventario que traiga estas columnas
+  const i = fila as {
+    inventario_categorias?: { nombre?: string } | { nombre?: string }[] | null
+    tipo_alimento_aves_id?: string | null
+    tipo_alimento_cerdos_id?: string | null
+    tipo_alimento_pollo_id?: string | null
+  }
+  if (i.tipo_alimento_aves_id || i.tipo_alimento_cerdos_id || i.tipo_alimento_pollo_id) return false
+  const c = Array.isArray(i.inventario_categorias) ? i.inventario_categorias[0] : i.inventario_categorias
+  const cat = c?.nombre ? normalizaCategoria(c.nombre) : ''
+  return !CATEGORIAS_FUERA_DE_INVENTARIO.includes(cat)
+}

@@ -12,7 +12,7 @@ import { sumarDias } from '@/lib/cierreSemanal'
 export type Llegada = 'pollitas_dia' | 'levantadas' | 'en_postura'
 
 export const LLEGADAS: { v: Llegada; t: string; d: string }[] = [
-  { v: 'pollitas_dia', t: 'Pollitas de un día', d: 'Hay que levantarlas; después se decide si ponen aquí o se venden' },
+  { v: 'pollitas_dia', t: 'Polla de levante', d: 'Llegan para levantarlas, de días o de semanas; después se decide si ponen aquí o se venden' },
   { v: 'levantadas', t: 'Levantadas, listas para poner', d: 'Llegan de 16 a 18 semanas: todavía no ponen, pero están a punto' },
   { v: 'en_postura', t: 'Ya en postura', d: 'Llegan poniendo: solo queda registrar la postura diaria' },
 ]
@@ -57,7 +57,20 @@ export const METAS_LOTE: { k: ClaveMeta; t: string; u: string; para: Proposito[]
   { k: 'avesVender', t: 'Aves a vender', u: 'aves', para: ['venta_levante', 'venta_postura'] },
 ]
 
-export type MetasLote = Partial<Record<ClaveMeta, number>>
+export type MetasLote = Partial<Record<ClaveMeta, number>> & {
+  /** CB-18: 1 si la Semana de venta se cambió a mano (ya no sigue al fin del ciclo) */
+  semanaVentaManual?: number
+}
+
+/**
+ * CB-18: la Semana de venta de las metas sigue a la salida del lote mientras no
+ * se haya cambiado a mano. Devuelve las metas con la semana nueva, o null si no cambia.
+ */
+export function metasConSalida(metas: MetasLote | null | undefined, semanaSalida: number | null): MetasLote | null {
+  if (!metas || metas.semanaVentaManual || metas.semanaVenta == null || semanaSalida == null) return null
+  if (metas.semanaVenta === semanaSalida) return null
+  return { ...metas, semanaVenta: semanaSalida }
+}
 
 /** Las metas del propósito; si las aves llegan ya en postura, sin las de levante (CB-06) */
 export const metasDe = (p: Proposito, llegada?: Llegada | null) =>

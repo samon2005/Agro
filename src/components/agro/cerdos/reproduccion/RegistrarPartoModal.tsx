@@ -15,6 +15,7 @@ import { Ic } from '@/components/ui/icon'
 import { codigoLechon } from '@/lib/cerdos'
 import { useConfigCerdos } from '@/lib/useConfigCerdos'
 import { actualizarEstadoCerda } from '@/lib/estadoCerda'
+import { fijo } from '@/lib/numeros'
 
 type LoteCerdos = Database['public']['Tables']['lotes_cerdos']['Row']
 type Reproductora = Database['public']['Tables']['reproductoras_cerdos']['Row']
@@ -118,7 +119,7 @@ export default function RegistrarPartoModal({ open, onClose, lote, hembras, serv
     ? pesosLlenos.reduce((s, x) => s + x, 0)
     : (form.peso_camada_kg ? Number(form.peso_camada_kg) : null)
   const pesoPromedio = pesoCamada != null && vivos > 0
-    ? (pesoCamada / vivos).toFixed(2)
+    ? pesoCamada / vivos
     : null
 
   // Los códigos que llevarán los lechones de esta camada, para avisarlo antes
@@ -394,11 +395,11 @@ export default function RegistrarPartoModal({ open, onClose, lote, hembras, serv
             )}
             <p className="border-t border-pink-200 pt-2 text-xs text-pink-800">
               Nacidos totales: <strong>{totales}</strong>
-              {pesoCamada != null && ` · camada de ${pesoCamada.toFixed(2)} kg`}
-              {pesoPromedio && ` · promedio por lechón ${pesoPromedio} kg`}
+              {pesoCamada != null && ` · camada de ${fijo(pesoCamada, 2)} kg`}
+              {pesoPromedio != null && ` · promedio por lechón ${fijo(pesoPromedio, 2)} kg`}
               {muertosPostparto > 0 && ` · quedan ${Math.max(0, vivos - muertosPostparto)} vivos`}
             </p>
-            {pesoPromedio && Number(pesoPromedio) < 1 && (
+            {pesoPromedio != null && pesoPromedio < 1 && (
               <p className="text-xs text-amber-700">
                 <Ic n="alerta" /> Un lechón por debajo de 1 kg al nacer tiene mucho menos chance de llegar al destete.
               </p>

@@ -12,6 +12,7 @@ import { CurrencyInput } from '@/components/ui/currency-input'
 import { toSelectItems } from '@/lib/utils'
 import type { Database } from '@/types/database'
 import { hoyLocal } from '@/lib/fechas'
+import { useVerDinero } from '@/components/agro/RolProvider'
 
 type Equipo = Database['public']['Tables']['equipos_aves']['Row']
 
@@ -54,6 +55,8 @@ function defaultForm(equipo?: Equipo | null) {
     marca: equipo?.marca ?? '',
     numero_serie: equipo?.numero_serie ?? '',
     apodo: equipo?.nombre ?? '',
+    cantidad: equipo?.cantidad != null ? String(equipo.cantidad) : '1',
+    ubicacion: equipo?.ubicacion ?? '',
     estado: equipo?.estado ?? 'operativo',
     ultima_revision: equipo?.ultima_revision ?? '',
     proximo_mantenimiento: equipo?.proximo_mantenimiento ?? '',
@@ -64,6 +67,7 @@ function defaultForm(equipo?: Equipo | null) {
 }
 
 export default function CrearEquipoModal({ open, onClose, loteId, fincaId, equipoExistente, onCreated }: Props) {
+  const verDinero = useVerDinero()
   const supabase = createClient()
   const [loading, setLoading] = useState(false)
   const [form, setForm] = useState(() => defaultForm(equipoExistente))
@@ -78,22 +82,28 @@ export default function CrearEquipoModal({ open, onClose, loteId, fincaId, equip
     e.preventDefault()
     if (!form.tipo) { toast.error('Selecciona el tipo de equipo'); return }
     if (form.tipo === 'otro' && !form.tipo_otro.trim()) { toast.error('Escribe qué equipo es'); return }
+    // CB-25: obligatorios Tipo, Equipo, Marca, Cantidad, Lugar, Estado y Costo (este solo para quien ve la plata)
+    if (!form.apodo.trim()) { toast.error('Escribe el nombre del equipo'); return }
+    if (!form.marca.trim()) { toast.error('Escribe la marca'); return }
+    if (!(Number(form.cantidad) >= 1) || !Number.isInteger(Number(form.cantidad))) { toast.error('La cantidad va en números enteros, desde 1'); return }
+    if (!form.ubicacion.trim()) { toast.error('Escribe el galpón o lugar de la finca donde está'); return }
+    if (!form.estado) { toast.error('Selecciona el estado'); return }
+    if (verDinero && !(Number(form.costo_compra) > 0)) { toast.error('Pon el costo del equipo'); return }
 
     setLoading(true)
     // "Otro" no se guarda como "otro": se guarda lo que el operario escribió
     const tipoGuardado = form.tipo === 'otro' ? form.tipo_otro.trim() : form.tipo
-    const tipoLabel = form.tipo === 'otro'
-      ? tipoGuardado
-      : TIPOS.find(t => t.value === form.tipo)?.label.replace(/^\S+\s/, '') ?? tipoGuardado
     const payload = {
-      nombre: form.apodo.trim() || (form.numero_serie.trim() ? `${tipoLabel} ${form.numero_serie.trim()}` : tipoLabel),
+      nombre: form.apodo.trim(),
+      cantidad: Number(form.cantidad),
+      ubicacion: form.ubicacion.trim(),
       tipo: tipoGuardado,
-      marca: form.marca || null,
+      marca: form.marca.trim(),
       numero_serie: form.numero_serie.trim() || null,
       estado: form.estado,
       ultima_revision: form.ultima_revision || null,
       proximo_mantenimiento: form.proximo_mantenimiento || null,
-      costo_compra: form.costo_compra ? Number(form.costo_compra) : null,
+      ...(verDinero ? { costo_compra: form.costo_compra ? Number(form.costo_compra) : null } : {}),
       fecha_compra: form.fecha_compra || null,
       observaciones: form.observaciones || null,
     }
@@ -148,35 +158,45 @@ export default function CrearEquipoModal({ open, onClose, loteId, fincaId, equip
               </div>
             )}
             <div className="space-y-1">
-              <Label>N° de serie / diferenciador</Label>
-              <Input placeholder="Ej: VN-2024-001" value={form.numero_serie} onChange={e => set('numero_serie', e.target.value)} />
+              <Label>Equipo *</Label>
+              <Input placeholder="Ej: Ventilador norte" value={form.apodo} onChange={e => set('apodo', e.target.value)} />
             </div>
             <div className="space-y-1">
-              <Label>Marca</Label>
+              <Label>Marca *</Label>
               <Input placeholder="Ej: Big Dutchman" value={form.marca} onChange={e => set('marca', e.target.value)} />
             </div>
             <div className="space-y-1">
-              <Label>Apodo (opcional)</Label>
-              <Input placeholder="Ej: Ventilador Norte" value={form.apodo} onChange={e => set('apodo', e.target.value)} />
+              <Label>Cantidad *</Label>
+              <Input type="number" min={1} step={1} value={form.cantidad} onChange={e => set('cantidad', e.target.value)} />
             </div>
             <div className="space-y-1">
-              <Label>Estado inicial</Label>
+              <Label>Galpón o lugar de la finca *</Label>
+              <Input placeholder="Ej: Galpón A, bodega" value={form.ubicacion} onChange={e => set('ubicacion', e.target.value)} />
+            </div>
+            <div className="space-y-1">
+              <Label>Estado *</Label>
               <Select value={form.estado} onValueChange={v => set('estado', v)} items={toSelectItems(ESTADOS)}>
                 <SelectTrigger><SelectValue /></SelectTrigger>
                 <SelectContent>{ESTADOS.map(e => <SelectItem key={e.value} value={e.value}>{e.label}</SelectItem>)}</SelectContent>
               </Select>
             </div>
+            {verDinero && (
+              <div className="space-y-1">
+                <Label>Costo *</Label>
+                <CurrencyInput placeholder="Ej: 250000" value={form.costo_compra} onValueChange={v => set('costo_compra', v)} />
+              </div>
+            )}
             <div className="space-y-1">
-              <Label>Costo de compra</Label>
-              <CurrencyInput placeholder="Ej: 250000" value={form.costo_compra} onValueChange={v => set('costo_compra', v)} />
+              <Label>N.° de serie (opcional)</Label>
+              <Input placeholder="Ej: VN-2024-001" value={form.numero_serie} onChange={e => set('numero_serie', e.target.value)} />
             </div>
             <div className="space-y-1">
-              <Label>Fecha de compra</Label>
+              <Label>Fecha de compra (opcional)</Label>
               <Input type="date" value={form.fecha_compra} onChange={e => set('fecha_compra', e.target.value)} />
               <p className="text-xs text-gray-400">Puede ser pasada (equipo antiguo) o futura (compra planificada)</p>
             </div>
             <div className="space-y-1">
-              <Label>Próximo mantenimiento</Label>
+              <Label>Próximo mantenimiento (opcional)</Label>
               <Input type="date" value={form.proximo_mantenimiento} onChange={e => set('proximo_mantenimiento', e.target.value)} />
             </div>
             {equipoExistente && (

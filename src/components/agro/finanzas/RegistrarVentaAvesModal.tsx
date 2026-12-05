@@ -28,7 +28,7 @@ const TIPOS: { value: Tipo; label: string; unidad: string; porUnidad: string }[]
 
 const FINCA = 'finca'
 
-interface LoteVivo { id: string; nombre: string; estado: string; aves_actuales: number }
+interface LoteVivo { id: string; nombre: string; estado: string; aves_actuales: number; metas_lote?: unknown }
 
 interface Props {
   open: boolean
@@ -80,18 +80,36 @@ export default function RegistrarVentaAvesModal({ open, onClose, fincaId, ventaE
   const [guardando, setGuardando] = useState(false)
   // Tras vender todas las aves de un galpón: ¿se cierra el lote?
   const [loteVacio, setLoteVacio] = useState<LoteVivo | null>(null)
+  // CB-19: lo que dicen las metas del lote (aves a vender y precio), como sugerencia
+  const [sugerencia, setSugerencia] = useState<{ aves: number | null; precio: number | null } | null>(null)
 
   useEffect(() => {
     if (!open) return
     setForm(formVacio(ventaExistente))
     setLoteVacio(null)
-    supabase.from('lotes_aves').select('id, nombre, estado, aves_actuales')
+    setSugerencia(null)
+    supabase.from('lotes_aves').select('id, nombre, estado, aves_actuales, metas_lote')
       .eq('finca_id', fincaId).in('estado', ['activo', 'preparacion']).order('nombre')
       .then(({ data }) => {
         setLotes(data ?? [])
         // Desde un galpón: ese lote y el tipo de venta que le toca (gallinas o pollas)
         const l = loteInicialId ? (data ?? []).find(x => x.id === loteInicialId) : null
         if (l && !ventaExistente) setForm(p => ({ ...p, lote_id: l.id, tipo: l.estado === 'activo' ? 'descarte' : 'pollas' }))
+        // CB-19: se proponen las metas (lo que falta por vender y el precio); se pueden cambiar
+        const metas = (l?.metas_lote ?? null) as { avesVender?: number; precioVenta?: number } | null
+        if (l && !ventaExistente && metas && (metas.avesVender != null || metas.precioVenta != null)) {
+          supabase.from('ventas_aves_lote').select('cantidad').eq('lote_id', l.id).then(({ data: v }) => {
+            const vendidas = (v ?? []).reduce((t, x) => t + Number(x.cantidad), 0)
+            const aves = metas.avesVender != null ? Math.max(0, Math.min(metas.avesVender - vendidas, l.aves_actuales)) : null
+            const precio = metas.precioVenta ?? null
+            setSugerencia({ aves, precio })
+            setForm(p => ({
+              ...p,
+              cantidad: p.cantidad || (aves ? String(aves) : ''),
+              precio_unitario: p.precio_unitario || (precio ? String(precio) : ''),
+            }))
+          })
+        }
       })
     // Solo al abrir, para no borrar lo que se va escribiendo
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -304,10 +322,16 @@ export default function RegistrarVentaAvesModal({ open, onClose, fincaId, ventaE
               {esAves(form.tipo) && lote && !loteCerrado && (
                 <p className="text-[0.6875rem] text-gray-400">Hay {disponibles.toLocaleString('es-CO')} aves en el galpón</p>
               )}
+              {sugerencia?.aves != null && (
+                <p className="text-[0.6875rem] text-gray-400">Meta del lote: faltan {sugerencia.aves.toLocaleString('es-CO')} aves por vender. Cámbialo si vendes otra cantidad.</p>
+              )}
             </div>
             <div className="space-y-1">
               <Label>Precio {info.porUnidad} *</Label>
               <CurrencyInput placeholder="0" value={form.precio_unitario} onValueChange={v => set('precio_unitario', v)} />
+              {sugerencia?.precio != null && (
+                <p className="text-[0.6875rem] text-gray-400">Meta del lote: {cop(sugerencia.precio)} por ave. Pon el precio real de esta venta.</p>
+              )}
             </div>
             <div className="space-y-1">
               <Label>Cliente</Label>

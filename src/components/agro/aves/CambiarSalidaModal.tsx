@@ -9,6 +9,8 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Ic } from '@/components/ui/icon'
 import type { Database } from '@/types/database'
+import { semanaDeVida } from '@/lib/referencias'
+import { metasConSalida, type MetasLote } from '@/lib/registroAves'
 
 type LoteAves = Database['public']['Tables']['lotes_aves']['Row']
 type Cambio = Database['public']['Tables']['cambios_salida_lote']['Row']
@@ -46,7 +48,11 @@ export default function CambiarSalidaModal({ open, onClose, lote, onCambiada }: 
     if (nueva && nueva <= lote.fecha_inicio) { toast.error('La salida debe ser después de la entrada'); return }
     setGuardando(true)
     const supabase = createClient()
-    const { data, error } = await supabase.from('lotes_aves').update({ fecha_salida_programada: nueva || null }).eq('id', lote.id).select().single()
+    // CB-18: la Semana de venta de las metas se mueve con la salida si no se cambió a mano
+    const metasNuevas = nueva ? metasConSalida(lote.metas_lote as MetasLote | null, semanaDeVida(lote.fecha_nacimiento, nueva)) : null
+    const { data, error } = await supabase.from('lotes_aves')
+      .update({ fecha_salida_programada: nueva || null, ...(metasNuevas ? { metas_lote: metasNuevas } : {}) })
+      .eq('id', lote.id).select().single()
     if (error || !data) { setGuardando(false); toast.error('No se pudo cambiar la salida'); return }
     // El cambio lo anotó la base; aquí se le agrega el motivo
     if (motivo.trim()) {

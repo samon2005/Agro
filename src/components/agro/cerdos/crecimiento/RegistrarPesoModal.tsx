@@ -12,6 +12,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { hoyLocal } from '@/lib/fechas'
 import type { Database } from '@/types/database'
 import { Ic } from '@/components/ui/icon'
+import { fijo } from '@/lib/numeros'
 
 type PesoLote = Database['public']['Tables']['pesos_lote_cerdos']['Row']
 
@@ -60,7 +61,7 @@ export default function RegistrarPesoModal({ open, onClose, loteId, fincaId, ani
     ? (() => {
         const rango = Number(form.peso_maximo) - Number(form.peso_minimo)
         const pct = (rango / Number(form.peso_promedio)) * 100
-        return pct.toFixed(1)
+        return pct
       })()
     : null
 
@@ -119,7 +120,7 @@ export default function RegistrarPesoModal({ open, onClose, loteId, fincaId, ani
                 value={form.pesos_individuales} onChange={e => set('pesos_individuales', e.target.value)} />
               <p className="text-xs text-gray-500">
                 {resumen
-                  ? <>Pesados <strong>{resumen.n}</strong> de {animalesActuales} · promedio <strong>{resumen.promedio.toFixed(2)} kg</strong> · {resumen.minimo} a {resumen.maximo} kg · uniformidad <strong className={resumen.uniformidadPct >= 80 ? 'text-green-800' : 'text-amber-700'}>{resumen.uniformidadPct.toFixed(0)} %</strong> (dentro de ±10 % del promedio)</>
+                  ? <>Pesados <strong>{resumen.n}</strong> de {animalesActuales} · promedio <strong>{fijo(resumen.promedio, 2)} kg</strong> · {resumen.minimo} a {resumen.maximo} kg · uniformidad <strong className={resumen.uniformidadPct >= 80 ? 'text-green-800' : 'text-amber-700'}>{fijo(resumen.uniformidadPct, 0)} %</strong> (dentro de ±10 % del promedio)</>
                   : sugerida < animalesActuales
                     ? `Con ${animalesActuales} cerdos basta una muestra de ${sugerida}. O deja esto vacío y escribe solo el promedio.`
                     : 'Pesa todos. O deja esto vacío y escribe solo el promedio.'}
@@ -138,9 +139,9 @@ export default function RegistrarPesoModal({ open, onClose, loteId, fincaId, ani
               <Label>Peso máximo (kg)</Label>
               <Input type="number" min="0" step="0.01" placeholder="Max" value={form.peso_maximo} onChange={e => set('peso_maximo', e.target.value)} />
             </div>
-            {uniformidad && (
+            {uniformidad != null && (
               <div className="col-span-2 p-2 bg-blue-50 border border-blue-200 rounded text-sm text-blue-800">
-                <Ic n="grafica" /> Variación del lote: <strong>{uniformidad}%</strong> — {Number(uniformidad) < 20 ? 'Lote uniforme' : 'Lote heterogéneo'}
+                <Ic n="grafica" /> Variación del lote: <strong>{fijo(uniformidad, 1)}%</strong> — {uniformidad < 20 ? 'Lote uniforme' : 'Lote heterogéneo'}
               </div>
             )}
             </>}

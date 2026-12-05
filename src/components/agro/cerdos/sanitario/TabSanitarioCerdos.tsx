@@ -17,6 +17,7 @@ import { hoyLocal } from '@/lib/fechas'
 import { Ic } from '@/components/ui/icon'
 import PlanVacunacion from '@/components/agro/comun/PlanVacunacion'
 import ClinicaCerdos from './ClinicaCerdos'
+import { useVerDinero } from '@/components/agro/RolProvider'
 
 type LoteCerdos = Database['public']['Tables']['lotes_cerdos']['Row']
 type Vacunacion = Database['public']['Tables']['vacunaciones_cerdos']['Row']
@@ -36,6 +37,7 @@ const DESPARASITANTES = ['Ivermectina', 'Doramectina', 'Fenbendazol', 'Flubendaz
 const VIAS = ['Oral', 'Inyectable SC', 'Inyectable IM', 'Tópico', 'Agua de bebida', 'Alimento']
 
 export default function TabSanitarioCerdos({ loteActual }: Props) {
+  const verDinero = useVerDinero()
   const supabase = createClient()
   const [subTab, setSubTab] = useState<SubTab>('vacunas')
   const [vacunas, setVacunas] = useState<Vacunacion[]>([])
@@ -217,7 +219,9 @@ export default function TabSanitarioCerdos({ loteActual }: Props) {
               </div>
               <div className="space-y-1"><Label className="text-xs">Dosis</Label><Input placeholder="Ej: 2 ml/animal" value={formVac.dosis} onChange={e => setFormVac(p => ({ ...p, dosis: e.target.value }))} /></div>
               <div className="space-y-1"><Label className="text-xs">N° animales</Label><Input type="number" value={formVac.numero_animales} onChange={e => setFormVac(p => ({ ...p, numero_animales: e.target.value }))} /></div>
-              <div className="space-y-1"><Label className="text-xs">Costo (COP)</Label><Input type="number" value={formVac.costo} onChange={e => setFormVac(p => ({ ...p, costo: e.target.value }))} /></div>
+              {verDinero && (
+                <div className="space-y-1"><Label className="text-xs">Costo (COP)</Label><Input type="number" value={formVac.costo} onChange={e => setFormVac(p => ({ ...p, costo: e.target.value }))} /></div>
+              )}
               <div className="space-y-1"><Label className="text-xs">Próxima dosis</Label><Input type="date" value={formVac.proxima_dosis} onChange={e => setFormVac(p => ({ ...p, proxima_dosis: e.target.value }))} /></div>
               <div className="space-y-1"><Label className="text-xs">Veterinario</Label><Input value={formVac.veterinario} onChange={e => setFormVac(p => ({ ...p, veterinario: e.target.value }))} /></div>
               <div className="col-span-2 md:col-span-3 flex gap-2">
@@ -252,7 +256,9 @@ export default function TabSanitarioCerdos({ loteActual }: Props) {
               <div className="space-y-1"><Label className="text-xs">Dosis</Label><Input value={formDesp.dosis} onChange={e => setFormDesp(p => ({ ...p, dosis: e.target.value }))} /></div>
               <div className="space-y-1"><Label className="text-xs">Retiro (días)</Label><Input type="number" value={formDesp.periodo_retiro_dias} onChange={e => setFormDesp(p => ({ ...p, periodo_retiro_dias: e.target.value }))} /></div>
               <div className="space-y-1"><Label className="text-xs">Próxima aplicación</Label><Input type="date" value={formDesp.proxima_aplicacion} onChange={e => setFormDesp(p => ({ ...p, proxima_aplicacion: e.target.value }))} /></div>
-              <div className="space-y-1"><Label className="text-xs">Costo (COP)</Label><Input type="number" value={formDesp.costo} onChange={e => setFormDesp(p => ({ ...p, costo: e.target.value }))} /></div>
+              {verDinero && (
+                <div className="space-y-1"><Label className="text-xs">Costo (COP)</Label><Input type="number" value={formDesp.costo} onChange={e => setFormDesp(p => ({ ...p, costo: e.target.value }))} /></div>
+              )}
               <div className="col-span-2 md:col-span-3 flex gap-2">
                 <Input placeholder="Observaciones..." value={formDesp.observaciones} onChange={e => setFormDesp(p => ({ ...p, observaciones: e.target.value }))} />
                 <Button type="submit" disabled={savingDesp} className="shrink-0 bg-purple-600 hover:bg-purple-700 text-white">{savingDesp ? '...' : 'Guardar'}</Button>
@@ -272,7 +278,9 @@ export default function TabSanitarioCerdos({ loteActual }: Props) {
               <div className="space-y-1"><Label className="text-xs">Qué previene</Label><Input placeholder="Ej: PRRS, parvovirus..." value={formDesinf.previene} onChange={e => setFormDesinf(p => ({ ...p, previene: e.target.value }))} /></div>
               <div className="space-y-1"><Label className="text-xs">Dosis / dilución</Label><Input placeholder="Ej: 1:200" value={formDesinf.dosis} onChange={e => setFormDesinf(p => ({ ...p, dosis: e.target.value }))} /></div>
               <div className="space-y-1"><Label className="text-xs">Responsable</Label><Input value={formDesinf.responsable} onChange={e => setFormDesinf(p => ({ ...p, responsable: e.target.value }))} /></div>
-              <div className="space-y-1"><Label className="text-xs">Costo (COP)</Label><Input type="number" value={formDesinf.costo} onChange={e => setFormDesinf(p => ({ ...p, costo: e.target.value }))} /></div>
+              {verDinero && (
+                <div className="space-y-1"><Label className="text-xs">Costo (COP)</Label><Input type="number" value={formDesinf.costo} onChange={e => setFormDesinf(p => ({ ...p, costo: e.target.value }))} /></div>
+              )}
               <div className="col-span-2 md:col-span-3 flex gap-2">
                 <Input placeholder="Observaciones..." value={formDesinf.observaciones} onChange={e => setFormDesinf(p => ({ ...p, observaciones: e.target.value }))} />
                 <Button type="submit" disabled={savingDesinf} className="shrink-0 bg-sky-600 hover:bg-sky-700 text-white">{savingDesinf ? '...' : 'Guardar'}</Button>
@@ -297,7 +305,7 @@ export default function TabSanitarioCerdos({ loteActual }: Props) {
               <div className="overflow-x-auto">
                 <Table>
                   <TableHeader>
-                    <TableRow><TableHead>Fecha</TableHead><TableHead>Producto</TableHead><TableHead>Previene</TableHead><TableHead>Dosis</TableHead><TableHead>Responsable</TableHead><TableHead className="text-right">Costo</TableHead></TableRow>
+                    <TableRow><TableHead>Fecha</TableHead><TableHead>Producto</TableHead><TableHead>Previene</TableHead><TableHead>Dosis</TableHead><TableHead>Responsable</TableHead>{verDinero && <TableHead className="text-right">Costo</TableHead>}</TableRow>
                   </TableHeader>
                   <TableBody>
                     {desinfecciones.map(d => (
@@ -307,7 +315,7 @@ export default function TabSanitarioCerdos({ loteActual }: Props) {
                         <TableCell className="text-sm text-gray-500">{d.previene ?? '—'}</TableCell>
                         <TableCell className="text-sm text-gray-500">{d.dosis ?? '—'}</TableCell>
                         <TableCell className="text-sm text-gray-500">{d.responsable ?? '—'}</TableCell>
-                        <TableCell className="text-right text-sm">{d.costo ? cop(d.costo) : '—'}</TableCell>
+                        {verDinero && <TableCell className="text-right text-sm">{d.costo ? cop(d.costo) : '—'}</TableCell>}
                       </TableRow>
                     ))}
                   </TableBody>
@@ -348,7 +356,7 @@ export default function TabSanitarioCerdos({ loteActual }: Props) {
               <div className="overflow-x-auto">
                 <Table>
                   <TableHeader>
-                    <TableRow><TableHead>Fecha</TableHead><TableHead>Producto</TableHead><TableHead>Vía</TableHead><TableHead className="text-right">Retiro (días)</TableHead><TableHead>Próxima</TableHead><TableHead className="text-right">Costo</TableHead></TableRow>
+                    <TableRow><TableHead>Fecha</TableHead><TableHead>Producto</TableHead><TableHead>Vía</TableHead><TableHead className="text-right">Retiro (días)</TableHead><TableHead>Próxima</TableHead>{verDinero && <TableHead className="text-right">Costo</TableHead>}</TableRow>
                   </TableHeader>
                   <TableBody>
                     {desparasitaciones.map(d => (
@@ -358,7 +366,7 @@ export default function TabSanitarioCerdos({ loteActual }: Props) {
                         <TableCell className="text-sm text-gray-500">{d.via_administracion ?? '—'}</TableCell>
                         <TableCell className="text-right text-sm">{d.periodo_retiro_dias ?? '—'}</TableCell>
                         <TableCell className="text-sm">{d.proxima_aplicacion ? fmt(d.proxima_aplicacion) : '—'}</TableCell>
-                        <TableCell className="text-right text-sm">{d.costo ? Number(d.costo).toLocaleString('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 }) : '—'}</TableCell>
+                        {verDinero && <TableCell className="text-right text-sm">{d.costo ? Number(d.costo).toLocaleString('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 }) : '—'}</TableCell>}
                       </TableRow>
                     ))}
                   </TableBody>

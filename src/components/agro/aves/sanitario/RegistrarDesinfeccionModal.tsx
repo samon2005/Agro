@@ -9,6 +9,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { CurrencyInput } from '@/components/ui/currency-input'
 import EncargadoSelect from '@/components/agro/EncargadoSelect'
+import { useVerDinero } from '@/components/agro/RolProvider'
 import type { Database } from '@/types/database'
 import { hoyLocal } from '@/lib/fechas'
 
@@ -27,7 +28,6 @@ function defaultForm(d?: Desinfeccion | null) {
   return {
     fecha: d?.fecha ?? hoyLocal(),
     producto: d?.producto ?? '',
-    previene: d?.previene ?? '',
     dosis: d?.dosis ?? '',
     responsable: d?.responsable ?? '',
     costo: d?.costo != null ? String(d.costo) : '',
@@ -36,6 +36,7 @@ function defaultForm(d?: Desinfeccion | null) {
 }
 
 export default function RegistrarDesinfeccionModal({ open, onClose, loteId, fincaId, desinfeccionExistente, onCreated }: Props) {
+  const verDinero = useVerDinero()
   const supabase = createClient()
   const [loading, setLoading] = useState(false)
   const [form, setForm] = useState(() => defaultForm(desinfeccionExistente))
@@ -54,7 +55,6 @@ export default function RegistrarDesinfeccionModal({ open, onClose, loteId, finc
     const payload = {
       fecha: form.fecha,
       producto: form.producto.trim(),
-      previene: form.previene || null,
       dosis: form.dosis || null,
       responsable: form.responsable || null,
       costo: form.costo ? Number(form.costo) : null,
@@ -99,10 +99,6 @@ export default function RegistrarDesinfeccionModal({ open, onClose, loteId, finc
               <Label>Producto usado *</Label>
               <Input placeholder="Ej: Amonio cuaternario" value={form.producto} onChange={e => set('producto', e.target.value)} />
             </div>
-            <div className="col-span-2 space-y-1">
-              <Label>Qué previene</Label>
-              <Input placeholder="Ej: Salmonella, Newcastle, coccidios..." value={form.previene} onChange={e => set('previene', e.target.value)} />
-            </div>
             <div className="space-y-1">
               <Label>Dosis / dilución</Label>
               <Input placeholder="Ej: 1:200" value={form.dosis} onChange={e => set('dosis', e.target.value)} />
@@ -111,10 +107,12 @@ export default function RegistrarDesinfeccionModal({ open, onClose, loteId, finc
               <Label>Responsable</Label>
               <EncargadoSelect fincaId={fincaId} value={form.responsable} onChange={v => set('responsable', v)} />
             </div>
-            <div className="space-y-1">
-              <Label>Costo</Label>
-              <CurrencyInput placeholder="0" value={form.costo} onValueChange={v => set('costo', v)} />
-            </div>
+            {verDinero && (
+              <div className="space-y-1">
+                <Label>Costo</Label>
+                <CurrencyInput placeholder="0" value={form.costo} onValueChange={v => set('costo', v)} />
+              </div>
+            )}
             <div className="col-span-2 space-y-1">
               <Label>Observaciones</Label>
               <Input placeholder="Notas adicionales..." value={form.observaciones} onChange={e => set('observaciones', e.target.value)} />

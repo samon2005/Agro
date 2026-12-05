@@ -12,6 +12,7 @@ import { getClimaActual, recomendacionesAmbientales, type ClimaActual } from '@/
 import { toast } from 'sonner'
 import type { Database } from '@/types/database'
 import { Ic } from '@/components/ui/icon'
+import { fijo } from '@/lib/numeros'
 
 type LoteAves = Database['public']['Tables']['lotes_aves']['Row']
 type Parametro = Database['public']['Tables']['parametros_ambientales_aves']['Row']
@@ -148,11 +149,11 @@ export default function TabAmbiental({ loteActual, finca }: Props) {
             {climaExterior ? (
               <div className="flex gap-6">
                 <div>
-                  <p className="text-2xl font-bold text-sky-800">{climaExterior.temperatura.toFixed(1)}°C</p>
+                  <p className="text-2xl font-bold text-sky-800">{fijo(climaExterior.temperatura, 1)}°C</p>
                   <p className="text-xs text-gray-400">Temperatura real</p>
                 </div>
                 <div>
-                  <p className="text-2xl font-bold text-sky-800">{climaExterior.humedad.toFixed(0)}%</p>
+                  <p className="text-2xl font-bold text-sky-800">{fijo(climaExterior.humedad, 0)}%</p>
                   <p className="text-xs text-gray-400">Humedad relativa</p>
                 </div>
               </div>
@@ -181,13 +182,13 @@ export default function TabAmbiental({ loteActual, finca }: Props) {
         <div>
           <p className="text-xs text-gray-500 mb-2">Última lectura: {fmt(ultimo.fecha)} {ultimo.hora ?? ''} — <Badge variant="secondary" className="text-[10px]">{ultimo.fuente === 'sensor' ? 'Sensor' : 'Manual'}</Badge></p>
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-            <StatCard label="Temp. interior" value={ultimo.temperatura_interior?.toFixed(1) ?? null} unit="°C" warning={!!ultimo.temperatura_interior && ultimo.temperatura_interior > 30} />
-            <StatCard label="Temp. exterior" value={ultimo.temperatura_exterior?.toFixed(1) ?? null} unit="°C" />
-            <StatCard label="Humedad int." value={ultimo.humedad_interior?.toFixed(1) ?? null} unit="%" warning={!!ultimo.humedad_interior && (ultimo.humedad_interior > 85 || ultimo.humedad_interior < 40)} />
-            <StatCard label="Humedad ext." value={ultimo.humedad_exterior?.toFixed(1) ?? null} unit="%" />
-            <StatCard label="NH₃" value={ultimo.nh3_ppm?.toFixed(1) ?? null} unit="ppm" warning={!!ultimo.nh3_ppm && ultimo.nh3_ppm > 25} />
-            <StatCard label="CO₂" value={ultimo.co2_ppm?.toFixed(0) ?? null} unit="ppm" warning={!!ultimo.co2_ppm && ultimo.co2_ppm > 3000} />
-            <StatCard label="Luminosidad" value={ultimo.lux_intensidad?.toFixed(1) ?? null} unit="lux" />
+            <StatCard label="Temp. interior" value={fijo(ultimo.temperatura_interior, 1) ?? null} unit="°C" warning={!!ultimo.temperatura_interior && ultimo.temperatura_interior > 30} />
+            <StatCard label="Temp. exterior" value={fijo(ultimo.temperatura_exterior, 1) ?? null} unit="°C" />
+            <StatCard label="Humedad int." value={fijo(ultimo.humedad_interior, 1) ?? null} unit="%" warning={!!ultimo.humedad_interior && (ultimo.humedad_interior > 85 || ultimo.humedad_interior < 40)} />
+            <StatCard label="Humedad ext." value={fijo(ultimo.humedad_exterior, 1) ?? null} unit="%" />
+            <StatCard label="NH₃" value={fijo(ultimo.nh3_ppm, 1) ?? null} unit="ppm" warning={!!ultimo.nh3_ppm && ultimo.nh3_ppm > 25} />
+            <StatCard label="CO₂" value={fijo(ultimo.co2_ppm, 0) ?? null} unit="ppm" warning={!!ultimo.co2_ppm && ultimo.co2_ppm > 3000} />
+            <StatCard label="Luminosidad" value={fijo(ultimo.lux_intensidad, 1) ?? null} unit="lux" />
           </div>
         </div>
       )}
@@ -229,12 +230,12 @@ export default function TabAmbiental({ loteActual, finca }: Props) {
                     <TableRow key={r.id} className={r.temperatura_interior && r.temperatura_interior > 30 ? 'bg-red-50' : ''}>
                       <TableCell className="font-medium text-sm">{fmt(r.fecha)}</TableCell>
                       <TableCell className="text-sm text-gray-500">{r.hora ?? '—'}</TableCell>
-                      <TableCell className={`text-right text-sm ${r.temperatura_interior && r.temperatura_interior > 30 ? 'text-red-600 font-semibold' : ''}`}>{r.temperatura_interior?.toFixed(1) ?? '—'}</TableCell>
-                      <TableCell className="text-right text-sm">{r.temperatura_exterior?.toFixed(1) ?? '—'}</TableCell>
-                      <TableCell className={`text-right text-sm ${r.humedad_interior && (r.humedad_interior > 85 || r.humedad_interior < 40) ? 'text-amber-600 font-semibold' : ''}`}>{r.humedad_interior?.toFixed(1) ?? '—'}</TableCell>
-                      <TableCell className={`text-right text-sm ${r.nh3_ppm && r.nh3_ppm > 25 ? 'text-red-600 font-semibold' : ''}`}>{r.nh3_ppm?.toFixed(1) ?? '—'}</TableCell>
-                      <TableCell className={`text-right text-sm ${r.co2_ppm && r.co2_ppm > 3000 ? 'text-red-600 font-semibold' : ''}`}>{r.co2_ppm?.toFixed(0) ?? '—'}</TableCell>
-                      <TableCell className="text-right text-sm">{r.lux_intensidad?.toFixed(0) ?? '—'}</TableCell>
+                      <TableCell className={`text-right text-sm ${r.temperatura_interior && r.temperatura_interior > 30 ? 'text-red-600 font-semibold' : ''}`}>{fijo(r.temperatura_interior, 1) ?? '—'}</TableCell>
+                      <TableCell className="text-right text-sm">{fijo(r.temperatura_exterior, 1) ?? '—'}</TableCell>
+                      <TableCell className={`text-right text-sm ${r.humedad_interior && (r.humedad_interior > 85 || r.humedad_interior < 40) ? 'text-amber-600 font-semibold' : ''}`}>{fijo(r.humedad_interior, 1) ?? '—'}</TableCell>
+                      <TableCell className={`text-right text-sm ${r.nh3_ppm && r.nh3_ppm > 25 ? 'text-red-600 font-semibold' : ''}`}>{fijo(r.nh3_ppm, 1) ?? '—'}</TableCell>
+                      <TableCell className={`text-right text-sm ${r.co2_ppm && r.co2_ppm > 3000 ? 'text-red-600 font-semibold' : ''}`}>{fijo(r.co2_ppm, 0) ?? '—'}</TableCell>
+                      <TableCell className="text-right text-sm">{fijo(r.lux_intensidad, 0) ?? '—'}</TableCell>
                       <TableCell><Badge variant="secondary" className="text-[10px]">{r.fuente === 'sensor' ? 'Sensor' : 'Manual'}</Badge></TableCell>
                       <TableCell>
                         <Button

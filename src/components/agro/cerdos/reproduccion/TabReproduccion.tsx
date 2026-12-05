@@ -38,6 +38,7 @@ import AdopcionModal from './AdopcionModal'
 import TrasladarCerdaModal from './TrasladarCerdaModal'
 import ResumenNaveCria from './ResumenNaveCria'
 import type { MotivoTraslado } from '@/lib/trasladosCerdas'
+import { fijo } from '@/lib/numeros'
 
 type LoteCerdos = Database['public']['Tables']['lotes_cerdos']['Row']
 type Reproductora = Database['public']['Tables']['reproductoras_cerdos']['Row']
@@ -184,7 +185,7 @@ export default function TabReproduccion({ loteActual, onLoteUpdated, nave, naves
   const promedioNacidosVivos = partos.length > 0 ? (nacidosVivosTotal / partos.length).toFixed(1) : null
   const nacidosTotales = partos.reduce((s, p) => s + p.nacidos_vivos + p.nacidos_muertos + p.momificados, 0)
   const mortalidadNacimiento = nacidosTotales > 0
-    ? (((nacidosTotales - nacidosVivosTotal) / nacidosTotales) * 100).toFixed(1)
+    ? fijo(((nacidosTotales - nacidosVivosTotal) / nacidosTotales) * 100, 1)
     : null
   const destetadosTotal = destetes.reduce((s, d) => s + d.lechones_destetados, 0)
 

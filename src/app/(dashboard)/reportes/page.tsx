@@ -2,8 +2,7 @@
 
 import { useState } from 'react'
 import { useFinca } from '@/components/agro/FincaProvider'
-import { useRolFinca } from '@/components/agro/RolProvider'
-import { permisos } from '@/lib/roles'
+import { usePermisos } from '@/components/agro/RolProvider'
 import AccesoRestringido from '@/components/agro/AccesoRestringido'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Ic } from '@/components/ui/icon'
@@ -22,7 +21,7 @@ import { ESPECIES_FINCA, especiesDeFinca, nombreSeccion, type EspecieFinca } fro
  */
 export default function ReportesPage() {
   const { fincaActual, loading } = useFinca()
-  const { verDinero, verReportes, verProduccion } = permisos(useRolFinca())
+  const { verDinero, verReportes, verProduccion } = usePermisos()
   const [vista, setVista] = useState<EspecieFinca | 'finca' | 'historia' | 'lineas' | 'precio'>('finca')
   if (loading || !fincaActual) return <div className="p-4 md:p-8"><Skeleton className="h-64 rounded-xl" /></div>
   // El operario y el recolector no ven reportes; el zootecnista ve la producción

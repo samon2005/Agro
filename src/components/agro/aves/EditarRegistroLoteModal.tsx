@@ -37,7 +37,8 @@ export default function EditarRegistroLoteModal({ lote, verDinero, onClose, onGu
   const [costo, setCosto] = useState<Costo | null>(null)
   const [form, setForm] = useState({
     llegada: (lote.llegada ?? 'pollitas_dia') as Llegada,
-    aves_iniciales: txt(lote.aves_iniciales),
+    // Las contadas; los lotes de antes de CB-15 no las tienen y su aves_iniciales es lo contado
+    aves_iniciales: txt(lote.aves_contadas ?? lote.aves_iniciales),
     aves_facturadas: txt(lote.aves_facturadas),
     aves_muertas_llegada: txt(lote.aves_muertas_llegada),
     costo_total: '',
@@ -65,13 +66,17 @@ export default function EditarRegistroLoteModal({ lote, verDinero, onClose, onGu
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [lote.id, verDinero])
 
-  const aves = Number(form.aves_iniciales) || 0
+  // CB-15: el lote arranca con las vivas = contadas − muertas en el transporte
+  const contadas = Number(form.aves_iniciales) || 0
+  const muertasLlegada = Number(form.aves_muertas_llegada) || 0
+  const aves = Math.max(0, contadas - muertasLlegada)
   const facturadas = Number(form.aves_facturadas) || 0
   const delta = aves - lote.aves_iniciales
 
   async function guardar() {
     const n = (v: string) => (v.trim() !== '' && Number.isFinite(Number(v)) ? Number(v) : null)
-    if (!(aves > 0)) { toast.error('Escribe cuántas aves entraron'); return }
+    if (!(contadas > 0)) { toast.error('Escribe cuántas aves entraron'); return }
+    if (muertasLlegada >= contadas) { toast.error('Las muertas en el transporte no pueden ser tantas como las contadas'); return }
     if (lote.aves_actuales + delta < 0) { toast.error(`Ya murieron o salieron ${lote.aves_iniciales - lote.aves_actuales} aves: no pueden haber entrado menos de esas`); return }
     const pct = n(form.uniformidad_llegada_pct)
     if (pct != null && (pct < 0 || pct > 100)) { toast.error('La uniformidad va de 0 a 100 %'); return }
@@ -79,6 +84,7 @@ export default function EditarRegistroLoteModal({ lote, verDinero, onClose, onGu
     const { data, error } = await supabase.from('lotes_aves').update({
       llegada: form.llegada,
       aves_iniciales: aves,
+      aves_contadas: contadas,
       // Las vivas se corrigen con la misma diferencia: lo que ya murió o salió no cambia
       aves_actuales: lote.aves_actuales + delta,
       aves_facturadas: n(form.aves_facturadas),
@@ -145,13 +151,18 @@ export default function EditarRegistroLoteModal({ lote, verDinero, onClose, onGu
           <div className="space-y-1">
             <Label>Aves facturadas</Label>
             <Input type="number" min="0" value={form.aves_facturadas} onChange={e => set('aves_facturadas', e.target.value)} />
-            {facturadas > 0 && aves > 0 && facturadas !== aves && (
-              <p className="text-xs text-amber-700">{Math.abs(facturadas - aves).toLocaleString('es-CO')} {facturadas > aves ? 'menos de las facturadas' : 'más de las facturadas'}</p>
+            {facturadas > 0 && contadas > 0 && facturadas !== contadas && (
+              <p className="text-xs text-amber-700">{Math.abs(facturadas - contadas).toLocaleString('es-CO')} {facturadas > contadas ? 'menos de las facturadas' : 'más de las facturadas'}</p>
             )}
           </div>
           <div className="space-y-1">
-            <Label>Muertas o débiles en el transporte</Label>
+            <Label>Muertas en el transporte</Label>
             <Input type="number" min="0" value={form.aves_muertas_llegada} onChange={e => set('aves_muertas_llegada', e.target.value)} />
+            {contadas > 0 && (
+              <p className={cn('text-xs', muertasLlegada >= contadas ? 'text-red-600' : 'text-gray-500')}>
+                {muertasLlegada >= contadas ? 'No pueden ser tantas como las contadas' : <>Aves vivas al ingreso: <strong>{aves.toLocaleString('es-CO')}</strong></>}
+              </p>
+            )}
           </div>
           {verDinero && (
             <div className="space-y-1">

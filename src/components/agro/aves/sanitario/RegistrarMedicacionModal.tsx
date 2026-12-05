@@ -11,6 +11,7 @@ import { CurrencyInput } from '@/components/ui/currency-input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { calcularFechaLiberacion } from '@/lib/sanitario'
 import EncargadoSelect from '@/components/agro/EncargadoSelect'
+import { useVerDinero } from '@/components/agro/RolProvider'
 import { toSelectItems } from '@/lib/utils'
 import type { Database } from '@/types/database'
 import { hoyLocal, aFechaLocal, desdeFechaLocal } from '@/lib/fechas'
@@ -74,6 +75,7 @@ function splitDosis(dosis: string): [string, string] {
 }
 
 export default function RegistrarMedicacionModal({ open, onClose, loteId, fincaId, eventoClinicoId, medicacionExistente, onCreated, onCrearEvento, enPreparacion }: Props) {
+  const verDinero = useVerDinero()
   const supabase = createClient()
   const [loading, setLoading] = useState(false)
   const [form, setForm] = useState(() => defaultForm(medicacionExistente))
@@ -363,10 +365,12 @@ export default function RegistrarMedicacionModal({ open, onClose, loteId, fincaI
                 <Input placeholder="¿Por qué se aplica?" value={form.motivo} onChange={e => set('motivo', e.target.value)} />
               </div>
             )}
-            <div className="space-y-1">
-              <Label>Costo</Label>
-              <CurrencyInput placeholder="0" value={form.costo} onValueChange={v => set('costo', v)} />
-            </div>
+            {verDinero && (
+              <div className="space-y-1">
+                <Label>Costo</Label>
+                <CurrencyInput placeholder="0" value={form.costo} onValueChange={v => set('costo', v)} />
+              </div>
+            )}
             <div className="space-y-1">
               <Label>Proveedor</Label>
               <Input placeholder="¿Dónde se compró?" value={form.proveedor} onChange={e => set('proveedor', e.target.value)} />

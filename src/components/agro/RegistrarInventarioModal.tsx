@@ -11,6 +11,8 @@ import { Textarea } from '@/components/ui/textarea'
 import { CurrencyInput } from '@/components/ui/currency-input'
 import { toast } from 'sonner'
 import { Ic } from '@/components/ui/icon'
+import { useVerDinero } from '@/components/agro/RolProvider'
+import { normalizaCategoria, CATEGORIAS_FUERA_DE_INVENTARIO } from '@/lib/inventario'
 
 const UNIDADES = ['kg', 'g', 'litros', 'ml', 'unidades', 'bultos', 'cajas', 'dosis', 'metros']
 
@@ -21,16 +23,17 @@ type Props = {
   onClose: () => void
   fincaId: string
   categoriaSugerida?: string
+  /** Categorías de siempre que salen aunque la finca aún no las haya creado */
+  categoriasBase?: string[]
   onCreated: () => void
 }
 
-export default function RegistrarInventarioModal({ open, onClose, fincaId, categoriaSugerida, onCreated }: Props) {
+export default function RegistrarInventarioModal({ open, onClose, fincaId, categoriaSugerida, categoriasBase = [], onCreated }: Props) {
+  const verDinero = useVerDinero()
   const [loading, setLoading] = useState(false)
   const [categorias, setCategorias] = useState<Categoria[]>([])
   const [categoriaId, setCategoriaId] = useState('')
   const [unidad, setUnidad] = useState('')
-  const [nuevaCategoria, setNuevaCategoria] = useState('')
-  const [creandoCategoria, setCreandoCategoria] = useState(false)
   const [sinVencimiento, setSinVencimiento] = useState(false)
   const [precioUnitario, setPrecioUnitario] = useState('')
   const formRef = useRef<HTMLFormElement>(null)
@@ -40,38 +43,24 @@ export default function RegistrarInventarioModal({ open, onClose, fincaId, categ
     formRef.current?.reset()
     setCategoriaId('')
     setUnidad('')
-    setNuevaCategoria('')
     setSinVencimiento(false)
     setPrecioUnitario('')
     const supabase = createClient()
     supabase.from('inventario_categorias').select('*').eq('finca_id', fincaId).order('nombre')
       .then(({ data }) => {
-        setCategorias(data ?? [])
+        // CB-24: el huevo y el alimento no van en Inventario
+        const reales = (data ?? []).filter(c => !CATEGORIAS_FUERA_DE_INVENTARIO.includes(normalizaCategoria(c.nombre)))
+        // Las de siempre que falten salen igual; se crean al guardar el ítem
+        const faltan = categoriasBase.filter(b => !reales.some(c => normalizaCategoria(c.nombre) === normalizaCategoria(b)))
+        const todas = [...reales, ...faltan.map(b => ({ id: `nueva:${b}`, nombre: b }))].sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'))
+        setCategorias(todas)
         if (categoriaSugerida) {
-          const existente = (data ?? []).find(c => c.nombre.toLowerCase() === categoriaSugerida.toLowerCase())
-          if (existente) setCategoriaId(existente.id)
-          else setNuevaCategoria(categoriaSugerida)
+          const sug = todas.find(c => normalizaCategoria(c.nombre) === normalizaCategoria(categoriaSugerida))
+          if (sug) setCategoriaId(sug.id)
         }
       })
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, fincaId, categoriaSugerida])
-
-  async function crearCategoria() {
-    if (!nuevaCategoria.trim()) return
-    setCreandoCategoria(true)
-    const supabase = createClient()
-    const { data, error } = await supabase.from('inventario_categorias').insert({
-      finca_id: fincaId,
-      nombre: nuevaCategoria.trim(),
-    }).select().single()
-
-    if (!error && data) {
-      setCategorias(prev => [...prev, data])
-      setCategoriaId(data.id)
-      setNuevaCategoria('')
-      toast.success('Categoría creada')
-    }
-    setCreandoCategoria(false)
-  }
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
@@ -79,9 +68,18 @@ export default function RegistrarInventarioModal({ open, onClose, fincaId, categ
     const form = new FormData(e.currentTarget)
     const supabase = createClient()
 
+    // Una categoría de siempre que la finca aún no tenía: se crea ahora
+    let catId: string | null = categoriaId || null
+    if (catId?.startsWith('nueva:')) {
+      const { data: creada, error: errCat } = await supabase.from('inventario_categorias')
+        .insert({ finca_id: fincaId, nombre: catId.slice(6) }).select('id').single()
+      if (errCat || !creada) { toast.error('No se pudo crear la categoría'); setLoading(false); return }
+      catId = creada.id
+    }
+
     const { error } = await supabase.from('inventario').insert({
       finca_id: fincaId,
-      categoria_id: categoriaId || null,
+      categoria_id: catId,
       nombre: form.get('nombre') as string,
       descripcion: form.get('descripcion') as string || null,
       unidad_medida: unidad || null,
@@ -134,17 +132,7 @@ export default function RegistrarInventarioModal({ open, onClose, fincaId, categ
                 </SelectContent>
               </Select>
             </div>
-            <div className="flex gap-2 mt-1">
-              <Input
-                placeholder="Nueva categoría..."
-                value={nuevaCategoria}
-                onChange={e => setNuevaCategoria(e.target.value)}
-                className="text-sm"
-              />
-              <Button type="button" variant="outline" size="sm" onClick={crearCategoria} disabled={creandoCategoria || !nuevaCategoria.trim()}>
-                + Crear
-              </Button>
-            </div>
+            <p className="text-xs text-gray-500">Para una categoría nueva usa «Agregar categoría» arriba en Inventario.</p>
           </div>
 
           <div className="grid grid-cols-2 gap-3">
@@ -172,10 +160,12 @@ export default function RegistrarInventarioModal({ open, onClose, fincaId, categ
               <Label htmlFor="cantidad_minima">Stock Mínimo (alerta)</Label>
               <Input id="cantidad_minima" name="cantidad_minima" type="number" step="0.001" defaultValue="0" />
             </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="precio_unitario">Precio Unitario</Label>
-              <CurrencyInput value={precioUnitario} onValueChange={setPrecioUnitario} placeholder="Ej: 15000" />
-            </div>
+            {verDinero && (
+              <div className="space-y-1.5">
+                <Label htmlFor="precio_unitario">Precio Unitario</Label>
+                <CurrencyInput value={precioUnitario} onValueChange={setPrecioUnitario} placeholder="Ej: 15000" />
+              </div>
+            )}
           </div>
 
           <div className="grid grid-cols-2 gap-3">

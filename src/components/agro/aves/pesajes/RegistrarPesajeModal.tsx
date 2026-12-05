@@ -9,6 +9,9 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { hoyLocal } from '@/lib/fechas'
 import type { Database } from '@/types/database'
+import { resumenPesaje } from '@/lib/engordeCerdos'
+import { fijo } from '@/lib/numeros'
+import { Textarea } from '@/components/ui/textarea'
 
 type Pesaje = Database['public']['Tables']['pesos_lote_aves']['Row']
 
@@ -22,25 +25,33 @@ interface Props {
   avesActuales: number
   /** El pesaje que se edita; sin él se registra uno nuevo */
   pesajeExistente?: Pesaje | null
-  onGuardado: () => void
+  /** Con la fecha del pesaje nuevo, para proponer el siguiente (CB-33) */
+  onGuardado: (fechaNueva: string | null) => void
 }
 
 function formVacio(p?: Pesaje | null) {
   return {
     fecha: p?.fecha ?? hoyLocal(),
-    aves_pesadas: p ? String(p.aves_pesadas) : '',
-    peso_promedio_g: p ? String(p.peso_promedio_g) : '',
-    peso_minimo_g: p?.peso_minimo_g != null ? String(p.peso_minimo_g) : '',
-    peso_maximo_g: p?.peso_maximo_g != null ? String(p.peso_maximo_g) : '',
-    uniformidad_pct: p?.uniformidad_pct != null ? String(p.uniformidad_pct) : '',
+    pesos: p?.pesos_g?.length ? p.pesos_g.map(x => String(x).replace('.', ',')).join(' ') : '',
     observaciones: p?.observaciones ?? '',
   }
 }
 
 /**
- * No se pesa todo el galpón: se toma una muestra de aves, se pesan y se anota el
- * promedio. Mínimo, máximo y uniformidad son opcionales, para quien los lleve.
+ * Los pesos de cada ave pesada (CB-31). No se pesa todo el galpón: se toma una
+ * muestra y la app saca sola aves pesadas, promedio, mínimo, máximo, uniformidad y CV.
  */
+export function leerPesosAves(texto: string): { pesos: number[]; malos: string[] } {
+  const partes = texto.split(/[\s;]+/).map(x => x.trim()).filter(Boolean)
+  const pesos: number[] = []
+  const malos: string[] = []
+  for (const x of partes) {
+    // Coma o punto decimal: "1029,5" o "1029.5"
+    const n = Number(x.replace(',', '.'))
+    if (Number.isFinite(n) && n > 0) pesos.push(n); else malos.push(x)
+  }
+  return { pesos, malos }
+}
 export default function RegistrarPesajeModal({
   open, onClose, loteId, fincaId, fechaEntrada, avesActuales, pesajeExistente, onGuardado,
 }: Props) {
@@ -60,39 +71,41 @@ export default function RegistrarPesajeModal({
 
   // Muestra sugerida: el 1 % del lote, sin bajar de 50 aves ni pasar del lote
   const muestraSugerida = Math.min(avesActuales, Math.max(50, Math.ceil(avesActuales * 0.01)))
-  const pesadas = Number(form.aves_pesadas) || 0
+  const { pesos, malos } = leerPesosAves(form.pesos)
+  const resumen = resumenPesaje(pesos)
+  // Uniformidad y CV piden al menos 2 aves
+  const uniformidad = resumen && resumen.n > 1 ? Math.round(resumen.uniformidadPct * 10) / 10 : null
+  // Un pesaje viejo, registrado solo con el promedio: si no se escriben pesos, se queda como estaba
+  const sinPesosViejo = !!pesajeExistente && !pesajeExistente.pesos_g?.length && form.pesos.trim() === ''
+  const pesadas = sinPesosViejo ? pesajeExistente!.aves_pesadas : pesos.length
   const pctMuestra = avesActuales > 0 && pesadas > 0 ? (pesadas / avesActuales) * 100 : null
 
   async function guardar(e: React.FormEvent) {
     e.preventDefault()
-    const promedio = Number(form.peso_promedio_g)
-    const minimo = form.peso_minimo_g ? Number(form.peso_minimo_g) : null
-    const maximo = form.peso_maximo_g ? Number(form.peso_maximo_g) : null
-    const uniformidad = form.uniformidad_pct ? Number(form.uniformidad_pct) : null
 
     if (!form.fecha) { toast.error('Indica la fecha del pesaje'); return }
     if (form.fecha > hoyLocal()) { toast.error('No se puede registrar un pesaje en una fecha futura'); return }
     if (form.fecha < fechaEntrada) { toast.error('La fecha es anterior a la entrada de las aves al galpón'); return }
-    if (!(pesadas > 0) || !Number.isInteger(pesadas)) { toast.error('Indica cuántas aves se pesaron'); return }
+    if (malos.length > 0) { toast.error(`Revisa estos pesos: ${malos.slice(0, 5).join(', ')}. Van en gramos, mayores que 0`); return }
+    if (!sinPesosViejo && !resumen) { toast.error('Escribe el peso de cada ave pesada, separados por espacio'); return }
     if (pesadas > avesActuales) { toast.error(`En el galpón hay ${avesActuales.toLocaleString('es-CO')} aves: no se pueden pesar más`); return }
-    if (!(promedio > 0)) { toast.error('Indica el peso promedio en gramos'); return }
-    if (minimo != null && minimo > promedio) { toast.error('El peso mínimo no puede ser mayor que el promedio'); return }
-    if (maximo != null && maximo < promedio) { toast.error('El peso máximo no puede ser menor que el promedio'); return }
-    if (uniformidad != null && (uniformidad < 0 || uniformidad > 100)) { toast.error('La uniformidad va de 0 a 100 %'); return }
 
     setGuardando(true)
-    const payload = {
-      fecha: form.fecha,
-      aves_pesadas: pesadas,
-      peso_promedio_g: promedio,
-      peso_minimo_g: minimo,
-      peso_maximo_g: maximo,
-      uniformidad_pct: uniformidad,
-      observaciones: form.observaciones.trim() || null,
-    }
+    const payload = sinPesosViejo
+      ? { fecha: form.fecha, observaciones: form.observaciones.trim() || null }
+      : {
+          fecha: form.fecha,
+          aves_pesadas: resumen!.n,
+          peso_promedio_g: Math.round(resumen!.promedio * 10) / 10,
+          peso_minimo_g: resumen!.minimo,
+          peso_maximo_g: resumen!.maximo,
+          uniformidad_pct: uniformidad,
+          pesos_g: pesos,
+          observaciones: form.observaciones.trim() || null,
+        }
     const { error } = pesajeExistente
       ? await supabase.from('pesos_lote_aves').update(payload).eq('id', pesajeExistente.id)
-      : await supabase.from('pesos_lote_aves').insert({ ...payload, lote_id: loteId, finca_id: fincaId })
+      : await supabase.from('pesos_lote_aves').insert({ ...(payload as Database['public']['Tables']['pesos_lote_aves']['Insert']), lote_id: loteId, finca_id: fincaId })
     setGuardando(false)
 
     if (error) {
@@ -102,7 +115,7 @@ export default function RegistrarPesajeModal({
       return
     }
     toast.success(pesajeExistente ? 'Pesaje actualizado' : 'Pesaje registrado')
-    onGuardado()
+    onGuardado(pesajeExistente ? null : form.fecha)
     onClose()
   }
 
@@ -112,7 +125,7 @@ export default function RegistrarPesajeModal({
         <DialogHeader>
           <DialogTitle>{pesajeExistente ? 'Editar pesaje' : 'Registrar pesaje'}</DialogTitle>
           <p className="text-sm text-gray-500">
-            Pesa una muestra de aves de distintos puntos del galpón y anota el promedio.
+            Pesa una muestra de aves de distintos puntos del galpón y escribe el peso de cada una.
           </p>
         </DialogHeader>
         <form onSubmit={guardar} className="space-y-4">
@@ -122,13 +135,8 @@ export default function RegistrarPesajeModal({
               <Input type="date" min={fechaEntrada} max={hoyLocal()} value={form.fecha} onChange={e => set('fecha', e.target.value)} />
             </div>
             <div className="space-y-1">
-              <Label>Aves pesadas *</Label>
-              <Input
-                type="number" min="1" step="1" max={avesActuales}
-                placeholder={String(muestraSugerida)}
-                value={form.aves_pesadas}
-                onChange={e => set('aves_pesadas', e.target.value)}
-              />
+              <Label>Aves pesadas</Label>
+              <p className="flex h-9 items-center text-sm font-semibold tabular-nums text-gray-800">{pesadas > 0 ? pesadas.toLocaleString('es-CO') : '—'}</p>
               <p className="text-[0.6875rem] text-gray-400">
                 {pctMuestra != null
                   ? `${pctMuestra.toLocaleString('es-CO', { maximumFractionDigits: 1 })} % del galpón`
@@ -136,22 +144,30 @@ export default function RegistrarPesajeModal({
               </p>
             </div>
             <div className="col-span-2 space-y-1">
-              <Label>Peso promedio (g) *</Label>
-              <Input type="number" min="1" step="0.1" placeholder="Ej: 1250" value={form.peso_promedio_g} onChange={e => set('peso_promedio_g', e.target.value)} />
+              <Label>Peso de cada ave (g) *</Label>
+              <Textarea rows={3} placeholder="Ej: 960 975 1000 1010 1020" value={form.pesos} onChange={e => set('pesos', e.target.value)} />
+              <p className="text-[0.6875rem] text-gray-400">Separados por espacio. Acepta coma o punto decimal (1029,5).</p>
+              {sinPesosViejo && (
+                <p className="text-xs text-amber-700">
+                  Este pesaje se anotó solo con el promedio ({fijo(pesajeExistente!.peso_promedio_g, 1)} g). Si escribes los pesos, se recalcula.
+                </p>
+              )}
             </div>
-            <div className="space-y-1">
-              <Label>Peso mínimo (g)</Label>
-              <Input type="number" min="1" step="0.1" value={form.peso_minimo_g} onChange={e => set('peso_minimo_g', e.target.value)} />
-            </div>
-            <div className="space-y-1">
-              <Label>Peso máximo (g)</Label>
-              <Input type="number" min="1" step="0.1" value={form.peso_maximo_g} onChange={e => set('peso_maximo_g', e.target.value)} />
-            </div>
-            <div className="col-span-2 space-y-1">
-              <Label>Uniformidad (%)</Label>
-              <Input type="number" min="0" max="100" step="0.1" placeholder="Ej: 85" value={form.uniformidad_pct} onChange={e => set('uniformidad_pct', e.target.value)} />
-              <p className="text-[0.6875rem] text-gray-400">Porcentaje de la muestra que quedó dentro de ±10 % del promedio</p>
-            </div>
+            {resumen && (
+              <div className="col-span-2 grid grid-cols-3 gap-2 rounded-lg bg-gray-50 p-3 text-center text-xs">
+                <div><p className="text-gray-500">Promedio</p><p className="text-sm font-semibold tabular-nums">{fijo(resumen.promedio, 1)} g</p></div>
+                <div><p className="text-gray-500">Mínimo · máximo</p><p className="text-sm font-semibold tabular-nums">{fijo(resumen.minimo, 0)} · {fijo(resumen.maximo, 0)} g</p></div>
+                <div>
+                  <p className="text-gray-500">Uniformidad</p>
+                  <p className="text-sm font-semibold tabular-nums">{uniformidad != null ? `${fijo(uniformidad, 1)} %` : '—'}</p>
+                </div>
+                <p className="col-span-3 text-[0.6875rem] text-gray-500">
+                  {uniformidad != null
+                    ? `Rango ±10 %: de ${fijo(resumen.promedio * 0.9, 1)} a ${fijo(resumen.promedio * 1.1, 1)} g · CV ${fijo(resumen.cvPct, 1)} %`
+                    : 'Con un solo peso no se calcula la uniformidad'}
+                </p>
+              </div>
+            )}
             <div className="col-span-2 space-y-1">
               <Label>Observaciones</Label>
               <Input placeholder="Notas..." value={form.observaciones} onChange={e => set('observaciones', e.target.value)} />

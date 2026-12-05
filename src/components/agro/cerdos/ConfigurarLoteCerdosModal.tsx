@@ -11,6 +11,7 @@ import { CurrencyInput } from '@/components/ui/currency-input'
 import type { Database } from '@/types/database'
 import { edadTexto } from '@/lib/cerdos'
 import { Ic } from '@/components/ui/icon'
+import { useVerDinero } from '@/components/agro/RolProvider'
 
 type LoteCerdos = Database['public']['Tables']['lotes_cerdos']['Row']
 
@@ -23,6 +24,7 @@ interface Props {
 }
 
 export default function ConfigurarLoteCerdosModal({ open, onClose, lote, onUpdated, onDeleted }: Props) {
+  const verDinero = useVerDinero()
   const supabase = createClient()
   const [loading, setLoading] = useState(false)
   const [deleting, setDeleting] = useState(false)
@@ -159,10 +161,12 @@ export default function ConfigurarLoteCerdosModal({ open, onClose, lote, onUpdat
                   <Label>Fecha estimada de salida</Label>
                   <Input type="date" value={form.fecha_salida_estimada} onChange={e => set('fecha_salida_estimada', e.target.value)} />
                 </div>
-                <div className="space-y-1">
-                  <Label>Precio objetivo por kg</Label>
-                  <CurrencyInput placeholder="0" value={form.precio_kg_objetivo} onValueChange={v => set('precio_kg_objetivo', v)} />
-                </div>
+                {verDinero && (
+                  <div className="space-y-1">
+                    <Label>Precio objetivo por kg</Label>
+                    <CurrencyInput placeholder="0" value={form.precio_kg_objetivo} onValueChange={v => set('precio_kg_objetivo', v)} />
+                  </div>
+                )}
               </>
             )}
             <div className="space-y-1">

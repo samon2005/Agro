@@ -9,6 +9,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Ic } from '@/components/ui/icon'
 import type { Database } from '@/types/database'
+import { fijo } from '@/lib/numeros'
 
 type Macho = Database['public']['Tables']['machos_cerdos']['Row']
 
@@ -113,7 +114,7 @@ export default function MachosModal({ open, onClose, fincaId }: { open: boolean;
                 <span className="text-xs text-gray-500">
                   · {usos[m.id]?.servicios ?? 0} servicios
                   {usos[m.id]?.servicios ? ` · ${Math.round((usos[m.id].partos / usos[m.id].servicios) * 100)} % parieron` : ''}
-                  {usos[m.id]?.partos ? ` · ${(usos[m.id].vivos / usos[m.id].partos).toFixed(1)} vivos por parto` : ''}
+                  {usos[m.id]?.partos ? ` · ${fijo(usos[m.id].vivos / usos[m.id].partos, 1)} vivos por parto` : ''}
                 </span>
                 {!m.activo && <span className="rounded-full bg-gray-100 px-2 text-xs">Retirado</span>}
                 <span className="ml-auto flex gap-2 text-xs">

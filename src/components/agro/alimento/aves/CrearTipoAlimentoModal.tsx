@@ -11,6 +11,7 @@ import { Label } from '@/components/ui/label'
 import { CurrencyInput } from '@/components/ui/currency-input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import type { Database } from '@/types/database'
+import { useVerDinero } from '@/components/agro/RolProvider'
 
 type TipoAlimento = Database['public']['Tables']['tipos_alimento_aves']['Row']
 
@@ -46,12 +47,14 @@ function defaultForm(tipo?: TipoAlimento | null) {
     grasa_pct: tipo?.grasa_pct != null ? String(tipo.grasa_pct) : '',
     calcio_pct: tipo?.calcio_pct != null ? String(tipo.calcio_pct) : '',
     fosforo_pct: tipo?.fosforo_pct != null ? String(tipo.fosforo_pct) : '',
+    energia_metabolizable_kcal: tipo?.energia_metabolizable_kcal != null ? String(tipo.energia_metabolizable_kcal) : '',
     precio_bulto: tipo?.precio_bulto != null ? String(tipo.precio_bulto) : '',
     peso_bulto_kg: tipo?.peso_bulto_kg != null ? String(tipo.peso_bulto_kg) : '40',
   }
 }
 
 export default function CrearTipoAlimentoModal({ open, onClose, fincaId, tipoExistente, onCreated }: Props) {
+  const verDinero = useVerDinero()
   const supabase = createClient()
   const [loading, setLoading] = useState(false)
   const [form, setForm] = useState(() => defaultForm(tipoExistente))
@@ -79,6 +82,7 @@ export default function CrearTipoAlimentoModal({ open, onClose, fincaId, tipoExi
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
     if (!form.nombre.trim()) { toast.error('El nombre del alimento es requerido'); return }
+    if (form.energia_metabolizable_kcal.trim() !== '' && !(Number(form.energia_metabolizable_kcal) > 0)) { toast.error('La energía metabolizable va en kcal/kg, mayor que 0'); return }
 
     setLoading(true)
     const payload = {
@@ -89,6 +93,7 @@ export default function CrearTipoAlimentoModal({ open, onClose, fincaId, tipoExi
       grasa_pct: form.grasa_pct ? Number(form.grasa_pct) : null,
       calcio_pct: form.calcio_pct ? Number(form.calcio_pct) : null,
       fosforo_pct: form.fosforo_pct ? Number(form.fosforo_pct) : null,
+      energia_metabolizable_kcal: form.energia_metabolizable_kcal ? Number(form.energia_metabolizable_kcal) : null,
       precio_bulto: form.precio_bulto ? Number(form.precio_bulto) : null,
       peso_bulto_kg: form.peso_bulto_kg ? Number(form.peso_bulto_kg) : 40,
     }
@@ -155,9 +160,15 @@ export default function CrearTipoAlimentoModal({ open, onClose, fincaId, tipoExi
               <Input type="number" step="0.01" min="0" placeholder="Ej: 0.45" value={form.fosforo_pct} onChange={e => set('fosforo_pct', e.target.value)} />
             </div>
             <div className="space-y-1">
-              <Label>Precio por bulto</Label>
-              <CurrencyInput placeholder="0" value={form.precio_bulto} onValueChange={v => set('precio_bulto', v)} />
+              <Label>Energía metabolizable (kcal/kg)</Label>
+              <Input type="number" step="1" min="0" placeholder="Ej: 2750" value={form.energia_metabolizable_kcal} onChange={e => set('energia_metabolizable_kcal', e.target.value)} />
             </div>
+            {verDinero && (
+              <div className="space-y-1">
+                <Label>Precio por bulto</Label>
+                <CurrencyInput placeholder="0" value={form.precio_bulto} onValueChange={v => set('precio_bulto', v)} />
+              </div>
+            )}
             <div className="space-y-1">
               <Label>Peso del bulto (kg)</Label>
               <Input type="number" min="1" value={form.peso_bulto_kg} onChange={e => set('peso_bulto_kg', e.target.value)} />

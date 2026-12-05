@@ -8,6 +8,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { Ic } from '@/components/ui/icon'
 import { recalcularStockAlimentoAves, leerStockAlimentoAves, type StockAlimentoAves } from '@/lib/inventario'
 import type { Database } from '@/types/database'
+import { fijo } from '@/lib/numeros'
 
 type LoteAves = Database['public']['Tables']['lotes_aves']['Row']
 
@@ -93,7 +94,7 @@ export default function ResumenAlimentoGalpones({ fincaId }: Props) {
                         {consumoDia.toLocaleString('es-CO', { maximumFractionDigits: 1 })}
                       </span>
                       <span className="text-xs text-gray-500">
-                        kg al día{bultosDia ? ` · ${bultosDia.toFixed(2)} bultos` : ''}
+                        kg al día{bultosDia ? ` · ${fijo(bultosDia, 2)} bultos` : ''}
                       </span>
                     </div>
                     {sinEntradas ? (

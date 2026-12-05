@@ -11,6 +11,7 @@ import { CurrencyInput } from '@/components/ui/currency-input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { dbGenerico, type ConfigEspecie } from '@/lib/especiesConfig'
 import { hoyLocal } from '@/lib/fechas'
+import { useVerDinero } from '@/components/agro/RolProvider'
 
 export interface TipoAlimentoGenerico {
   id: string
@@ -60,6 +61,7 @@ function defaultForm(tipo?: TipoAlimentoGenerico | null) {
 }
 
 export default function CrearTipoAlimentoGenericoModal({ open, onClose, fincaId, loteId, config, tipoExistente, onCreated }: Props) {
+  const verDinero = useVerDinero()
   const supabase = createClient()
   const [loading, setLoading] = useState(false)
   const [form, setForm] = useState(() => defaultForm(tipoExistente))
@@ -214,10 +216,12 @@ export default function CrearTipoAlimentoGenericoModal({ open, onClose, fincaId,
               <Label>Fósforo (%)</Label>
               <Input type="number" step="0.01" min="0" placeholder="Ej: 0.45" value={form.fosforo_pct} onChange={e => set('fosforo_pct', e.target.value)} />
             </div>
-            <div className="space-y-1">
-              <Label>Precio por bulto</Label>
-              <CurrencyInput placeholder="0" value={form.precio_bulto} onValueChange={v => set('precio_bulto', v)} />
-            </div>
+            {verDinero && (
+              <div className="space-y-1">
+                <Label>Precio por bulto</Label>
+                <CurrencyInput placeholder="0" value={form.precio_bulto} onValueChange={v => set('precio_bulto', v)} />
+              </div>
+            )}
             <div className="space-y-1">
               <Label>Peso del bulto (kg)</Label>
               <Input type="number" min="1" value={form.peso_bulto_kg} onChange={e => set('peso_bulto_kg', e.target.value)} />
@@ -235,7 +239,7 @@ export default function CrearTipoAlimentoGenericoModal({ open, onClose, fincaId,
               </>
             )}
           </div>
-          {!tipoExistente && costoTotal > 0 && (
+          {verDinero && !tipoExistente && costoTotal > 0 && (
             <p className="text-xs text-gray-500 bg-gray-50 border border-gray-200 rounded-lg p-2">
               Esta entrada se registrará en Finanzas por <span className="font-semibold">{costoTotal.toLocaleString('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 })}</span> ({form.cantidad_entrada} bultos × precio por bulto)
             </p>

@@ -11,6 +11,7 @@ import { cn } from '@/lib/utils'
 import { hoyLocal } from '@/lib/fechas'
 import { lunesDe } from '@/lib/cierreSemanal'
 import type { Database } from '@/types/database'
+import { fijo } from '@/lib/numeros'
 
 type Precio = Database['public']['Tables']['precios_mercado_cerdos']['Row']
 type Venta = { fecha: string; precio_kg: number | null; tipo_venta: string; modo_precio: string }
@@ -102,7 +103,7 @@ export default function PrecioCerdo({ fincaId }: { fincaId: string }) {
           <p className="text-xs text-gray-500">Precio del mercado ({tipo === 'pie' ? 'en pie' : 'en canal'})</p>
           <p className="text-2xl font-semibold">{ultimo ? cop(ultimo.mercado!) : '—'}<span className="text-sm font-normal text-gray-500"> /kg</span></p>
           {cambio != null && (
-            <p className={cn('text-sm font-medium', cambio >= 0 ? 'text-green-700' : 'text-red-700')}>{cambio >= 0 ? '▲' : '▼'} {Math.abs(cambio).toFixed(1)} % frente a la semana anterior</p>
+            <p className={cn('text-sm font-medium', cambio >= 0 ? 'text-green-700' : 'text-red-700')}>{cambio >= 0 ? '▲' : '▼'} {fijo(Math.abs(cambio), 1)} % frente a la semana anterior</p>
           )}
         </div>
         <div className="superficie rounded-2xl p-4">
@@ -112,7 +113,7 @@ export default function PrecioCerdo({ fincaId }: { fincaId: string }) {
         </div>
         <div className="superficie rounded-2xl p-4">
           <p className="text-xs text-gray-500">Frente al mercado</p>
-          <p className={cn('text-2xl font-semibold', diferencia != null && diferencia < 0 ? 'text-red-700' : 'text-green-800')}>{diferencia != null ? `${diferencia >= 0 ? '+' : ''}${diferencia.toFixed(1)} %` : '—'}</p>
+          <p className={cn('text-2xl font-semibold', diferencia != null && diferencia < 0 ? 'text-red-700' : 'text-green-800')}>{diferencia != null ? `${diferencia >= 0 ? '+' : ''}${fijo(diferencia, 1)} %` : '—'}</p>
           <p className="text-xs text-gray-500">{diferencia != null ? (diferencia < 0 ? 'Vendes por debajo del mercado' : 'Vendes por encima del mercado') : 'Faltan semanas con los dos precios'}</p>
         </div>
       </div>

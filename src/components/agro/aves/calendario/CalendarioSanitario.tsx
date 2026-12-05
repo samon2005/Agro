@@ -28,7 +28,8 @@ export default function CalendarioSanitario({ fincaId }: { fincaId: string }) {
   const [mes, setMes] = useState(() => hoy.slice(0, 7))
   const [diaSel, setDiaSel] = useState<string>(hoy)
   const [galpon, setGalpon] = useState(TODOS)
-  const [ocultas, setOcultas] = useState<Set<CategoriaCalendario>>(new Set())
+  // CB-32: filtro por tipo de actividad (se eligen varios; sin elegir, salen todos)
+  const [elegidas, setElegidas] = useState<Set<CategoriaCalendario>>(new Set())
   const [vista, setVista] = useState<'mes' | 'lista'>('mes')
 
   useEffect(() => {
@@ -40,7 +41,7 @@ export default function CalendarioSanitario({ fincaId }: { fincaId: string }) {
 
   const lista = eventos?.fincaId === fincaId ? eventos.lista : null
   const galpones = useMemo(() => [...new Set((lista ?? []).map(e => e.galpon))].sort((a, b) => a.localeCompare(b, 'es', { numeric: true })), [lista])
-  const visibles = (lista ?? []).filter(e => !ocultas.has(e.categoria) && (galpon === TODOS || e.galpon === galpon))
+  const visibles = (lista ?? []).filter(e => (elegidas.size === 0 || elegidas.has(e.categoria)) && (galpon === TODOS || e.galpon === galpon))
 
   if (!lista) return <Skeleton className="h-96 w-full rounded-2xl" />
 
@@ -58,7 +59,7 @@ export default function CalendarioSanitario({ fincaId }: { fincaId: string }) {
   const proximos = visibles.filter(e => (e.hasta ?? e.fecha) >= hoy).slice(0, 60)
 
   function alternar(c: CategoriaCalendario) {
-    setOcultas(prev => {
+    setElegidas(prev => {
       const n = new Set(prev)
       if (n.has(c)) n.delete(c); else n.add(c)
       return n
@@ -72,7 +73,9 @@ export default function CalendarioSanitario({ fincaId }: { fincaId: string }) {
         <p className="text-gray-800">
           <span className="font-medium">{e.titulo}</span>
           <span className="text-gray-500"> · {e.galpon}</span>
-          {e.programado && <span className="ml-1.5 rounded bg-gray-100 px-1 text-[0.625rem] text-gray-500">programado</span>}
+          {e.programado
+            ? <span className="ml-1.5 rounded bg-sky-100 px-1 text-[0.625rem] text-sky-700">programado</span>
+            : <span className="ml-1.5 rounded bg-green-100 px-1 text-[0.625rem] text-green-700">hecho</span>}
         </p>
         <p className="text-xs text-gray-500">
           {INFO_CATEGORIA[e.categoria].t}
@@ -107,17 +110,26 @@ export default function CalendarioSanitario({ fincaId }: { fincaId: string }) {
         </div>
       </div>
 
-      {/* Leyenda: cada categoría se muestra u oculta */}
-      <div className="flex flex-wrap gap-1.5">
-        {CATEGORIAS_CALENDARIO.map(c => (
-          <button
-            key={c.v} onClick={() => alternar(c.v)}
-            className={cn('inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs', ocultas.has(c.v) ? 'bg-gray-50 text-gray-400 line-through' : c.color)}
-            title={ocultas.has(c.v) ? 'Mostrar' : 'Ocultar'}
-          >
-            <span className={cn('size-2 rounded-full', ocultas.has(c.v) ? 'bg-gray-300' : c.punto)} /> {c.t}
-          </button>
-        ))}
+      {/* Filtro por tipo de actividad: se eligen uno o varios; sin elegir, salen todos */}
+      <div className="flex flex-wrap items-center gap-1.5">
+        <span className="mr-1 text-xs font-medium text-gray-500">Tipo de actividad:</span>
+        <button
+          onClick={() => setElegidas(new Set())}
+          className={cn('rounded-full px-2.5 py-1 text-xs', elegidas.size === 0 ? 'bg-gray-800 text-white' : 'bg-gray-100 text-gray-600')}
+        >
+          Todas
+        </button>
+        {CATEGORIAS_CALENDARIO.map(c => {
+          const activa = elegidas.has(c.v)
+          return (
+            <button
+              key={c.v} onClick={() => alternar(c.v)} aria-pressed={activa}
+              className={cn('inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs', activa ? cn(c.color, 'ring-1 ring-current') : elegidas.size > 0 ? 'bg-gray-50 text-gray-400' : c.color)}
+            >
+              <span className={cn('size-2 rounded-full', c.punto)} /> {c.t}
+            </button>
+          )
+        })}
       </div>
 
       {vista === 'mes' ? (
@@ -167,7 +179,7 @@ export default function CalendarioSanitario({ fincaId }: { fincaId: string }) {
             <CardContent className="p-4">
               <p className="mb-1 text-sm font-semibold text-gray-800 first-letter:uppercase">{fechaLarga(diaSel)}</p>
               {delDia.length === 0
-                ? <p className="text-sm text-gray-400">Nada este día.</p>
+                ? <p className="text-sm text-gray-400">Sin actividades este día.</p>
                 : <div className="divide-y divide-gray-100">{delDia.map(e => <Fila key={e.id} e={e} />)}</div>}
             </CardContent>
           </Card>

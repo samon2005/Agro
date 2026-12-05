@@ -14,6 +14,8 @@ import { Ic } from '@/components/ui/icon'
 import { cn } from '@/lib/utils'
 import { LUGAR, USOS_CORRAL, llevaLugares } from '@/lib/instalaciones'
 import { usarCodigoFinca } from '@/lib/codigoFinca'
+import { TAMANOS_HUEVO } from '@/lib/huevos'
+import { CurrencyInput } from '@/components/ui/currency-input'
 
 const UNIDAD_OTRA = '__otra__'
 
@@ -59,6 +61,8 @@ export default function CrearFincaModal({ open, onCreated }: Props) {
   const [areaUnidad, setAreaUnidad] = useState('ha')
   const [unidadOtra, setUnidadOtra] = useState('')
   const [unidadesGuardadas, setUnidadesGuardadas] = useState<string[]>([])
+  // CB-09: precio de venta por huevo de cada tamaño, opcional (los mismos de Ventas de la finca)
+  const [preciosHuevo, setPreciosHuevo] = useState<Record<string, string>>({})
   // Los lugares de cada especie: galpones de las aves, naves de los cerdos
   const [lugares, setLugares] = useState<Partial<Record<EspecieFinca, GalponNuevo[]>>>({})
 
@@ -173,6 +177,8 @@ export default function CrearFincaModal({ open, onCreated }: Props) {
       latitud: coords?.lat ?? null,
       longitud: coords?.lon ?? null,
       propietario_id: user.id,
+      ...(especies.includes('aves_ponedoras') ? Object.fromEntries(TAMANOS_HUEVO.map(t =>
+        [`precio_huevo_${t.key}`, preciosHuevo[t.key] ? Number(preciosHuevo[t.key]) : null])) : {}),
     })
 
     if (error) {
@@ -356,6 +362,23 @@ export default function CrearFincaModal({ open, onCreated }: Props) {
                 <Ic n="mas" /> Agregar {lugar.singular}
               </Button>
             </div>
+            {especie === 'aves_ponedoras' && (
+              <div className="space-y-2 rounded-lg border border-gray-200 p-3">
+                <div>
+                  <p className="text-sm font-medium text-gray-800">Precio de venta por huevo <span className="font-normal text-gray-400">(opcional)</span></p>
+                  <p className="text-xs text-gray-500">Uno por tamaño. Puedes dejarlos vacíos y ponerlos después en Ventas de la finca.</p>
+                </div>
+                <div className="grid grid-cols-3 gap-2">
+                  {TAMANOS_HUEVO.map(t => (
+                    <div key={t.key} className="space-y-1">
+                      <Label className="text-xs">{t.label}</Label>
+                      <CurrencyInput placeholder="$" value={preciosHuevo[t.key] ?? ''}
+                        onValueChange={v => setPreciosHuevo(prev => ({ ...prev, [t.key]: v ?? '' }))} />
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
             {esCorral && (
               <p className="rounded-lg bg-gray-50 px-3 py-2 text-xs text-gray-500">
                 Una nave por etapa. Cría: {USOS_CORRAL.filter(u => u.grupo === 'cria').map(u => u.label.toLowerCase()).join(', ')}.

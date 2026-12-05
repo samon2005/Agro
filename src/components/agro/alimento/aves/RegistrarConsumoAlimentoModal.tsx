@@ -11,6 +11,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import type { Database } from '@/types/database'
 import { hoyLocal } from '@/lib/fechas'
 import { Ic } from '@/components/ui/icon'
+import { fijo } from '@/lib/numeros'
+import type { StockAlimentoAves } from '@/lib/inventario'
 
 type TipoAlimento = Database['public']['Tables']['tipos_alimento_aves']['Row']
 type ProduccionDiaria = Database['public']['Tables']['produccion_diaria_aves']['Row']
@@ -34,61 +36,109 @@ interface Props {
   posturaFraccion?: number
   /** Consumo que rige hoy en el galpón, para avisar si cambia */
   consumoActualKg?: number | null
+  /** Nombre del galpón, para el aviso a quienes reparten (CB-36) */
+  nombreGalpon?: string
+  /** Bodega de alimento: si el elegido no tiene existencias, se avisa y deja guardar (CB-35) */
+  stock?: StockAlimentoAves[]
+  /** CB-35: desde Alimento (toda la finca) se elige el galpón aquí */
+  galpones?: { id: string; nombre: string; aves_actuales: number; consumo_activo_kg: number | null }[]
   onCreated: () => void
 }
 
-function defaultForm(c?: ProduccionDiaria | null) {
+function defaultForm(c?: ProduccionDiaria | null, aves = 0) {
   return {
     fecha: c?.fecha ?? hoyLocal(),
     tipo_alimento_id: c?.tipo_alimento_id ?? '',
     alimento_kg: c ? String(c.alimento_kg) : '',
+    // CB-36: el consumo se escribe por ave (g/ave/día) o en kg del galpón
+    modo: (c || aves <= 0 ? 'kg' : 'g_ave') as 'kg' | 'g_ave',
+    g_ave: c && aves > 0 ? String(Math.round((Number(c.alimento_kg) * 1000 / aves) * 10) / 10) : '',
   }
 }
 
 export default function RegistrarConsumoAlimentoModal({
   open, onClose, loteId, fincaId, tiposAlimento, consumoExistente,
-  requerimientos, enPostura, avesActuales = 0, posturaFraccion = 0, consumoActualKg, onCreated,
+  requerimientos, enPostura, avesActuales: avesProp = 0, posturaFraccion = 0, consumoActualKg: consumoProp, nombreGalpon: nombreProp, stock, galpones, onCreated,
 }: Props) {
   const supabase = createClient()
+  const [galponId, setGalponId] = useState(loteId)
+  const elegido = galpones?.find(g => g.id === galponId)
+  const loteDestino = elegido?.id ?? loteId
+  const avesActuales = elegido ? elegido.aves_actuales : avesProp
+  const consumoActualKg = elegido ? elegido.consumo_activo_kg : consumoProp
+  const nombreGalpon = elegido ? elegido.nombre : nombreProp
   const [loading, setLoading] = useState(false)
-  const [form, setForm] = useState(() => defaultForm(consumoExistente))
+  const [form, setForm] = useState(() => defaultForm(consumoExistente, avesActuales))
 
-  useEffect(() => { if (open) setForm(defaultForm(consumoExistente)) }, [open, consumoExistente])
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => { if (open) { setForm(defaultForm(consumoExistente, avesActuales)); setGalponId(loteId) } }, [open, consumoExistente])
+
+  // kg del día = g por ave × aves actuales ÷ 1.000 (José, CB-36)
+  const kgCalculado = form.modo === 'g_ave'
+    ? Math.round((Number(form.g_ave) || 0) * avesActuales / 1000 * 100) / 100
+    : Number(form.alimento_kg) || 0
 
   function set(field: string, value: string | null) {
     setForm(prev => ({ ...prev, [field]: value ?? '' }))
   }
 
+  async function avisarRepartidores(kg: number) {
+    const galpon = nombreGalpon ?? 'El galpón'
+    // Quienes tienen tareas de alimentar en la finca; si alguna nombra este galpón, solo esas personas
+    const { data: tareas } = await supabase.from('tareas_operarios').select('operario_id, descripcion')
+      .eq('finca_id', fincaId).ilike('descripcion', '%aliment%').not('operario_id', 'is', null)
+    const todas = (tareas ?? []) as { operario_id: string; descripcion: string }[]
+    const delGalpon = nombreGalpon ? todas.filter(t => t.descripcion.toLowerCase().includes(nombreGalpon.toLowerCase())) : []
+    const personas = [...new Set((delGalpon.length ? delGalpon : todas).map(t => t.operario_id))]
+    if (personas.length === 0) {
+      toast.info('Nadie tiene tareas de alimentar en la finca: avisa a mano la nueva cantidad', { duration: 8000 })
+      return
+    }
+    const texto = `${galpon}: ahora ${fijo(kg, kg % 1 === 0 ? 0 : 1)} kg/día de alimento`
+    const { error } = await supabase.from('tareas_operarios').insert(personas.map(operario_id => ({
+      finca_id: fincaId, operario_id, descripcion: texto, fecha: hoyLocal(), prioridad: 'alta' as const, repetir: 'no' as const,
+      notas: 'Cambió el consumo del galpón. Reparte la nueva cantidad desde hoy.',
+    })))
+    if (error) toast.warning('No se pudo enviar el aviso a quienes reparten el alimento')
+    else toast.success(`Aviso enviado a ${personas.length} persona${personas.length === 1 ? '' : 's'}: "${texto}"`)
+  }
+
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
     if (!form.tipo_alimento_id) { toast.error('Selecciona el alimento consumido'); return }
-    if (!form.alimento_kg || Number(form.alimento_kg) <= 0) { toast.error('Ingresa el consumo en kg'); return }
+    if (avesActuales <= 0 && form.modo === 'g_ave') { toast.error('El galpón no tiene aves: el consumo daría 0 kg'); return }
+    if (form.modo === 'g_ave' && !(Number(form.g_ave) > 0)) { toast.error('Escribe los gramos por ave al día'); return }
+    if (!(kgCalculado > 0)) { toast.error('Ingresa el consumo en kg'); return }
+    const enBodega = stock?.find(x => x.tipo_alimento_id === form.tipo_alimento_id)
+    if (enBodega && enBodega.bultos_disponibles <= 0) {
+      toast.warning(`${enBodega.nombre} no tiene existencias en la bodega: registra una entrada de alimento`, { duration: 8000 })
+    }
 
     setLoading(true)
     const { data: existing } = await supabase
       .from('produccion_diaria_aves')
       .select('id')
-      .eq('lote_id', loteId)
+      .eq('lote_id', loteDestino)
       .eq('fecha', form.fecha)
       .maybeSingle()
 
     const payload = {
-      alimento_kg: Number(form.alimento_kg),
+      alimento_kg: kgCalculado,
       tipo_alimento_id: form.tipo_alimento_id,
     }
 
     const { error } = existing
       ? await supabase.from('produccion_diaria_aves').update(payload).eq('id', existing.id)
-      : await supabase.from('produccion_diaria_aves').insert({ ...payload, lote_id: loteId, finca_id: fincaId, fecha: form.fecha })
+      : await supabase.from('produccion_diaria_aves').insert({ ...payload, lote_id: loteDestino, finca_id: fincaId, fecha: form.fecha })
 
     // Este consumo queda como el activo del galpón: rige hasta que se registre otro,
     // y es el que limita cuántos kg se pueden repartir en los horarios.
-    const nuevoConsumo = Number(form.alimento_kg)
+    const nuevoConsumo = kgCalculado
     if (!error) {
       await supabase.from('lotes_aves').update({
         alimento_activo_id: form.tipo_alimento_id,
         consumo_activo_kg: nuevoConsumo,
-      }).eq('id', loteId)
+      }).eq('id', loteDestino)
 
       // El consumo cambió: NO se reparte solo. Se avisa para que el usuario ajuste
       // a mano las porciones de los horarios de alimentación y revise la recolección.
@@ -97,16 +147,19 @@ export default function RegistrarConsumoAlimentoModal({
 
       const [{ count: horariosAlim }, { count: horariosRecol }] = await Promise.all([
         supabase.from('horarios_alimentacion_aves').select('id', { count: 'exact', head: true })
-          .eq('lote_id', loteId).eq('activo', true),
+          .eq('lote_id', loteDestino).eq('activo', true),
         supabase.from('horarios_recoleccion_aves').select('id', { count: 'exact', head: true })
-          .eq('lote_id', loteId).eq('activo', true),
+          .eq('lote_id', loteDestino).eq('activo', true),
       ])
+
+      // CB-36: a quienes reparten el alimento de este galpón les llega la nueva cantidad (en Mis tareas)
+      if (cambio || anterior === 0) await avisarRepartidores(nuevoConsumo)
 
       if (cambio) {
         const subio = nuevoConsumo > anterior
         toast.warning(
-          `El consumo pasó de ${anterior} a ${nuevoConsumo} kg/día (${subio ? 'subió' : 'bajó'} ` +
-          `${Math.abs(nuevoConsumo - anterior).toFixed(1)} kg). Ajusta manualmente las porciones de los ` +
+          `El consumo pasó de ${fijo(anterior, 1)} a ${fijo(nuevoConsumo, 1)} kg/día (${subio ? 'subió' : 'bajó'} ` +
+          `${fijo(Math.abs(nuevoConsumo - anterior), 1)} kg). Ajusta manualmente las porciones de los ` +
           `${horariosAlim ?? 0} horarios de alimentación para que sumen el nuevo total.`,
           { duration: 10000 }
         )
@@ -156,6 +209,15 @@ export default function RegistrarConsumoAlimentoModal({
               las porciones manualmente.
             </p>
           </div>
+          {galpones && (
+            <div className="space-y-1">
+              <Label>Galpón *</Label>
+              <select value={galponId} onChange={e => setGalponId(e.target.value)} className="h-9 w-full rounded-lg border border-gray-200 bg-white px-2 text-sm">
+                {galpones.map(g => <option key={g.id} value={g.id}>{g.nombre} · {g.aves_actuales.toLocaleString('es-CO')} aves</option>)}
+              </select>
+              {avesActuales <= 0 && <p className="text-xs text-amber-700">Este galpón no tiene aves.</p>}
+            </div>
+          )}
           <div className="space-y-1">
             <Label>Fecha</Label>
             <Input type="date" value={form.fecha} onChange={e => set('fecha', e.target.value)} />
@@ -176,10 +238,29 @@ export default function RegistrarConsumoAlimentoModal({
             </Select>
           </div>
           <div className="space-y-1">
-            <Label>Consumo del día (kg) *</Label>
-            <Input type="number" min="0" step="0.1" placeholder="0.0" value={form.alimento_kg} onChange={e => set('alimento_kg', e.target.value)} />
+            <div className="flex items-center justify-between gap-2">
+              <Label>Consumo *</Label>
+              <div className="inline-flex rounded-lg bg-gray-100 p-0.5 text-xs">
+                {([['g_ave', 'g por ave al día'], ['kg', 'kg del galpón']] as const).map(([m, t]) => (
+                  <button key={m} type="button" onClick={() => set('modo', m)}
+                    className={`rounded-md px-2 py-1 ${form.modo === m ? 'bg-white font-medium shadow-sm' : 'text-gray-500'}`}>{t}</button>
+                ))}
+              </div>
+            </div>
+            {form.modo === 'g_ave' ? (
+              <>
+                <Input type="number" min="0" step="0.1" placeholder="Ej: 112" value={form.g_ave} onChange={e => set('g_ave', e.target.value)} />
+                <p className="text-xs text-gray-600">
+                  {avesActuales > 0
+                    ? <>= <strong>{fijo(kgCalculado, kgCalculado % 1 === 0 ? 0 : 1)} kg/día</strong> para {avesActuales.toLocaleString('es-CO')} aves ({fijo(Number(form.g_ave) || 0, 1)} g × aves ÷ 1.000)</>
+                    : 'El galpón no tiene aves.'}
+                </p>
+              </>
+            ) : (
+              <Input type="number" min="0" step="0.1" placeholder="0.0" value={form.alimento_kg} onChange={e => set('alimento_kg', e.target.value)} />
+            )}
             <p className="text-xs text-gray-400">
-              Es el total del galpón por día. En Horarios de alimentación decides cómo se raciona.
+              Es el total del galpón por día y queda fijo hasta que lo cambies. En Horarios de alimentación decides cómo se raciona.
             </p>
           </div>
 
@@ -188,13 +269,13 @@ export default function RegistrarConsumoAlimentoModal({
               <p className="text-xs font-semibold text-purple-800"><Ic n="huevo" /> Requerimiento con postura</p>
               <p className="text-xs text-purple-600">
                 Lo que necesita cada ave hoy: mantenimiento más lo que pide poner huevo
-                {posturaFraccion > 0 ? ` (postura al ${(posturaFraccion * 100).toFixed(0)}%)` : ''}.
+                {posturaFraccion > 0 ? ` (postura al ${fijo(posturaFraccion * 100, 0)}%)` : ''}.
               </p>
               <div className="grid grid-cols-2 gap-x-4 gap-y-1 pt-1">
                 {requerimientoProduccion.map(n => (
                   <div key={n.label} className="flex items-center justify-between text-xs">
                     <span className="text-purple-700">{n.label}</span>
-                    <span className="font-semibold text-purple-900">{n.total.toFixed(2)} g/ave</span>
+                    <span className="font-semibold text-purple-900">{fijo(n.total, 2)} g/ave</span>
                   </div>
                 ))}
               </div>
