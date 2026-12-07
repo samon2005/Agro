@@ -1,8 +1,8 @@
 # Contexto del software · En Granja
 
-Qué hace la app: pantallas, campos, roles y fórmulas. Describe la app con el lote CB-07 a CB-36 publicado (menos CB-30), sobre lo que ya estaba (hasta CB-06).
+Qué hace la app: pantallas, campos, roles y fórmulas. Describe la app con CB-01 a CB-36 (menos CB-30) y CB-61 a CB-66 publicados.
 
-**Publicado el:** 4 de diciembre de 2026
+**Publicado el:** 7 de diciembre de 2026
 
 **Cómo usar este archivo**
 - Cada sección empieza con `##` y su número. Cuando cambie una pantalla, se manda la sección completa con el mismo nombre para reemplazarla.
@@ -15,7 +15,12 @@ Qué hace la app: pantallas, campos, roles y fórmulas. Describe la app con el l
 
 - **No se registran fechas futuras.** Días pasados sí, pero nunca antes de la fecha de entrada del lote o grupo.
 - **Un día por lote.** Si el día ya existe, se edita; no se crea otro.
-- **La finca actual** se elige arriba. Todo lo que se ve es de esa finca.
+- **La finca actual** se elige arriba, en el menú. Todo lo que se ve es de esa finca.
+- **Menú lateral** (CB-65; todas las especies y todos los perfiles):
+  - **Computador:** el botón **Plegar menú** (abajo) lo deja solo con los íconos; el mismo botón lo despliega. Plegado se siguen viendo la campana y el nombre de la finca. Por defecto está desplegado.
+  - **Celular:** está escondido detrás del botón de las tres rayas. Se abre encima de la pantalla y se cierra solo al elegir una sección. La campana y el nombre de la finca están en la barra de arriba.
+  - La app recuerda cómo lo dejó cada persona en cada dispositivo. Plegarlo no cambia las secciones que ve cada perfil.
+- **Campana:** se actualiza al recargar la página y cada vez que se abre.
 - **Varias especies:** si la finca tiene más de una (aves, cerdos, pollo), el menú las separa y el Resumen tiene una pestaña por especie.
 - **Nombres según la especie:**
   - con una sola especie, la sección se llama por el lugar: "Galpones" (aves) o "Naves" (cerdos);
@@ -44,10 +49,12 @@ Cada persona tiene un rol o una categoría propia en la finca. Solo el administr
 
 **Permisos dentro de las pantallas**
 - **Ver dinero** (costos, ventas, precios, utilidad, rentabilidad): Administrador, Contador y Asesor. El Zootecnista y el Operario **no ven ni registran dinero** (CB-27): en vacunación, medicación, desinfección, equipos, entrada y tipo de alimento, registrar y cerrar lotes, lotes anteriores, configurar galpón e inventario no les sale ningún campo de costo o precio, y si el campo es obligatorio para los demás, a ellos no se les pide.
-- **Manejar lotes** (registrar aves, cerrar lotes, cambiar la salida, ajustar metas, importar Excel, poner o cambiar el consumo de alimento, programar pesajes): Administrador, Zootecnista y Asesor.
+- **Manejar lotes** (registrar aves, cerrar lotes, cambiar la salida, ajustar metas, importar Excel, crear, editar o borrar tipos de alimento de aves, poner o cambiar el consumo de alimento, programar pesajes): Administrador, Zootecnista y Asesor.
 - **Eliminar personas del equipo:** solo el Dueño (CB-08).
-- **Eliminar fincas:** solo la cuenta administradora de la plataforma (CB-07). Ni el Dueño ni el Administrador.
+- **Eliminar fincas** (CB-66): el Dueño, en su propia finca, y la cuenta administradora de la plataforma, en las fincas a su cargo. El Administrador y los demás perfiles no ven el botón.
+- **Registro de la finca por pasos** (CB-62, sección 4): lo ven el Dueño y el Administrador.
 - **Configurar la finca** (datos de la finca, galpones, naves, precios del huevo): solo el Administrador.
+  - **Falla conocida:** los datos de la finca (ubicación, área, precios del huevo y parámetros) hoy solo se guardan con la cuenta del Dueño. Los galpones y las naves sí los guarda también el Administrador. Para completar el paso 1 del registro (sección 4), pon la ubicación con la cuenta del Dueño.
 - **Parámetros de cerdos:** no los ve el Operario.
 - **Alertas de cerdos:** el Administrador y el Asesor ven todas. El Operario y el Zootecnista ven las de su trabajo diario (las marcadas para el encargado).
 - La base de datos también bloquea el dinero por rol: aunque alguien intente leerlo, no lo recibe.
@@ -58,7 +65,9 @@ Cada persona tiene un rol o una categoría propia en la finca. Solo el administr
 
 **Crear la finca:** nombre, ubicación (con el clima de la zona), área, especies y sus lugares iniciales (galpones o naves). En aves, opcional: **Precio de venta por huevo** de cada tamaño (C, B, A, AA, AAA, Jumbo), en $ por huevo (CB-09).
 
-**Eliminar finca** (CB-07): Datos de la finca → **Zona de peligro**. Solo la ve la cuenta administradora de la plataforma, en las fincas que tiene a cargo. Muestra lo que se pierde (personas, lotes, registros, ventas) y pide escribir el nombre de la finca. Se borra para siempre, con todo lo de la finca.
+**Orden del registro en una finca de aves ponedoras** (CB-62 y CB-63): información de la finca → alimento → lotes. Los equipos se registran en cualquier momento. La guía sale en Resumen (sección 4).
+
+**Eliminar finca** (CB-07 y CB-66; todas las especies): Resumen → Datos de la finca → **Zona de peligro** → **Eliminar finca**. La ven el Dueño, en su propia finca, y la cuenta administradora de la plataforma, en las fincas que tiene a cargo. Muestra lo que se pierde (lotes, registros diarios, ventas y personas) y pide escribir el nombre de la finca; si no coincide, no elimina. Se borra para siempre, con todo lo de la finca, y desaparece para todos. Si la persona tiene más fincas, la app pasa a otra.
 
 **Galpones y finca / Naves y finca** (botón en la sección de cada especie; solo el Administrador)
 - **Aves:** galpones con su área en m².
@@ -74,6 +83,18 @@ Cada persona tiene un rol o una categoría propia en la finca. Solo el administr
 ---
 
 ## 4. Resumen
+
+**Registra tu finca en orden** (CB-62; solo fincas con aves ponedoras; lo ven el Dueño y el Administrador). Sale arriba de todo, con 4 pasos. Cada uno dice **Hecho**, **Siguiente**, **Bloqueado** o **Disponible**, y al tocarlo lleva a su pantalla (los bloqueados no se tocan).
+
+| Paso | Queda hecho cuando | Espera a | Lleva a |
+|---|---|---|---|
+| 1. Información de la finca | Tiene ubicación (municipio, departamento o coordenadas) y al menos un galpón | — | Datos de la finca |
+| 2. Alimento | Hay al menos un alimento activo | Paso 1 | Alimento |
+| 3. Lotes | Hay al menos un lote registrado | Pasos 1 y 2 | Galpones |
+| 4. Equipo (las máquinas, no las personas) | Hay al menos un equipo | Nada: siempre está disponible | Inventario → Equipos |
+
+- Con los 4 hechos, desaparece y no vuelve a salir, aunque después se borre el alimento o el equipo. Las fincas que ya estaban completas no lo ven.
+- El orden es una guía: lo único que se bloquea de verdad es Galpones sin alimento (sección 5). El menú Alimento se puede abrir aunque falte el paso 1.
 
 La portada de la finca. De arriba abajo:
 1. **Pendientes de la finca:** las alertas.
@@ -91,7 +112,12 @@ La portada de la finca. De arriba abajo:
 
 ## 5. Galpones (aves ponedoras) → Registrar aves
 
-Se abre desde un galpón vacío con el botón **Registrar aves**; la ventana se llama "Registrar aves en un galpón". Lo usan Administrador, Zootecnista y Asesor.
+**Sin alimento, Galpones no abre** (CB-63, reemplaza a CB-13). Si la finca no tiene ningún alimento, en Galpones sale **"Registra alimento primero"** con el botón **Ir a Alimento**.
+- Quien no puede crear alimento (Operario, Recolector) lee: "La finca todavía no tiene alimento registrado. Avisa al Administrador o Zootecnista para que lo registre."
+- Si la finca ya tiene o tuvo lotes y se queda sin alimento, Galpones sí abre y los lotes siguen funcionando; solo se bloquea registrar aves nuevas.
+- Que el alimento no tenga existencias en la bodega no bloquea: solo avisa.
+
+Registrar aves se abre desde un galpón vacío con el botón **Registrar aves**; la ventana se llama "Registrar aves en un galpón". Lo usan Administrador, Zootecnista y Asesor.
 
 **Campos**
 | Campo | Unidad | Obligatorio | Notas |
@@ -106,7 +132,9 @@ Se abre desde un galpón vacío con el botón **Registrar aves**; la ventana se 
 | Aves facturadas | aves | No | |
 | Muertas en el transporte | aves | No | **Aves vivas = contadas − muertas** (CB-15). Con las vivas arrancan las aves del lote, la densidad y la postura. Bloquea si las muertas igualan o pasan a las contadas |
 | Costo del lote | $ | No | Solo quien ve dinero. Queda como costo "Pollitas" |
-| Alimento · Kg al día para el galpón | kg/día | No | Sugiere el consumo con la guía. Si se pone, el galpón ya puede registrar días. Sin alimentos en la finca sale "Primero registra el alimento" con el botón **Registrar alimento**, que lo crea ahí mismo (CB-13). Ya no existe "Otro (escribirlo)" |
+| Alimento | | Sí | Se elige de los que la finca ya tiene. Ya no se crea desde esta ventana (CB-63) |
+| Consumo | g por ave al día o kg del galpón | Sí | 990 aves × 112 g = 110,88 kg/día. Sugiere lo que dice la guía |
+| Rige hasta | fecha | Sí | Último día en que rige ese consumo (CB-64, sección 6.4). No puede ser antes de la entrada |
 | ¿En qué semana de vida empiezan a poner? | semana | No | |
 | Semana de vida en que se venden / Semana en que termina la producción | semana de vida | No | Por defecto 16 (venta de pollas) u 80 (fin de producción) |
 | Metas del lote | según el propósito | No | Ver abajo |
@@ -155,7 +183,13 @@ Pestañas: Producción, Alimento, Ambiental, Sanitario, Equipos, Pesajes, Resume
 
 ### 6.1 Producción → Registrar día
 
-Antes de registrar días, el galpón necesita un alimento y un consumo por día mayor que cero.
+Antes de registrar días, el galpón necesita un alimento y un consumo por día mayor que cero, y que ese consumo no esté vencido.
+
+**Consumo vencido** (CB-64): un día posterior a la fecha "Rige hasta" no se puede registrar (ni con Registrar día ni con Día sin novedades) hasta definir un consumo nuevo.
+- Mira la **fecha del día que se registra**, no la de hoy: los días dentro de la vigencia sí se registran.
+- Administrador, Zootecnista y Asesor ven "El consumo venció el 14 dic. Define el consumo nuevo, con su fecha "Rige hasta", para registrar los días que siguen." y el botón **Definir consumo**. Los demás ven "El consumo venció, avisa al Zootecnista o Administrador."
+- Si queda un hueco entre dos consumos, los días del hueco no se registran hasta cubrirlos.
+- No bloquea: corregir un día ya registrado, marcar el inicio de postura ni las otras pestañas del galpón.
 
 | Campo | Unidad | Obligatorio | Notas |
 |---|---|---|---|
@@ -212,6 +246,11 @@ Una fila por semana. Las semanas se cuentan desde la entrada en levante y desde 
 ### 6.4 Otras pestañas del galpón
 - **Alimento:** tipos de alimento, entradas a bodega, consumo diario y programa de alimentación por edad. "Ver o cambiar programa": si es la guía oficial, "Hacer el programa de la finca" crea una copia propia que se puede editar.
   - **Registrar consumo** (CB-36): se escribe en **g por ave al día** o en **kg del galpón**. **kg/día = g por ave × aves actuales ÷ 1.000** (990 aves × 115 g = 113,85 kg). Los kg quedan fijos desde ese día hasta el próximo cambio (no se recalculan solos cuando mueren aves).
+  - **Rige desde** y **Rige hasta** (CB-64): las dos son obligatorias. "Rige hasta" no puede ser antes de "Rige desde". Si se cambia el consumo a mitad de camino, manda la fecha del nuevo.
+  - La pestaña muestra "Consumo vigente: 115 g/ave/día · hasta 14 dic". Vencido, dice "El consumo venció el 14 dic: 115 g/ave/día".
+  - **Aviso 2 días antes de vencer**, a Administrador, Zootecnista y Asesor: en la campana y con una tarea urgente, "Cambiar el consumo de Galpón 1: rige hasta el 14 dic", con fecha 12 dic. Si se define otro consumo, la tarea se cambia sola; si el lote se cierra, se quita.
+  - Los consumos de antes del 7 de diciembre no tienen "Rige hasta": no bloquean, y la campana pide ponérsela ("Ponle fecha "Rige hasta" al consumo de …").
+  - Cuando un consumo vence, la bodega lo sigue descontando cada día hasta que se defina el nuevo.
   - Solo Administrador, Zootecnista y Asesor ponen o cambian el consumo. El Operario lo ve pero no lo edita.
   - Al cambiarlo, a las personas con tareas de alimentar (las que nombran el galpón; si ninguna lo nombra, todas las de alimentar) les llega una tarea de hoy, urgente: "Galpón A: ahora 110,9 kg/día de alimento". Si nadie tiene esas tareas, avisa para hacerlo a mano.
   - Si el alimento elegido no tiene existencias en la bodega, avisa y deja guardar.
@@ -229,6 +268,7 @@ Una fila por semana. Las semanas se cuentan desde la entrada en levante y desde 
   - **Programar pesaje** (CB-33; Administrador, Zootecnista, Asesor): **una fecha** o **cada cuánto** (N días o semanas). Con frecuencia, el próximo = último pesaje + frecuencia (sin pesajes, hoy + frecuencia), y al registrar cada pesaje se programa el siguiente. Al registrar un pesaje, los programados hasta ese día quedan hechos. No deja fechas pasadas ni programa en lotes cerrados o vendidos. Sale arriba "Próximo pesaje: …", en el Calendario y en la campana desde 2 días antes.
 - **Equipos:** equipos con su estado, bitácora y mantenimientos.
   - **Registrar equipo** (CB-25). Obligatorios: **Tipo, Equipo** (nombre), **Marca, Cantidad** (entero desde 1), **Galpón o lugar de la finca, Estado** y **Costo** (solo para quien ve dinero; a los demás no se les muestra ni se les pide). Opcionales: N.° de serie, Fecha de compra, Próximo mantenimiento y Observaciones.
+  - También se registra en **Inventario → Equipos → + Registrar equipo** (aves ponedoras), aunque la finca no tenga alimento ni lotes (CB-62). Si el lugar escrito es un galpón con aves, el equipo queda en ese galpón.
   - Un registro puede ser de varios equipos iguales: sale "Ventilador norte ×4" y los conteos de la categoría suman la cantidad.
 - **Estadísticas:** el tablero de Reportes filtrado al galpón (sección 12).
 
@@ -245,6 +285,7 @@ Una fila por semana. Las semanas se cuentan desde la entrada en levante y desde 
 - stock bajo en inventario;
 - mantenimiento de equipos próximo o vencido;
 - cambio de fase de alimento (con días de anticipación);
+- consumo que vence en 2 días o menos, consumo vencido y consumo sin fecha "Rige hasta" (solo Administrador, Zootecnista y Asesor; CB-64);
 - recolección pendiente hoy (galpón sin registro del día);
 - salida programada cerca o vencida;
 - inicio de postura cerca o atrasado;
@@ -543,12 +584,12 @@ Pestañas: Producción, Ambiental, Sanitario, Ventas, Finanzas, Equipos y Estad�
 
 **Alimento (toda la finca)**
 - Bodega, tipos de alimento y consumo de cada galpón o corral. El consumo vigente se descuenta solo cada día.
-- **Tipo de alimento:** nombre, marca, tipo, proteína, grasa, calcio, fósforo, **Energía metabolizable (kcal/kg)** (CB-34; opcional; 0 o negativo no guarda), precio por bulto (solo quien ve dinero) y peso del bulto. La lista de alimentos muestra los nutrientes: "Proteína 16,5 % · Calcio 4 % · … · EM 2.750 kcal/kg". La EM todavía no entra al balance nutricional.
-- **+ Agregar consumo** (CB-35; Administrador, Zootecnista, Asesor): elige el galpón, el alimento y la cantidad (g por ave al día o kg) sin entrar al galpón. Queda igual que si se pusiera dentro del galpón (sección 6.4). Avisa si el galpón no tiene aves.
+- **+ Tipo de alimento:** en aves se usa aunque la finca no tenga lotes, y solo lo ven Administrador, Zootecnista y Asesor (CB-63); el Operario ve la lista sin botones para crear, editar o borrar. Campos: nombre, marca, tipo, proteína, grasa, calcio, fósforo, **Energía metabolizable (kcal/kg)** (CB-34; opcional; 0 o negativo no guarda), precio por bulto (solo quien ve dinero) y peso del bulto. La lista de alimentos muestra los nutrientes: "Proteína 16,5 % · Calcio 4 % · … · EM 2.750 kcal/kg". La EM todavía no entra al balance nutricional.
+- **+ Agregar consumo** (CB-35; Administrador, Zootecnista, Asesor): elige el galpón, el alimento y la cantidad (g por ave al día o kg) sin entrar al galpón. También pide **Rige desde** y **Rige hasta** (CB-64). Queda igual que si se pusiera dentro del galpón (sección 6.4). Avisa si el galpón no tiene aves.
 
 **Inventario** (CB-23 y CB-24)
 - Ya **no** lleva huevo ni alimento: el huevo está en Huevos de la finca y el alimento en Alimento. Tampoco salen sus avisos de stock bajo en la campana.
-- Pestañas: **General**, una por categoría (**Fármacos, Insumos, Objetos** salen siempre, más las que cree la finca), **Otros** (ítems sin categoría, si hay) y **Equipos** (los de todas las especies).
+- Pestañas: **General**, una por categoría (**Fármacos, Insumos, Objetos** salen siempre, más las que cree la finca), **Otros** (ítems sin categoría, si hay) y **Equipos** (las máquinas; si la finca tiene varias especies, las de la primera).
 - **Agregar categoría:** botón arriba. Pide el nombre; no deja repetir ni crear "Huevos" o "Alimento". Sale como un cuadro nuevo, vacío.
 - **+ Agregar ítem a [categoría]:** desde la pestaña de la categoría ya la trae elegida. El formulario ya no crea categorías.
 - Avisa stock bajo y lo que vence en 30 días.
@@ -591,7 +632,10 @@ Pestañas: Producción, Ambiental, Sanitario, Ventas, Finanzas, Equipos y Estad�
   - **Desempeño:** Persona, Tareas hechas, A tiempo, Atrasadas, Días · horas, por semana, quincena, mes u otro periodo.
   - **Pago** (solo quien ve dinero): Contrato y pago, Toca pagar, Pagado, Saldo y el botón **Pagar** (monto y "pago completo"; acepta pagos por partes y avisa si se paga de más). **Saldo = toca pagar − pagado** en el periodo elegido.
   - **Pago atrasado:** sale cuando el periodo ya terminó y queda saldo.
-  - **Contrato a término fijo:** pide la fecha en que **Termina** (Agregar persona y Editar). En Pago sale "Termina: …" o "Vencido el …".
+  - **Contrato a término fijo** (CB-61; todas las especies): pide **Fecha de inicio** y **Fecha de fin**, las dos obligatorias (Agregar persona y Editar). Si el inicio es después del fin, no guarda: "La fecha de inicio no puede ser después de la fecha de fin". El mismo día sí se acepta (1 día).
+    - En Pago sale "1 feb 2026 → 31 ene 2027 · 12 meses". La duración cuenta el primer y el último día, en meses y días.
+    - Los contratos viejos sin inicio siguen igual ("Termina: …" o "Vencido el …") y piden la fecha de inicio la próxima vez que se edite a la persona.
+    - El contrato indefinido no pide fechas. Las fechas las ve quien ve Pago.
   - Los pagos de nómina todavía no entran a Finanzas.
 - **Mis tareas** (Operario, Zootecnista, Recolector): su perfil, turnos y tareas.
 
@@ -614,7 +658,8 @@ Se calcula con la fecha **real** del celular o computador, no con la del registr
   - recolección pendiente hoy;
   - avisos de postura, salida y venta;
   - postura menor de 70 % después de 6 semanas de postura (semanas contadas a hoy);
-  - medicamento en retiro.
+  - medicamento en retiro;
+  - los avisos de la campana y la fecha de la tarea del consumo por vencer (2 días antes; si ya pasó, hoy). El **bloqueo** de Registrar día no: usa la fecha del día que se registra.
 - **Aves (programado):**
   - "Próximo pesaje … (atrasado)" y los avisos de la campana de pesajes y visitas del veterinario (desde 2 días antes);
   - la fecha que propone Programar próxima visita sin visitas anteriores (hoy + frecuencia) y Programar pesaje sin pesajes (hoy + frecuencia);
@@ -625,20 +670,38 @@ Se calcula con la fecha **real** del celular o computador, no con la del registr
 
 ## Preguntas abiertas para José
 
-Del lote CB-07 a CB-36. Cada una se contesta con sí/no o con A/B. Entre paréntesis, lo que hace la app hoy.
+Cada una se contesta con sí/no o con A/B. Entre paréntesis, lo que hace la app hoy.
 
-1. **CB-07 · Eliminar finca:** ¿A) borrarla para siempre o B) archivarla y poder recuperarla? (Hoy: A)
-2. **CB-10 · Pestaña "Equipos" de las máquinas:** ¿le cambiamos el nombre para no confundirla con "Equipo" (las personas)? Sí / No (Hoy: no)
-3. **CB-11 · Cargo viejo:** ¿pasamos el cargo que ya tenía cada persona a una categoría propia? Sí / No (Hoy: no; se guarda pero no se ve)
-4. **CB-12 · Operario general:** ¿A) ve lo mismo que hoy (Resumen, Galpones/Naves, Huevos de la finca, Alimento, Inventario, Calendario, Historial, Mis tareas) o B) solo Galpones/Naves y Mis tareas? (Hoy: A)
-5. **CB-13 · Registrar aves sin alimento:** ¿A) bloquear hasta que haya alimento o B) avisar y dejar crearlo ahí mismo? (Hoy: B)
-6. **CB-17 · Excel exportado:** ¿también con punto de miles y coma decimal? Sí / No (Hoy: no)
-7. **CB-18 · Semana de venta:** ¿unimos "Semana de vida en que se venden" y la "Semana de venta" de las metas en un solo campo? Sí / No (Hoy: no; la de las metas se llena sola)
-8. **CB-19 · Aves no vendidas al cerrar el lote:** ¿A) se cuentan como descarte o B) se pregunta al cerrar qué pasó con ellas? (Hoy: no se pregunta nada)
-9. **CB-22 · Pagos de nómina:** ¿entran a Finanzas como costo de Mano de obra? Sí / No (Hoy: no)
-10. **CB-27 · Asesor:** ¿sigue viendo el dinero? Sí / No (Hoy: sí)
-11. **CB-27 · Venta de lechones al destetar:** el Zootecnista no ve precios, pero la venta pide precio. ¿A) el Zootecnista no puede elegir "a la venta" o B) la registra sin precio y el Administrador lo pone después? (Hoy: le pide el precio)
-12. **CB-29 y CB-33 · Aviso de visitas y pesajes:** ¿la campana avisa 2 días antes? Sí / No, otro número (Hoy: 2)
-13. **CB-30 · Iniciar y Finalizar en tareas:** ¿lo llevan todas las labores de la primera entrega? Sí / No, solo las que diga (Hoy: no se hizo)
-14. **CB-34 · Energía:** ¿calculamos la energía por ave al día y la comparamos con la guía? Sí / No (Hoy: no)
-15. **CB-36 · Kg al día del consumo:** ¿A) se recalculan cada día con las aves vivas o B) quedan fijos desde el cambio? (Hoy: B)
+**De CB-61 a CB-66**
+
+1. **CB-61 · Contrato por vencer:** ¿la campana avisa cuando un contrato a término fijo está por terminar? Sí, cuántos días antes / No (Hoy: no)
+2. **CB-61 · Contratos viejos sin fecha de inicio:** ¿basta con pedirla la próxima vez que se edite a la persona? Sí / No, hay que completarlos todos (Hoy: sí)
+3. **CB-62 · Paso 1 del registro:** ¿basta con la ubicación y un galpón para darlo por hecho? Sí / No, qué otro dato (Hoy: sí)
+4. **CB-62 · Ocultar los pasos:** ¿se pueden ocultar a mano antes de completarlos? Sí / No (Hoy: no)
+5. **CB-62 · Cerdos y pollo:** ¿hacemos los mismos pasos para esas especies? Sí / No (Hoy: no, solo aves ponedoras)
+6. **CB-63 · Registrar aves:** ¿el alimento, el consumo y "Rige hasta" son obligatorios al registrar las aves? Sí / No (Hoy: sí; antes eran opcionales)
+7. **CB-63 · Alimento sin existencias:** si el único alimento no tiene bultos en la bodega, ¿A) solo avisa o B) bloquea Galpones? (Hoy: A)
+8. **CB-64 · Aviso del consumo:** ¿está bien avisar 2 días antes? Sí / No, otro número (Hoy: 2)
+9. **CB-64 · Consumos viejos sin "Rige hasta":** ¿A) la campana pide la fecha sin bloquear o B) se bloquean hasta ponerla? (Hoy: A)
+10. **CB-64 · Qué se bloquea:** ¿A) solo registrar el día o B) también las otras pestañas del galpón? (Hoy: A)
+11. **CB-64 · Bodega con el consumo vencido:** ¿A) sigue descontando el consumo viejo hasta definir el nuevo o B) deja de descontar? (Hoy: A)
+12. **CB-65 · Menú plegado en computador:** ¿A) quedan los íconos o B) se esconde por completo? (Hoy: A)
+13. **CB-65 · Recordar el menú:** ¿A) por persona en cada dispositivo o B) igual en todos sus dispositivos? (Hoy: A)
+14. **CB-66 · Finca con varios dueños:** hoy cada finca tiene un solo Dueño. ¿Debe poder tener varios? Sí / No (Hoy: no)
+
+**Siguen abiertas, de CB-07 a CB-36**
+
+15. **CB-07 y CB-66 · Eliminar finca:** ahora que el Dueño también puede, ¿A) se borra para siempre o B) se archiva unos días y se puede recuperar? (Hoy: A)
+16. **CB-10 · Pestaña "Equipos" de las máquinas:** ¿le cambiamos el nombre para no confundirla con "Equipo" (las personas)? Sí / No (Hoy: no)
+17. **CB-11 · Cargo viejo:** ¿pasamos el cargo que ya tenía cada persona a una categoría propia? Sí / No (Hoy: no; se guarda pero no se ve)
+18. **CB-12 · Operario general:** ¿A) ve lo mismo que hoy (Resumen, Galpones/Naves, Huevos de la finca, Alimento, Inventario, Calendario, Historial, Mis tareas) o B) solo Galpones/Naves y Mis tareas? (Hoy: A)
+19. **CB-17 · Excel exportado:** ¿también con punto de miles y coma decimal? Sí / No (Hoy: no)
+20. **CB-18 · Semana de venta:** ¿unimos "Semana de vida en que se venden" y la "Semana de venta" de las metas en un solo campo? Sí / No (Hoy: no; la de las metas se llena sola)
+21. **CB-19 · Aves no vendidas al cerrar el lote:** ¿A) se cuentan como descarte o B) se pregunta al cerrar qué pasó con ellas? (Hoy: no se pregunta nada)
+22. **CB-22 · Pagos de nómina:** ¿entran a Finanzas como costo de Mano de obra? Sí / No (Hoy: no)
+23. **CB-27 · Asesor:** ¿sigue viendo el dinero? Sí / No (Hoy: sí)
+24. **CB-27 · Venta de lechones al destetar:** el Zootecnista no ve precios, pero la venta pide precio. ¿A) el Zootecnista no puede elegir "a la venta" o B) la registra sin precio y el Administrador lo pone después? (Hoy: le pide el precio)
+25. **CB-29 y CB-33 · Aviso de visitas y pesajes:** ¿la campana avisa 2 días antes? Sí / No, otro número (Hoy: 2)
+26. **CB-30 · Iniciar y Finalizar en tareas:** ¿lo llevan todas las labores de la primera entrega? Sí / No, solo las que diga (Hoy: no se hizo)
+27. **CB-34 · Energía:** ¿calculamos la energía por ave al día y la comparamos con la guía? Sí / No (Hoy: no)
+28. **CB-36 · Kg al día del consumo:** ¿A) se recalculan cada día con las aves vivas o B) quedan fijos desde el cambio? (Hoy: B)
