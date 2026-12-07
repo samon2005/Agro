@@ -27,6 +27,34 @@ export const CONTRATOS: { v: TipoContrato; t: string }[] = [
   { v: 'jornal', t: 'Jornal (por días)' },
 ]
 
+/**
+ * Lo que dura un contrato a término fijo, en meses y días, contando el primero y
+ * el último día (CB-61): 1 feb 2026 → 31 ene 2027 son 12 meses.
+ */
+export function duracionContrato(inicio: string, fin: string): string {
+  const [ai, mi, di] = inicio.split('-').map(Number)
+  const [af, mf, df] = fin.split('-').map(Number)
+  const tras = new Date(af, mf - 1, df + 1)
+  // El mismo día del mes, n meses después (31 ene + 1 mes = 28 feb)
+  const masMeses = (n: number) => new Date(ai, mi - 1 + n, Math.min(di, new Date(ai, mi + n, 0).getDate()))
+  let meses = (tras.getFullYear() - ai) * 12 + tras.getMonth() - (mi - 1)
+  if (masMeses(meses) > tras) meses--
+  const dias = Math.round((tras.getTime() - masMeses(meses).getTime()) / 86_400_000)
+  return [
+    meses > 0 ? `${meses} ${meses === 1 ? 'mes' : 'meses'}` : '',
+    dias > 0 ? `${dias} ${dias === 1 ? 'día' : 'días'}` : '',
+  ].filter(Boolean).join(' y ')
+}
+
+/** Qué falta en las fechas de un contrato a término fijo (CB-61); null si están bien */
+export function errorFechasContrato(tipo: string | null, inicio: string | null, fin: string | null): string | null {
+  if (tipo !== 'fijo') return null
+  if (!inicio) return 'Pon la fecha de inicio del contrato a término fijo'
+  if (!fin) return 'Pon la fecha de fin del contrato a término fijo'
+  if (inicio > fin) return 'La fecha de inicio no puede ser después de la fecha de fin'
+  return null
+}
+
 export interface TareaD { operario_id: string | null; fecha: string; estado: string; completada_en: string | null }
 export interface TurnoD { operario_id: string; fecha: string; hora_inicio: string; hora_fin: string | null }
 export interface OperarioD { id: string; pago_monto: number | null; pago_periodo: string | null }

@@ -13,8 +13,10 @@ import { aFechaLocal } from '@/lib/fechas'
 import { Ic } from '@/components/ui/icon'
 import { esDeInventario } from '@/lib/inventario'
 import { cargarProgramadas, DIAS_AVISO_PROGRAMADA } from '@/lib/programadas'
+import { consumoDefinido, diaMes, DIAS_AVISO_CONSUMO, type FilaConsumo } from '@/lib/vigenciaConsumo'
+import { sumarDias } from '@/lib/cierreSemanal'
 
-type Notificacion = { tipo: 'stock' | 'equipo' | 'recoleccion' | 'postura' | 'ventas' | 'tarea' | 'programada'; mensaje: string; href: string }
+type Notificacion = { tipo: 'stock' | 'equipo' | 'recoleccion' | 'postura' | 'ventas' | 'tarea' | 'programada' | 'consumo'; mensaje: string; href: string }
 
 export default function NotificacionesPanel() {
   const { fincaActual } = useFinca()
@@ -102,7 +104,26 @@ export default function NotificacionesPanel() {
     }
 
     if (especies.includes('aves_ponedoras')) {
-      const { data: lotes } = await supabase.from('lotes_aves').select('id, nombre, estado, fecha_inicio_postura, fecha_salida_programada, proposito, referencia_id, fecha_nacimiento').eq('finca_id', fincaActual.id).in('estado', ['activo', 'preparacion'])
+      const { data: lotes } = await supabase.from('lotes_aves').select('id, nombre, estado, fecha_inicio_postura, fecha_salida_programada, proposito, referencia_id, fecha_nacimiento, consumo_activo_kg').eq('finca_id', fincaActual.id).in('estado', ['activo', 'preparacion'])
+
+      // CB-64: el consumo que está por vencer o ya venció, para quien puede cambiarlo.
+      // A los de antes, sin fecha, se les pide ponerla (no bloquean).
+      if (permisos(rol, secCategoria).manejarLotes && (lotes ?? []).length > 0) {
+        const { data: definidos } = await supabase.from('produccion_diaria_aves').select('lote_id, fecha, alimento_kg, consumo_hasta')
+          .in('lote_id', (lotes ?? []).map(l => l.id)).not('consumo_hasta', 'is', null).gt('alimento_kg', 0).order('fecha', { ascending: false })
+        const hoyTxt = aFechaLocal(hoy)
+        for (const l of lotes ?? []) {
+          const hasta = consumoDefinido(((definidos ?? []) as (FilaConsumo & { lote_id: string })[]).filter(d => d.lote_id === l.id), hoyTxt)?.consumo_hasta
+          const href = `/aves-ponedoras?lote=${l.id}&pestana=alimento`
+          if (!hasta) {
+            if (Number(l.consumo_activo_kg ?? 0) > 0) notifs.push({ tipo: 'consumo', mensaje: `Ponle fecha "Rige hasta" al consumo de "${l.nombre}"`, href })
+          } else if (hasta < hoyTxt) {
+            notifs.push({ tipo: 'consumo', mensaje: `El consumo de "${l.nombre}" venció el ${diaMes(hasta)}: define el nuevo para registrar el día`, href })
+          } else if (hasta <= sumarDias(hoyTxt, DIAS_AVISO_CONSUMO)) {
+            notifs.push({ tipo: 'consumo', mensaje: `El consumo de "${l.nombre}" rige hasta el ${diaMes(hasta)}${hasta === hoyTxt ? ' (hoy)' : ''}: define el nuevo`, href })
+          }
+        }
+      }
 
       // Las fases de alimentación de las referencias de los lotes en levante
       const refsLevante = [...new Set((lotes ?? []).filter(l => l.referencia_id && l.fecha_nacimiento).map(l => l.referencia_id as string))]
@@ -218,7 +239,7 @@ export default function NotificacionesPanel() {
   return (
     <div className="relative">
       <button
-        onClick={() => setAbierto(v => !v)}
+        onClick={() => { if (!abierto) cargar(); setAbierto(!abierto) }}
         className="relative flex size-9 items-center justify-center rounded-lg text-gray-500 transition-colors hover:bg-gray-100 hover:text-gray-900"
         aria-label="Notificaciones"
       >
@@ -233,7 +254,7 @@ export default function NotificacionesPanel() {
       {abierto && (
         <>
           <div className="fixed inset-0 z-40" onClick={() => setAbierto(false)} />
-          <div className="absolute right-0 mt-2 w-80 bg-white border border-gray-200 rounded-xl shadow-[0_16px_40px_-20px_rgb(27_26_23/30%)] z-50 animate-in fade-in-0 slide-in-from-top-1 duration-200 max-h-96 overflow-y-auto">
+          <div className="fixed inset-x-3 top-16 md:absolute md:inset-x-auto md:top-full md:left-0 md:mt-2 md:w-80 bg-white border border-gray-200 rounded-xl shadow-[0_16px_40px_-20px_rgb(27_26_23/30%)] z-50 animate-in fade-in-0 slide-in-from-top-1 duration-200 max-h-96 overflow-y-auto">
             <div className="p-3 border-b border-gray-100 flex items-center justify-between">
               <p className="text-sm font-semibold text-gray-700">Notificaciones</p>
               <Badge variant="secondary">{notificaciones.length}</Badge>

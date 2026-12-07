@@ -27,6 +27,7 @@ import { toast } from 'sonner'
 import { estadoPostura } from '@/lib/postura'
 import type { Database } from '@/types/database'
 import { aFechaLocal } from '@/lib/fechas'
+import { consumoVencidoEn, textoConsumoVencido } from '@/lib/vigenciaConsumo'
 import { recalcularStockAlimentoAves } from '@/lib/inventario'
 import { Ic } from '@/components/ui/icon'
 import { useFinca } from '@/components/agro/FincaProvider'
@@ -281,8 +282,14 @@ export default function TabProduccion({ loteActual, onLoteUpdated, onLoteDeleted
   const tieneAlimento = loteActual.alimento_activo_id != null
   // Un consumo en cero no cuenta: el galpón tiene que tener lo que come al día
   const tieneConsumo = Number(loteActual.consumo_activo_kg ?? 0) > 0
-  const listoParaRegistrar = tieneAlimento && tieneConsumo
-  const faltaParaRegistrar = !tieneAlimento
+  // CB-64: el día que se va a registrar tiene que caer dentro de un consumo vigente
+  // (manda esa fecha, no la de hoy). Un día que ya está registrado se puede corregir.
+  const { manejarLotes: cambiaConsumo } = usePermisos()
+  const consumoVencido = loading || hoy ? null : consumoVencidoEn(registros, fechaVista)
+  const tieneLoQueCome = tieneAlimento && tieneConsumo
+  const listoParaRegistrar = tieneLoQueCome && !consumoVencido
+  const faltaParaRegistrar = consumoVencido && tieneLoQueCome ? textoConsumoVencido(consumoVencido, cambiaConsumo)
+    : !tieneAlimento
     ? 'Primero registra el alimento y el consumo del galpón en su pestaña Alimento.'
     : !tieneConsumo
       ? 'Falta registrar el consumo diario del galpón en su pestaña Alimento.'
@@ -369,7 +376,10 @@ export default function TabProduccion({ loteActual, onLoteUpdated, onLoteDeleted
   async function registrarDiaSinNovedades() {
     if (!listoParaRegistrar) { toast.error(faltaParaRegistrar); return }
     setGuardandoSinNovedades(true)
-    const consumo = Number(loteActual.consumo_activo_kg ?? 0)
+    // Un día pasado se registra con el consumo que regía ese día, no con el de hoy
+    const delDia = esHoy ? null : registros.filter(r => r.fecha <= fechaVista && Number(r.alimento_kg) > 0)
+      .sort((a, b) => b.fecha.localeCompare(a.fecha))[0]
+    const consumo = Number(delDia?.alimento_kg ?? loteActual.consumo_activo_kg ?? 0)
     const { data: existente } = await supabase
       .from('produccion_diaria_aves')
       .select('id')
@@ -385,7 +395,7 @@ export default function TabProduccion({ loteActual, onLoteUpdated, onLoteDeleted
 
     const payload = {
       alimento_kg: consumo,
-      tipo_alimento_id: loteActual.alimento_activo_id,
+      tipo_alimento_id: delDia?.tipo_alimento_id ?? loteActual.alimento_activo_id,
       muertes: 0,
     }
     const { error } = existente
@@ -406,7 +416,7 @@ export default function TabProduccion({ loteActual, onLoteUpdated, onLoteDeleted
    * producción y encadena los horarios de recolección con el registro del día.
    */
   function abrirInicioPostura() {
-    if (!listoParaRegistrar) { toast.error(faltaParaRegistrar); return }
+    if (!tieneLoQueCome) { toast.error(faltaParaRegistrar); return }
     setIniciarPosturaOpen(true)
   }
 
@@ -685,8 +695,8 @@ export default function TabProduccion({ loteActual, onLoteUpdated, onLoteDeleted
           {!enPostura && !cerrado && loteActual.proposito !== 'venta_levante' && (
             <Button
               onClick={abrirInicioPostura}
-              disabled={!listoParaRegistrar}
-              title={!listoParaRegistrar ? faltaParaRegistrar : undefined}
+              disabled={!tieneLoQueCome}
+              title={!tieneLoQueCome ? faltaParaRegistrar : undefined}
               variant="outline"
             >
               <Ic n="huevo" /> Marcar inicio de postura
@@ -715,7 +725,8 @@ export default function TabProduccion({ loteActual, onLoteUpdated, onLoteDeleted
 
       {/* Avisos: una franja cada uno, sin ocupar media pantalla */}
       {!listoParaRegistrar && !cerrado && (
-        <BandejaAlertas alertas={[{ id: 'alimento', nivel: 'revisar', texto: <><strong>Este galpón todavía no tiene alimento registrado.</strong> {faltaParaRegistrar}</>, accion: puede.ve('alimento') ? botonAlimento : undefined }]} />
+        <BandejaAlertas alertas={[{ id: 'alimento', nivel: 'revisar', texto: consumoVencido && tieneLoQueCome ? <><strong>No se puede registrar el {fechaCorta}.</strong> {faltaParaRegistrar}</> : <><strong>Este galpón todavía no tiene alimento registrado.</strong> {faltaParaRegistrar}</>,
+          accion: consumoVencido && tieneLoQueCome ? (cambiaConsumo ? { ...botonAlimento, texto: 'Definir consumo' } : undefined) : puede.ve('alimento') ? botonAlimento : undefined }]} />
       )}
       {!cerrado && <SugerenciasLote lote={loteActual} version={`${registros.length}-${registros[0]?.id ?? ''}-${huevosAcumulados}`} />}
 
@@ -950,7 +961,7 @@ export default function TabProduccion({ loteActual, onLoteUpdated, onLoteDeleted
             ) : (
               <>
                 <p className="text-sm text-gray-600">Cuando el lote empiece a poner, márcalo para llevar huevos, postura y metas.</p>
-                <Button className="mt-4" onClick={abrirInicioPostura} disabled={!listoParaRegistrar} title={!listoParaRegistrar ? faltaParaRegistrar : undefined}>
+                <Button className="mt-4" onClick={abrirInicioPostura} disabled={!tieneLoQueCome} title={!tieneLoQueCome ? faltaParaRegistrar : undefined}>
                   <Ic n="huevo" /> Marcar inicio de postura
                 </Button>
               </>

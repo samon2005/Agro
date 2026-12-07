@@ -34,6 +34,7 @@ type Finca = {
   area_valor?: number | null
   area_unidad?: string | null
   config_aves?: Json | null
+  propietario_id?: string | null
 }
 
 const UNIDAD_OTRA = '__otra__'
@@ -83,8 +84,10 @@ export default function EditarFincaModal({ open, onClose, finca, onUpdated, onDe
   const [unidadesGuardadas, setUnidadesGuardadas] = useState<string[]>([])
   const [confirmarNombre, setConfirmarNombre] = useState('')
   const [eliminando, setEliminando] = useState(false)
-  // CB-07: solo la cuenta administradora de la plataforma elimina fincas
+  // CB-66: la eliminan su Dueño y la cuenta administradora de la plataforma (CB-07); nadie más
   const esAdminPlataforma = useEsAdmin()
+  const [miId, setMiId] = useState<string | null>(null)
+  const puedeEliminar = esAdminPlataforma || (miId != null && finca.propietario_id === miId)
   const [aPerder, setAPerder] = useState<{ miembros: number; lotes: number; registros: number; ventas: number } | null>(null)
   // Parámetros de aves de la finca (lib/configAves): desde qué % de rotos avisar
   const [umbralRotos, setUmbralRotos] = useState('')
@@ -103,6 +106,7 @@ export default function EditarFincaModal({ open, onClose, finca, onUpdated, onDe
       latitud: finca.latitud != null ? String(finca.latitud) : '',
       longitud: finca.longitud != null ? String(finca.longitud) : '',
     })
+    setConfirmarNombre('')
     setEspecies((finca.tipo_produccion ?? []) as EspecieFinca[])
     setUmbralRotos(String(leerConfigAves(finca.config_aves).umbralRotosPct))
     setBaseId(leerConfigAves(finca.config_aves).baseReferenciaId ?? '')
@@ -121,6 +125,7 @@ export default function EditarFincaModal({ open, onClose, finca, onUpdated, onDe
 
     supabase.auth.getUser().then(async ({ data: { user } }) => {
       if (!user) return
+      setMiId(user.id)
       const { data } = await supabase
         .from('unidades_area_personalizadas')
         .select('nombre')
@@ -151,14 +156,14 @@ export default function EditarFincaModal({ open, onClose, finca, onUpdated, onDe
 
   // Lo que se pierde al eliminarla, para mostrarlo antes (migración 101)
   useEffect(() => {
-    if (!open || !esAdminPlataforma) return
+    if (!open || !puedeEliminar) return
     let vigente = true
     dbGenerico(createClient()).rpc('admin_finca_a_eliminar', { p_finca: finca.id }).then(({ data }) => {
       const f = (data as { miembros: number; lotes: number; registros: number; ventas: number }[] | null)?.[0]
       if (vigente && f) setAPerder({ miembros: Number(f.miembros), lotes: Number(f.lotes), registros: Number(f.registros), ventas: Number(f.ventas) })
     })
     return () => { vigente = false }
-  }, [open, esAdminPlataforma, finca.id])
+  }, [open, puedeEliminar, finca.id])
 
   async function eliminarFinca() {
     if (confirmarNombre.trim() !== finca.nombre.trim()) { toast.error('El nombre no coincide: no se eliminó'); return }
@@ -390,7 +395,7 @@ export default function EditarFincaModal({ open, onClose, finca, onUpdated, onDe
                 : <GalponesFinca fincaId={finca.id} especie={especie} onCambio={onUpdated} />}
             </div>
           ))}
-          {esAdminPlataforma && <div className="border border-red-200 bg-red-50 rounded-lg p-3 space-y-2">
+          {puedeEliminar && <div className="border border-red-200 bg-red-50 rounded-lg p-3 space-y-2">
             <p className="text-sm font-semibold text-red-800"><Ic n="alerta" /> Zona de peligro</p>
             <p className="text-xs text-red-600">
               Eliminar esta finca borra para siempre todos sus galpones, corrales y lotes, con su
@@ -411,7 +416,7 @@ export default function EditarFincaModal({ open, onClose, finca, onUpdated, onDe
               <Button
                 type="button"
                 variant="destructive"
-                disabled={eliminando || confirmarNombre.trim() !== finca.nombre}
+                disabled={eliminando || confirmarNombre.trim() !== finca.nombre.trim()}
                 onClick={eliminarFinca}
               >
                 {eliminando ? 'Eliminando...' : 'Eliminar finca'}

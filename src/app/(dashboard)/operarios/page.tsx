@@ -27,7 +27,7 @@ import { cn } from '@/lib/utils'
 import { hoyLocal } from '@/lib/fechas'
 import { Ic } from '@/components/ui/icon'
 
-type Operario = { id: string; full_name: string | null; cargo: string | null; activo: boolean; email: string | null; pago_monto: number | null; pago_periodo: string | null; rol: RolFinca; categoria_id?: string | null; tipo_contrato?: string | null; fecha_fin_contrato?: string | null; contrasena_temporal?: string | null }
+type Operario = { id: string; full_name: string | null; cargo: string | null; activo: boolean; email: string | null; pago_monto: number | null; pago_periodo: string | null; rol: RolFinca; categoria_id?: string | null; tipo_contrato?: string | null; fecha_inicio_contrato?: string | null; fecha_fin_contrato?: string | null; contrasena_temporal?: string | null }
 
 const PERIODO_LABEL: Record<string, string> = {
   mensual: 'mensual', quincenal: 'quincenal', semanal: 'semanal', diario: 'diario', por_hora: 'hora', por_tarea: 'por tarea',

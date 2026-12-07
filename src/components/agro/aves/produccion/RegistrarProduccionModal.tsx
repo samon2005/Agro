@@ -12,6 +12,8 @@ import type { Database } from '@/types/database'
 import { hoyLocal } from '@/lib/fechas'
 import { recalcularStockAlimentoAves } from '@/lib/inventario'
 import { Ic } from '@/components/ui/icon'
+import { usePermisos } from '@/components/agro/RolProvider'
+import { consumoVencidoEn, leerVigencias, textoConsumoVencido } from '@/lib/vigenciaConsumo'
 
 type ProduccionDiaria = Database['public']['Tables']['produccion_diaria_aves']['Row']
 
@@ -110,6 +112,19 @@ export default function RegistrarProduccionModal({ open, onClose, loteId, fincaI
   // Si el día elegido ya tiene algo (por ejemplo el consumo del día de entrada),
   // se abre para completarlo en vez de bloquearlo (José, 23 nov 2026)
   const [diaGuardado, setDiaGuardado] = useState<ProduccionDiaria | null>(null)
+  // CB-64: si la fecha escrita se quedó sin consumo vigente, el día en que venció
+  const { manejarLotes: cambiaConsumo } = usePermisos()
+  const [vencio, setVencio] = useState<{ fecha: string; hasta: string | null } | null>(null)
+  const consumoVencido = !registroExistente && !diaGuardado && vencio?.fecha === form.fecha ? vencio.hasta : null
+
+  useEffect(() => {
+    if (!open || registroExistente || !form.fecha) return
+    let vigente = true
+    const fecha = form.fecha
+    leerVigencias(supabase, loteId, fecha).then(filas => { if (vigente) setVencio({ fecha, hasta: consumoVencidoEn(filas, fecha) }) })
+    return () => { vigente = false }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, registroExistente, form.fecha, loteId])
 
   useEffect(() => {
     if (open) { setForm(defaultForm(avesActuales, registroExistente, fechaSugerida)); setAgregandoCausa(false); setCausaNuevaTexto(''); setDiaGuardado(null) }
@@ -219,6 +234,11 @@ export default function RegistrarProduccionModal({ open, onClose, loteId, fincaI
       setLoading(false)
       toast.error(`El ${fmtFecha(form.fecha)} ya está registrado: búscalo en el historial y edítalo ahí`)
       return
+    }
+
+    if (!existing) {
+      const hasta = consumoVencidoEn(await leerVigencias(supabase, loteId, form.fecha), form.fecha)
+      if (hasta) { setLoading(false); toast.error(textoConsumoVencido(hasta, cambiaConsumo)); return }
     }
 
     // Lo que ya estaba registrado para ese día, para calcular las diferencias
@@ -345,7 +365,8 @@ export default function RegistrarProduccionModal({ open, onClose, loteId, fincaI
                   Este día ya tiene {Number(diaGuardado.alimento_kg ?? 0) > 0 ? `el consumo (${Number(diaGuardado.alimento_kg).toLocaleString('es-CO')} kg)` : 'datos'}: completa lo demás.
                 </p>
               )}
-              {form.fecha && form.fecha < hoyLocal() && !registroExistente && !diaGuardado && (
+              {consumoVencido && <p className="text-xs font-medium text-red-700">{textoConsumoVencido(consumoVencido, cambiaConsumo)}</p>}
+              {form.fecha && form.fecha < hoyLocal() && !registroExistente && !diaGuardado && !consumoVencido && (
                 <p className="text-[0.6875rem] text-amber-700">Día anterior: pon las aves que había ese día.</p>
               )}
             </div>

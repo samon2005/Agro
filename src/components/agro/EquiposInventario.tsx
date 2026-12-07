@@ -12,13 +12,15 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import type { EspecieFinca } from '@/lib/especies'
 import { Ic, type NombreIcono } from '@/components/ui/icon'
 import { avisoCostoVinculado } from '@/lib/eliminarConAviso'
+import CrearEquipoModal from '@/components/agro/aves/equipos/CrearEquipoModal'
 
 type EquipoFila = {
   id: string
   nombre: string
   tipo: string
   estado: string
-  lote_id: string
+  lote_id: string | null
+  ubicacion?: string | null
   numero_serie: string | null
   marca: string | null
   cantidad?: number | null
@@ -65,7 +67,8 @@ function estadoInfo(estado: string) {
 /**
  * Todos los equipos de la finca en una tabla, con el galpón en que está cada uno.
  * Dentro de un galpón solo se ven los suyos; aquí se ven juntos y se filtran por
- * galpón, tipo y estado. Se registran desde la pestaña Equipos de cada galpón.
+ * galpón, tipo y estado. Se registran desde la pestaña Equipos de cada galpón y,
+ * en ponedoras, también aquí: así se puede aunque la finca no tenga lotes (CB-62).
  */
 export default function EquiposInventario({ fincaId, especie, onConteo }: {
   fincaId: string
@@ -82,13 +85,14 @@ export default function EquiposInventario({ fincaId, especie, onConteo }: {
   const [borrando, setBorrando] = useState<string | null>(null)
   const [confirmando, setConfirmando] = useState<string | null>(null)
   const tablas = TABLAS[especie]
+  const [creando, setCreando] = useState(false)
 
   const fetchEquipos = useCallback(async () => {
     setLoading(true)
     const supabase = createClient()
     const [{ data: eq }, { data: lotes }] = await Promise.all([
       supabase.from(tablas.equipos)
-        .select(especie === 'aves_ponedoras' ? 'id, nombre, tipo, estado, lote_id, numero_serie, marca, proximo_mantenimiento, cantidad' : 'id, nombre, tipo, estado, lote_id, numero_serie, marca, proximo_mantenimiento')
+        .select(especie === 'aves_ponedoras' ? 'id, nombre, tipo, estado, lote_id, numero_serie, marca, proximo_mantenimiento, cantidad, ubicacion' : 'id, nombre, tipo, estado, lote_id, numero_serie, marca, proximo_mantenimiento')
         .eq('finca_id', fincaId),
       supabase.from(tablas.lotes).select('id, nombre').eq('finca_id', fincaId),
     ])
@@ -138,7 +142,7 @@ export default function EquiposInventario({ fincaId, especie, onConteo }: {
   }
 
   // Varios lotes pueden haber pasado por el mismo galpón: se filtra por su nombre
-  const lugarDe = (e: EquipoFila) => lotesNombre[e.lote_id] ?? 'Sin galpón'
+  const lugarDe = (e: EquipoFila) => (e.lote_id ? lotesNombre[e.lote_id] : null) ?? (e.ubicacion || 'Sin galpón')
   const lugares = [...new Set(equipos.map(lugarDe))].sort((a, b) => a.localeCompare(b, 'es', { numeric: true }))
   const tipos = [...new Set(equipos.map(e => e.tipo))].sort((a, b) => tipoInfo(a).label.localeCompare(tipoInfo(b).label))
   const estados = [...new Set(equipos.map(e => e.estado))]
@@ -157,12 +161,20 @@ export default function EquiposInventario({ fincaId, especie, onConteo }: {
     return <div className="space-y-2">{[...Array(4)].map((_, i) => <Skeleton key={i} className="h-10 w-full" />)}</div>
   }
 
+  const registrar = especie === 'aves_ponedoras' && (
+    <>
+      <Button className="bg-green-700 text-white hover:bg-green-800" onClick={() => setCreando(true)}>+ Registrar equipo</Button>
+      <CrearEquipoModal open={creando} onClose={() => setCreando(false)} loteId={null} fincaId={fincaId} onCreated={fetchEquipos} />
+    </>
+  )
+
   if (equipos.length === 0) {
     return (
       <div className="py-16 text-center">
         <p className="mb-4 text-5xl text-gray-300"><Ic n="ajustes" /></p>
         <p className="text-lg font-semibold text-gray-700">Sin equipos registrados</p>
-        <p className="mt-1 text-sm text-gray-400">Los equipos se registran en la pestaña &quot;Equipos&quot; de cada {tablas.lugar.toLowerCase()}</p>
+        <p className="mt-1 mb-5 text-sm text-gray-400">{registrar ? 'Regístralos aquí o en la pestaña "Equipos" de cada galpón' : `Los equipos se registran en la pestaña "Equipos" de cada ${tablas.lugar.toLowerCase()}`}</p>
+        {registrar}
       </div>
     )
   }
@@ -208,6 +220,7 @@ export default function EquiposInventario({ fincaId, especie, onConteo }: {
           {conFalla > 0 && <span className="ml-2 font-medium text-red-600">· {conFalla} con falla</span>}
           {mtoVencido > 0 && <span className="ml-2 font-medium text-amber-700">· {mtoVencido} con mantenimiento vencido</span>}
         </p>
+        {registrar}
       </div>
 
       <Card>

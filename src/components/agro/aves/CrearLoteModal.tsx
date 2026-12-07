@@ -26,7 +26,6 @@ import {
 } from '@/lib/registroAves'
 import SelectorReferencia from './referencias/SelectorReferencia'
 import { useVerDinero } from '@/components/agro/RolProvider'
-import CrearTipoAlimentoModal from '@/components/agro/alimento/aves/CrearTipoAlimentoModal'
 
 type LoteAves = Database['public']['Tables']['lotes_aves']['Row']
 type Instalacion = Database['public']['Tables']['instalaciones']['Row']
@@ -76,7 +75,9 @@ function defaultForm(galponId: string) {
     costo_total: '',
     // Primer consumo (José, 23 nov 2026): las aves comen desde el día que entran
     alimento_id: '',
-    consumo_kg: '',
+    consumo: '',
+    consumo_modo: 'g_ave' as 'g_ave' | 'kg',
+    consumo_hasta: '',
     // Fechas según el propósito, en semanas de vida (la fecha sale sola, o se escribe)
     semana_postura: '',
     semana_salida: '',
@@ -121,8 +122,6 @@ export default function CrearLoteModal({ open, onClose, fincaId, galpones, ocupa
   const [plantillas, setPlantillas] = useState<Plantilla[]>([])
   const [plantillaAplicada, setPlantillaAplicada] = useState(0)
   const [alimentos, setAlimentos] = useState<TipoAlimento[]>([])
-  // CB-13: sin alimentos en la finca se registra el primero aquí mismo, sin perder el lote
-  const [crearAlimento, setCrearAlimento] = useState(false)
 
   useEffect(() => {
     if (!open) return
@@ -249,8 +248,11 @@ export default function CrearLoteModal({ open, onClose, fincaId, galpones, ocupa
   const gramosGuia = filaGuiaLlegada?.consumo_min_g != null && filaGuiaLlegada?.consumo_max_g != null
     ? (Number(filaGuiaLlegada.consumo_min_g) + Number(filaGuiaLlegada.consumo_max_g)) / 2
     : filaGuiaLlegada?.consumo_min_g != null ? Number(filaGuiaLlegada.consumo_min_g) : null
-  const consumoSugeridoKg = gramosGuia != null && aves > 0 ? Math.round((gramosGuia * aves) / 100) / 10 : null
-  const consumoKg = form.consumo_kg.trim() !== '' ? Number(form.consumo_kg) : null
+  const consumoGuia = gramosGuia == null ? null : form.consumo_modo === 'g_ave' ? Math.round(gramosGuia * 10) / 10
+    : aves > 0 ? Math.round((gramosGuia * aves) / 100) / 10 : null
+  // El consumo en kg del galpón: directo, o g por ave × aves ÷ 1.000
+  const consumoKg = form.consumo.trim() === '' ? null
+    : form.consumo_modo === 'kg' ? Number(form.consumo) : Math.round(Number(form.consumo) * aves / 10) / 100
   // Lo que la guía de la línea dice de cada meta, para proponerlo
   const sugerida: Record<string, number | null | undefined> = {
     pico: guia?.pico?.pct, pesoHuevo: guia?.pesoHuevo,
@@ -273,7 +275,10 @@ export default function CrearLoteModal({ open, onClose, fincaId, galpones, ocupa
     if (muertasLlegada >= contadas) { toast.error('Las muertas en el transporte no pueden ser tantas como las contadas'); return }
     if (form.semana_postura.trim() !== '' && !(semanaPostura >= 1 && semanaPostura <= 120)) { toast.error('La semana en que empiezan a poner va de 1 a 120'); return }
     if (fechaSalida && fechaSalida <= form.fecha_inicio) { toast.error('La salida debe ser después de la entrada'); return }
-    if (consumoKg != null && !(consumoKg > 0)) { toast.error('El consumo del primer día debe ser mayor que cero'); return }
+    if (!form.alimento_id) { toast.error('Elige el alimento con que empiezan las aves'); return }
+    if (!consumoKg || !(consumoKg > 0)) { toast.error('Escribe el consumo de las aves'); return }
+    if (!form.consumo_hasta) { toast.error('Pon hasta cuándo rige el consumo'); return }
+    if (form.consumo_hasta < form.fecha_inicio) { toast.error('El consumo no puede regir hasta antes de la entrada de las aves'); return }
     const nombrePlantilla = form.nombre_plantilla.trim()
     if (form.guardar_plantilla && !nombrePlantilla) { toast.error('Ponle un nombre a la configuración que vas a guardar'); return }
 
@@ -282,8 +287,8 @@ export default function CrearLoteModal({ open, onClose, fincaId, galpones, ocupa
       { ...(semanaFinCiclo != null ? { semanaVenta: String(semanaFinCiclo) } : {}), ...form.metas }, form.proposito, form.llegada)
     if (metasLote && ventaManual && metasLote.semanaVenta != null) metasLote.semanaVentaManual = 1
     const n = (v: string) => (v.trim() !== '' && Number.isFinite(Number(v)) ? Number(v) : null)
-    // El alimento con que arrancan: uno de los tipos ya registrados en Alimento (CB-13)
-    const alimentoId: string | null = form.alimento_id || null
+    // El alimento con que arrancan: uno de los ya registrados en Alimento (CB-63)
+    const alimentoId = form.alimento_id
     const { data, error } = await supabase.from('lotes_aves').insert({
       finca_id: fincaId,
       instalacion_id: galpon.id,
@@ -318,14 +323,14 @@ export default function CrearLoteModal({ open, onClose, fincaId, galpones, ocupa
       observaciones: form.observaciones.trim() || null,
       // Lo que comen desde el primer día: con esto ya se puede registrar el día
       alimento_activo_id: alimentoId,
-      consumo_activo_kg: alimentoId && consumoKg ? consumoKg : null,
+      consumo_activo_kg: consumoKg,
     }).select().single()
 
     if (!error && data) {
       const extras: PromiseLike<unknown>[] = []
       // El consumo del día de entrada queda en su registro, como cualquier consumo
-      if (alimentoId && consumoKg) extras.push(supabase.from('produccion_diaria_aves').insert({
-        lote_id: data.id, finca_id: fincaId, fecha: form.fecha_inicio, alimento_kg: consumoKg, tipo_alimento_id: alimentoId, muertes: 0,
+      extras.push(supabase.from('produccion_diaria_aves').insert({
+        lote_id: data.id, finca_id: fincaId, fecha: form.fecha_inicio, alimento_kg: consumoKg, tipo_alimento_id: alimentoId, consumo_hasta: form.consumo_hasta, muertes: 0,
       }))
       // El costo es del lote completo (José): queda en Finanzas
       if (costo > 0) extras.push(supabase.from('costos_lote_aves').insert({
@@ -535,42 +540,44 @@ export default function CrearLoteModal({ open, onClose, fincaId, galpones, ocupa
                   : 'Este galpón no tiene medida registrada: agrégala en Datos de la finca.'}
               </div>
 
-              {/* 6b · Lo que comen desde el primer día */}
+              {/* 6b · Lo que comen desde el primer día (CB-63): uno de los alimentos de la finca y su consumo */}
               <div className="col-span-2 border-t pt-3">
-                <p className="text-sm font-medium text-gray-700"><Ic n="alimento" /> Primer consumo</p>
-                <p className="text-xs text-gray-400">Las aves comen desde que entran. Con esto ya se puede registrar el día; luego se cambia en la pestaña Alimento.</p>
+                <p className="text-sm font-medium text-gray-700"><Ic n="alimento" /> Consumo</p>
+                <p className="text-xs text-gray-400">Lo que comen desde que entran. Luego se cambia en la pestaña Alimento del galpón.</p>
               </div>
               <div className="space-y-1">
-                <Label>Alimento</Label>
-                {alimentos.length === 0 ? (
-                  <div className="rounded-lg border border-amber-200 bg-amber-50 p-2 text-xs text-amber-800">
-                    <p className="font-medium">Primero registra el alimento</p>
-                    <p>La finca no tiene tipos de alimento. Regístralo y vuelves a este lote sin perder lo que llevas.</p>
-                    <Button type="button" size="sm" variant="outline" className="mt-1.5 bg-white text-xs" onClick={() => setCrearAlimento(true)}>
-                      <Ic n="alimento" /> Registrar alimento
-                    </Button>
+                <Label>Alimento *</Label>
+                <Select value={form.alimento_id} onValueChange={v => set('alimento_id', v ?? '')}
+                  items={Object.fromEntries(alimentos.map(a => [a.id, a.nombre]))}>
+                  <SelectTrigger className="w-full"><SelectValue placeholder="Seleccionar..." /></SelectTrigger>
+                  <SelectContent alignItemWithTrigger={false}>
+                    {alimentos.map(a => <SelectItem key={a.id} value={a.id}>{a.nombre}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-1">
+                <Label htmlFor="lote-consumo-hasta">Rige hasta *</Label>
+                <Input id="lote-consumo-hasta" type="date" min={form.fecha_inicio} value={form.consumo_hasta} onChange={e => set('consumo_hasta', e.target.value)} />
+                <p className="text-xs text-gray-400">Dos días antes se avisa para cambiarlo.</p>
+              </div>
+              <div className="col-span-2 space-y-1">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <Label htmlFor="lote-consumo">Consumo *</Label>
+                  <div className="inline-flex rounded-lg bg-gray-100 p-0.5 text-xs">
+                    {([['g_ave', 'g por ave al día'], ['kg', 'kg del galpón']] as const).map(([m, t]) => (
+                      <button key={m} type="button" onClick={() => set('consumo_modo', m)}
+                        className={cn('rounded-md px-2 py-1', form.consumo_modo === m ? 'bg-white font-medium shadow-sm' : 'text-gray-500')}>{t}</button>
+                    ))}
                   </div>
-                ) : (
-                  <Select value={form.alimento_id} onValueChange={v => set('alimento_id', v ?? '')}
-                    items={Object.fromEntries(alimentos.map(a => [a.id, a.nombre]))}>
-                    <SelectTrigger className="w-full"><SelectValue placeholder="Seleccionar..." /></SelectTrigger>
-                    <SelectContent alignItemWithTrigger={false}>
-                      {alimentos.map(a => <SelectItem key={a.id} value={a.id}>{a.nombre}</SelectItem>)}
-                    </SelectContent>
-                  </Select>
-                )}
-              </div>
-              <div className="space-y-1">
-                <Label>Kg al día para el galpón</Label>
-                <Input type="number" min="0" step="0.1" placeholder={consumoSugeridoKg != null ? String(consumoSugeridoKg) : 'Ej: 50'}
-                  value={form.consumo_kg} onChange={e => set('consumo_kg', e.target.value)} />
-                <p className="text-xs text-gray-400">
-                  {consumoSugeridoKg != null
-                    ? <>La guía dice {gramosGuia!.toLocaleString('es-CO', { maximumFractionDigits: 1 })} g por ave: {consumoSugeridoKg.toLocaleString('es-CO')} kg. {!form.consumo_kg && <button type="button" className="font-medium text-green-800 hover:underline" onClick={() => set('consumo_kg', String(consumoSugeridoKg))}>Usar</button>}</>
-                    : 'Lo que se les sirve al día a todas las aves.'}
+                </div>
+                <Input id="lote-consumo" type="number" min="0" step="any"
+                  placeholder={consumoGuia != null ? String(consumoGuia) : form.consumo_modo === 'g_ave' ? 'Ej: 112' : 'Ej: 50'}
+                  value={form.consumo} onChange={e => set('consumo', e.target.value)} />
+                <p className="text-xs text-gray-500">
+                  {form.consumo_modo === 'g_ave' && consumoKg != null && consumoKg > 0 && <>= <strong>{consumoKg.toLocaleString('es-CO', { maximumFractionDigits: 2 })} kg/día</strong> para {aves.toLocaleString('es-CO')} aves. </>}
+                  {consumoGuia != null && <>La guía dice {gramosGuia!.toLocaleString('es-CO', { maximumFractionDigits: 1 })} g por ave. {!form.consumo && <button type="button" className="font-medium text-green-800 hover:underline" onClick={() => set('consumo', String(consumoGuia))}>Usar</button>}</>}
                 </p>
               </div>
-              {form.alimento_id && !consumoKg && <p className="col-span-2 -mt-2 text-xs text-amber-700">Falta cuántos kg al día: sin eso no queda el consumo.</p>}
 
               {/* 7 · Las fechas de su propósito (José, punto 4) */}
               <div className="col-span-2 border-t pt-3">
@@ -661,14 +668,6 @@ export default function CrearLoteModal({ open, onClose, fincaId, galpones, ocupa
           </form>
         )}
       </DialogContent>
-      <CrearTipoAlimentoModal open={crearAlimento} onClose={() => setCrearAlimento(false)} fincaId={fincaId}
-        onCreated={async () => {
-          setCrearAlimento(false)
-          const { data } = await supabase.from('tipos_alimento_aves').select('*').eq('finca_id', fincaId).eq('activo', true).order('nombre')
-          setAlimentos(data ?? [])
-          // Si quedó uno solo, ya queda elegido
-          if (data?.length === 1) set('alimento_id', data[0].id)
-        }} />
     </Dialog>
   )
 }

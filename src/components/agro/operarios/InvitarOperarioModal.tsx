@@ -10,7 +10,8 @@ import { Label } from '@/components/ui/label'
 import { CurrencyInput } from '@/components/ui/currency-input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Ic } from '@/components/ui/icon'
-import { PERIODOS_PAGO, CONTRATOS } from '@/lib/desempeno'
+import { PERIODOS_PAGO, CONTRATOS, errorFechasContrato } from '@/lib/desempeno'
+import FechasContrato from './FechasContrato'
 import { ROLES_ASIGNABLES } from '@/lib/roles'
 import { OpcionesRol, NUEVA_CATEGORIA, idDeValor, type Categoria } from './CategoriasFinca'
 
@@ -27,7 +28,7 @@ interface Props {
 
 export default function InvitarOperarioModal({ open, onClose, fincaId, onCreated, categorias, onNuevaCategoria }: Props) {
   const [loading, setLoading] = useState(false)
-  const [form, setForm] = useState({ full_name: '', email: '', pago_monto: '', pago_periodo: 'mensual', rol: 'operario', tipo_contrato: '', fecha_fin_contrato: '' })
+  const [form, setForm] = useState({ full_name: '', email: '', pago_monto: '', pago_periodo: 'mensual', rol: 'operario', tipo_contrato: '', fecha_inicio_contrato: '', fecha_fin_contrato: '' })
   const [credenciales, setCredenciales] = useState<{ email: string; password: string | null; yaTeniaCuenta: boolean } | null>(null)
 
   function set(field: string, value: string) {
@@ -37,7 +38,8 @@ export default function InvitarOperarioModal({ open, onClose, fincaId, onCreated
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
     if (!form.full_name.trim() || !form.email.trim()) { toast.error('Nombre y correo son requeridos'); return }
-    if (form.tipo_contrato === 'fijo' && !form.fecha_fin_contrato) { toast.error('Pon la fecha en que termina el contrato a término fijo'); return }
+    const errorFechas = errorFechasContrato(form.tipo_contrato, form.fecha_inicio_contrato, form.fecha_fin_contrato)
+    if (errorFechas) { toast.error(errorFechas); return }
 
     setLoading(true)
     const data = new FormData()
@@ -47,6 +49,7 @@ export default function InvitarOperarioModal({ open, onClose, fincaId, onCreated
     data.set('pago_periodo', form.pago_periodo)
     data.set('rol', form.rol)
     data.set('tipo_contrato', form.tipo_contrato)
+    data.set('fecha_inicio_contrato', form.fecha_inicio_contrato)
     data.set('fecha_fin_contrato', form.fecha_fin_contrato)
 
     try {
@@ -62,7 +65,7 @@ export default function InvitarOperarioModal({ open, onClose, fincaId, onCreated
   }
 
   function handleClose() {
-    setForm({ full_name: '', email: '', pago_monto: '', pago_periodo: 'mensual', rol: 'operario', tipo_contrato: '', fecha_fin_contrato: '' })
+    setForm({ full_name: '', email: '', pago_monto: '', pago_periodo: 'mensual', rol: 'operario', tipo_contrato: '', fecha_inicio_contrato: '', fecha_fin_contrato: '' })
     setCredenciales(null)
     onClose()
   }
@@ -130,10 +133,8 @@ export default function InvitarOperarioModal({ open, onClose, fincaId, onCreated
                 </select>
               </div>
               {form.tipo_contrato === 'fijo' && (
-                <div className="space-y-1">
-                  <Label htmlFor="fin-contrato-nuevo">Termina el *</Label>
-                  <Input id="fin-contrato-nuevo" type="date" value={form.fecha_fin_contrato} onChange={e => set('fecha_fin_contrato', e.target.value)} />
-                </div>
+                <FechasContrato inicio={form.fecha_inicio_contrato} fin={form.fecha_fin_contrato}
+                  onInicio={v => set('fecha_inicio_contrato', v)} onFin={v => set('fecha_fin_contrato', v)} />
               )}
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1">

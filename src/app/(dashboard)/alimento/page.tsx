@@ -39,9 +39,9 @@ export default function AlimentoPage() {
     if (especies.length > 0 && !especieActiva) setEspecieActiva(especies[0])
   }, [especies, especieActiva])
 
-  const fetchLotes = useCallback(async () => {
+  const fetchLotes = useCallback(async (silencioso = false) => {
     if (!fincaActual) return
-    setLoadingLotes(true)
+    if (!silencioso) setLoadingLotes(true)
     const [avesRes, cerdosRes, polloRes] = await Promise.all([
       supabase.from('lotes_aves').select('*').eq('finca_id', fincaActual.id)
         .in('estado', ['activo', 'preparacion']).order('created_at', { ascending: false }),
@@ -111,7 +111,7 @@ export default function AlimentoPage() {
         loadingLotes ? (
           <div className="space-y-3">{[...Array(3)].map((_, i) => <Skeleton key={i} className="h-16 w-full rounded-lg" />)}</div>
         ) : (
-          <TabAlimentoAves key={loteInicial ?? 'todos'} modo="finca" lotes={lotesAves} loteInicialId={loteInicial} />
+          <TabAlimentoAves key={loteInicial ?? 'todos'} modo="finca" fincaId={fincaActual.id} lotes={lotesAves} onLoteCambiado={() => fetchLotes(true)} loteInicialId={loteInicial} />
         )
       )}
 

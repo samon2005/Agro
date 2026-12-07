@@ -1,9 +1,9 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useSyncExternalStore } from 'react'
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
-import { Menu } from 'lucide-react'
+import { Menu, PanelLeftClose, PanelLeftOpen } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { cn } from '@/lib/utils'
 import { Ic, type NombreIcono } from '@/components/ui/icon'
@@ -21,6 +21,25 @@ const BASE_NAV_ITEMS: Item[] = [
   { href: '/inventario', label: 'Inventario', icon: 'inventario' },
 ]
 
+/**
+ * El menú del computador, plegado (solo íconos) o desplegado (CB-65). Se recuerda
+ * por persona en cada navegador; por defecto, desplegado.
+ */
+const EVENTO_MENU = 'agro:menu-plegado'
+function useMenuPlegado(userId: string): [boolean, (v: boolean) => void] {
+  const clave = `${EVENTO_MENU}:${userId}`
+  const plegado = useSyncExternalStore(
+    avisar => {
+      window.addEventListener(EVENTO_MENU, avisar)
+      window.addEventListener('storage', avisar)
+      return () => { window.removeEventListener(EVENTO_MENU, avisar); window.removeEventListener('storage', avisar) }
+    },
+    () => window.localStorage.getItem(clave) === '1',
+    () => false,
+  )
+  return [plegado, v => { window.localStorage.setItem(clave, v ? '1' : '0'); window.dispatchEvent(new Event(EVENTO_MENU)) }]
+}
+
 export default function DashboardSidebar({ user }: { user: User }) {
   const pathname = usePathname()
   const router = useRouter()
@@ -33,8 +52,9 @@ export default function DashboardSidebar({ user }: { user: User }) {
   const esAdmin = useEsAdmin()
   // El administrador dentro de una finca ajena lo ve en el menú
   const fincaAjena = esAdmin && fincaActual != null && fincaActual.propietario_id !== user.id
-  // En celular el menú es un cajón que se abre con el botón de arriba; en computador siempre está visible
+  // En celular el menú es un cajón que se abre con el botón de arriba; en computador se pliega a solo íconos
   const [abierto, setAbierto] = useState(false)
+  const [plegado, setPlegado] = useMenuPlegado(user.id)
 
   const especiesFinca = (fincaActual?.tipo_produccion ?? []) as EspecieFinca[]
   // El administrador fuera de una finca solo tiene su Resumen de fincas
@@ -102,7 +122,9 @@ export default function DashboardSidebar({ user }: { user: User }) {
           </span>
           <span className="font-heading text-lg font-medium tracking-tight text-gray-900">AgroGestión</span>
         </span>
-        {fincaActual && <span className="ml-auto truncate text-xs text-gray-500">{fincaActual.nombre}</span>}
+        <span className="ml-auto min-w-0 truncate text-xs text-gray-500">{fincaActual?.nombre}</span>
+        {/* La campana queda a la vista aunque el menú esté escondido (CB-65) */}
+        <div className="shrink-0"><NotificacionesPanel /></div>
       </header>
 
       {/* Fondo oscuro que cierra el menú del celular */}
@@ -112,24 +134,25 @@ export default function DashboardSidebar({ user }: { user: User }) {
 
       <aside className={cn(
         'flex w-60 shrink-0 flex-col bg-sidebar',
-        'fixed inset-y-0 left-0 z-50 transition-transform duration-200 md:static md:translate-x-0',
+        'fixed inset-y-0 left-0 z-50 transition-[translate,width] duration-200 md:relative md:z-30 md:translate-none',
+        plegado && 'md:w-[4.5rem]',
         abierto ? 'translate-x-0 shadow-xl' : '-translate-x-full',
       )}>
       {/* Marca */}
-      <div className="flex items-center justify-between px-5 pt-6 pb-5">
-        <Link href="/dashboard" className="flex items-center gap-2.5">
+      <div className={cn('flex items-center justify-between px-5 pt-6 pb-5', plegado && 'md:flex-col md:gap-3 md:px-0 md:pb-3')}>
+        <Link href="/dashboard" className="flex items-center gap-2.5" title={plegado ? 'AgroGestión' : undefined}>
           <span className="flex size-8 items-center justify-center rounded-lg bg-green-600 text-white">
             <Ic n="hoja" className="size-4" strokeWidth={2} />
           </span>
-          <span className="font-heading text-[1.35rem] font-medium tracking-tight text-gray-900">
+          <span className={cn('font-heading text-[1.35rem] font-medium tracking-tight text-gray-900', plegado && 'md:hidden')}>
             AgroGestión
           </span>
         </Link>
-        <NotificacionesPanel />
+        <div className="hidden md:block"><NotificacionesPanel /></div>
       </div>
 
       {esAdmin && !fincaActual && (
-        <div className="superficie mx-3 mb-4 rounded-xl px-3 py-2.5">
+        <div className={cn('superficie mx-3 mb-4 rounded-xl px-3 py-2.5', plegado && 'md:hidden')}>
           <p className="flex items-center gap-1 text-[0.6875rem] font-medium text-gray-500"><Ic n="admin" className="size-3" /> Administrador de fincas</p>
           <p className="text-sm font-medium text-gray-800">{fincas.length} {fincas.length === 1 ? 'finca' : 'fincas'} a cargo</p>
         </div>
@@ -139,14 +162,22 @@ export default function DashboardSidebar({ user }: { user: User }) {
         <button
           type="button"
           onClick={() => { salirDeFinca(); setAbierto(false); router.push('/dashboard') }}
-          className="mx-3 mb-2 flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-xs font-medium text-green-800 hover:bg-white"
+          title="Todas mis fincas"
+          className={cn('mx-3 mb-2 flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-xs font-medium text-green-800 hover:bg-white', plegado && 'md:justify-center')}
         >
-          <Ic n="flecha" className="size-3.5 rotate-180" /> Todas mis fincas
+          <Ic n="flecha" className="size-3.5 rotate-180" /> <span className={cn(plegado && 'md:hidden')}>Todas mis fincas</span>
         </button>
       )}
 
+      {/* Plegado: el nombre de la finca sigue a la vista */}
+      {fincaActual && plegado && (
+        <p title={fincaActual.nombre} className={cn('mx-1.5 mb-3 hidden rounded-lg px-1 py-1 text-center text-[0.6875rem] leading-tight font-medium break-words text-gray-700 md:line-clamp-3', fincaAjena && 'ring-1 ring-amber-300')}>
+          {fincaActual.nombre}
+        </p>
+      )}
+
       {fincaActual && (
-        <div className={cn('superficie mx-3 mb-4 rounded-xl px-3 py-2.5', fincaAjena && 'ring-1 ring-amber-300')}>
+        <div className={cn('superficie mx-3 mb-4 rounded-xl px-3 py-2.5', fincaAjena && 'ring-1 ring-amber-300', plegado && 'md:hidden')}>
           <p className="text-[0.6875rem] font-medium text-gray-500">Finca</p>
           {fincas.length > 1 ? (
             <select
@@ -183,8 +214,11 @@ export default function DashboardSidebar({ user }: { user: User }) {
               key={item.href}
               href={item.href}
               onClick={() => setAbierto(false)}
+              title={plegado ? item.label : undefined}
+              aria-label={item.label}
               className={cn(
                 'group relative flex items-center gap-3 rounded-lg px-3 py-2 text-[0.875rem] font-medium transition-colors',
+                plegado && 'md:justify-center md:px-0 md:py-2.5',
                 activo
                   ? 'bg-green-700 text-white shadow-[0_6px_16px_-8px_rgb(42_93_34/60%)]'
                   : 'text-gray-600 hover:bg-white hover:text-gray-900'
@@ -194,19 +228,28 @@ export default function DashboardSidebar({ user }: { user: User }) {
                 n={item.icon}
                 className={cn('size-[18px] transition-colors', activo ? 'text-white' : 'text-gray-400 group-hover:text-green-700')}
               />
-              {item.label}
+              <span className={cn(plegado && 'md:hidden')}>{item.label}</span>
             </Link>
           )
         })}
       </nav>
 
+      {/* Plegar y desplegar: en celular el menú ya se esconde solo */}
+      <div className="hidden px-3 md:block">
+        <button type="button" onClick={() => setPlegado(!plegado)} aria-expanded={!plegado}
+          aria-label={plegado ? 'Desplegar menú' : 'Plegar menú'} title={plegado ? 'Desplegar menú' : undefined}
+          className={cn('flex w-full items-center gap-3 rounded-lg px-3 py-2 text-xs font-medium text-gray-500 transition-colors hover:bg-white hover:text-gray-900', plegado && 'justify-center px-0')}>
+          {plegado ? <PanelLeftOpen className="size-[18px]" strokeWidth={1.75} /> : <><PanelLeftClose className="size-[18px]" strokeWidth={1.75} /> Plegar menú</>}
+        </button>
+      </div>
+
       {/* Usuario */}
       <div className="p-3">
-        <div className="superficie flex items-center gap-3 rounded-xl px-2.5 py-2">
+        <div className={cn('superficie flex items-center gap-3 rounded-xl px-2.5 py-2', plegado && 'md:flex-col md:gap-1.5 md:px-1')}>
           <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-gray-900 text-[0.6875rem] font-semibold text-white">
             {initials}
           </span>
-          <div className="min-w-0 flex-1">
+          <div className={cn('min-w-0 flex-1', plegado && 'md:hidden')}>
             <p className="truncate text-sm font-medium text-gray-900">{nombre}</p>
             <p className="truncate text-xs text-gray-400">{user.email}</p>
           </div>

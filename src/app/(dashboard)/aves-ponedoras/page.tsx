@@ -1,6 +1,8 @@
 'use client'
 
 import { useState, useEffect, useCallback } from 'react'
+import { toast } from 'sonner'
+import AlimentoPrimero from '@/components/agro/aves/AlimentoPrimero'
 import { createClient } from '@/lib/supabase/client'
 import { useFinca } from '@/components/agro/FincaProvider'
 import { cn } from '@/lib/utils'
@@ -95,6 +97,8 @@ export default function AvesPonedorasPage() {
   const [modalNuevoLote, setModalNuevoLote] = useState(false)
   // Los galpones son lugares fijos de la finca: se muestran todos, con aves o vacíos
   const [galpones, setGalpones] = useState<Instalacion[]>([])
+  // CB-63: sin alimento en la finca no se registran aves (y sin lotes, Galpones no abre)
+  const [hayAlimento, setHayAlimento] = useState(true)
   const [galponParaRegistrar, setGalponParaRegistrar] = useState<string | null>(null)
   const [modalFinca, setModalFinca] = useState(false)
   // Lo de hoy de cada galpón: su postura y si ya se registró el día
@@ -109,7 +113,7 @@ export default function AvesPonedorasPage() {
     if (!fincaActual) return
     setLoadingLotes(true)
     await recalcularStockAlimentoAves(supabase, fincaActual.id)
-    const [{ data }, { data: inst }, { data: salieron }] = await Promise.all([
+    const [{ data }, { data: inst }, { data: salieron }, { count: alimentos, error: errAlimentos }] = await Promise.all([
       supabase
         .from('lotes_aves')
         .select('*')
@@ -128,7 +132,10 @@ export default function AvesPonedorasPage() {
         .eq('finca_id', fincaActual.id)
         .in('estado', ['vendido', 'finalizado'])
         .order('fecha_fin', { ascending: false, nullsFirst: false }),
+      supabase.from('tipos_alimento_aves').select('id', { count: 'exact', head: true }).eq('finca_id', fincaActual.id).eq('activo', true),
     ])
+    // Si la consulta falla no se bloquea la pantalla
+    setHayAlimento(!!errAlimentos || (alimentos ?? 0) > 0)
     setLotes(data ?? [])
     setCerrados(salieron ?? [])
     setGalpones(inst ?? [])
@@ -142,6 +149,8 @@ export default function AvesPonedorasPage() {
         // Al volver desde Alimento (?lote=), se abre el galpón del que se venía
         const pedido = new URLSearchParams(window.location.search).get('lote')
         setLoteActual(data.find(l => l.id === pedido) ?? data[0])
+        // La campana lleva directo al consumo que hay que cambiar (CB-64)
+        if (!soloProduccion && new URLSearchParams(window.location.search).get('pestana') === 'alimento') setActiveTab('alimento')
       } else {
         const refrescado = data.find(l => l.id === loteActual.id) ?? (salieron ?? []).find(l => l.id === loteActual.id)
         setLoteActual(refrescado ?? data[0])
@@ -201,6 +210,12 @@ export default function AvesPonedorasPage() {
     evalAlertas()
   }, [loteActual?.id, supabase, alertasVersion])
 
+  function abrirRegistrarAves(galponId: string | null) {
+    if (!hayAlimento) { toast.error('Registra alimento primero: la finca no tiene alimento en el menú Alimento'); return }
+    setGalponParaRegistrar(galponId)
+    setModalNuevoLote(true)
+  }
+
   const ocupados = new Set(lotes.map(l => l.instalacion_id).filter((x): x is string => Boolean(x)))
   // Las pestañas que le tocan a este galpón y a este rol
   const tabsVisibles = loteActual
@@ -249,6 +264,16 @@ export default function AvesPonedorasPage() {
     )
   }
 
+  // CB-63: la finca se registra en orden. Los lotes que ya hay siguen abriendo aunque se quede sin alimento
+  if (!loadingLotes && !hayAlimento && lotes.length === 0 && cerrados.length === 0) {
+    return (
+      <div className="flex-1 space-y-4 overflow-auto p-4 md:p-6">
+        <h1 className="text-2xl font-medium text-gray-900 md:text-3xl">{nombreSeccion('aves_ponedoras', fincaActual.tipo_produccion)}</h1>
+        <AlimentoPrimero />
+      </div>
+    )
+  }
+
   return (
     <div className="flex-1 space-y-4 overflow-auto p-4 md:space-y-5 md:p-6">
       {/* Encabezado: en celular, "Más" queda al lado del título */}
@@ -259,7 +284,7 @@ export default function AvesPonedorasPage() {
         </div>
         <div className="flex items-center gap-1.5">
           {manejarLotes && galpones.some(g => !ocupados.has(g.id)) && (
-            <button onClick={() => { setGalponParaRegistrar(null); setModalNuevoLote(true) }}
+            <button onClick={() => abrirRegistrarAves(null)}
               className="inline-flex h-9 items-center gap-1.5 rounded-full bg-green-700 px-4 text-sm font-medium text-white transition-colors hover:bg-green-800">
               <Ic n="mas" className="size-4" /> Registrar aves
             </button>
@@ -294,6 +319,11 @@ export default function AvesPonedorasPage() {
         </div>
       </div>
 
+      {/* Se quedó sin alimento: los lotes siguen, pero no entran aves nuevas */}
+      {!loadingLotes && !hayAlimento && manejarLotes && (
+        <BandejaAlertas alertas={[{ id: 'sin-alimento', nivel: 'revisar', texto: <><strong>Registra alimento primero.</strong> La finca no tiene alimento: no se pueden registrar aves nuevas.</>, accion: { texto: 'Ir a Alimento', href: '/alimento' } }]} />
+      )}
+
       {/* Los galpones: cada uno con su postura de hoy en el mini anillo */}
       {loadingLotes ? (
         <div className="flex gap-2">{[...Array(3)].map((_, i) => <div key={i} data-slot="skeleton" className="h-[60px] w-44 rounded-2xl" />)}</div>
@@ -305,7 +335,7 @@ export default function AvesPonedorasPage() {
             const lote = lotes.find(l => l.id === id)
             if (lote) { setLoteActual(lote); setAlertas([]); return }
             // Un galpón vacío: registrar las aves que entran
-            if (manejarLotes) { setGalponParaRegistrar(id); setModalNuevoLote(true) }
+            if (manejarLotes) abrirRegistrarAves(id)
           }}
           unidades={[
             ...galpones.map((g): Unidad => {
@@ -434,7 +464,7 @@ export default function AvesPonedorasPage() {
               <p className="mb-5 text-gray-400">Registra las aves que entran a uno de tus galpones</p>
               {manejarLotes && (
               <button
-                onClick={() => { setGalponParaRegistrar(null); setModalNuevoLote(true) }}
+                onClick={() => abrirRegistrarAves(null)}
                 className="rounded-lg bg-green-700 px-6 py-2.5 font-medium text-white transition-colors hover:bg-green-800"
               >
                 Registrar aves

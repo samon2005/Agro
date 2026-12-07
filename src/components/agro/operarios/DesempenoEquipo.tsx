@@ -9,7 +9,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { CurrencyInput } from '@/components/ui/currency-input'
-import { desempenoOperario, PERIODOS_PAGO, CONTRATOS, type TareaD, type TurnoD } from '@/lib/desempeno'
+import { desempenoOperario, PERIODOS_PAGO, CONTRATOS, duracionContrato, type TareaD, type TurnoD } from '@/lib/desempeno'
 import { NOMBRE_ROL, type RolFinca } from '@/lib/roles'
 import { hoyLocal } from '@/lib/fechas'
 import { sumarDias, lunesDe } from '@/lib/cierreSemanal'
@@ -24,6 +24,7 @@ type Operario = {
   pago_monto: number | null
   pago_periodo: string | null
   tipo_contrato?: string | null
+  fecha_inicio_contrato?: string | null
   fecha_fin_contrato?: string | null
 }
 
@@ -31,7 +32,7 @@ type Operario = {
 type PagoNomina = { perfil_id: string; monto: number; completo: boolean }
 
 function fechaCorta(f: string) {
-  return new Date(f + 'T00:00:00').toLocaleDateString('es-CO', { day: 'numeric', month: 'short', year: 'numeric' })
+  return new Date(f + 'T00:00:00').toLocaleDateString('es-CO', { day: 'numeric', month: 'short', year: 'numeric' }).replace(/ de /g, ' ')
 }
 
 type Rango = 'semana' | 'quincena' | 'mes' | 'otro'
@@ -121,6 +122,10 @@ export default function DesempenoEquipo({ fincaId, fincaNombre, operarios }: { f
   const finContrato = (op: Operario) => op.tipo_contrato === 'fijo' && op.fecha_fin_contrato
     ? (op.fecha_fin_contrato < hoy ? `Vencido el ${fechaCorta(op.fecha_fin_contrato)}` : `Termina: ${fechaCorta(op.fecha_fin_contrato)}`)
     : null
+  // CB-61: "1 feb 2026 → 31 ene 2027 · 12 meses"; los contratos de antes no tienen inicio
+  const fechasContrato = (op: Operario) => op.tipo_contrato === 'fijo' && op.fecha_inicio_contrato && op.fecha_fin_contrato
+    ? `${fechaCorta(op.fecha_inicio_contrato)} → ${fechaCorta(op.fecha_fin_contrato)} · ${duracionContrato(op.fecha_inicio_contrato, op.fecha_fin_contrato)}`
+    : null
   const columnas = verPago ? 6 : 5
 
   return (
@@ -193,7 +198,8 @@ export default function DesempenoEquipo({ fincaId, fincaNombre, operarios }: { f
                   <>
                     <td className="px-3 py-2.5 text-gray-600">
                       <p>{nombreContrato(op.tipo_contrato)}</p>
-                      {finContrato(op) && <p className={cn('text-xs', op.fecha_fin_contrato! < hoy ? 'font-medium text-red-700' : 'text-gray-500')}>{finContrato(op)}</p>}
+                      {fechasContrato(op) && <p className="text-xs text-gray-600">{fechasContrato(op)}</p>}
+                      {finContrato(op) && (!fechasContrato(op) || op.fecha_fin_contrato! < hoy) && <p className={cn('text-xs', op.fecha_fin_contrato! < hoy ? 'font-medium text-red-700' : 'text-gray-500')}>{finContrato(op)}</p>}
                       <p className="text-xs text-gray-500">{op.pago_monto ? `${cop(Number(op.pago_monto))} · ${nombrePeriodo(op.pago_periodo).toLowerCase()}` : 'Sin pago anotado'}</p>
                     </td>
                     <td className="px-3 py-2.5 text-right">
@@ -253,9 +259,9 @@ export default function DesempenoEquipo({ fincaId, fincaNombre, operarios }: { f
           imprimir={imprimir}
           hojas={() => [verPago ? {
             nombre: 'Pago',
-            columnas: ['Persona', 'Rol', 'Contrato', 'Termina', 'Forma de pago', 'Monto', 'Toca pagar', 'Cómo se calculó', 'Pagado', 'Saldo', 'Atrasado'],
+            columnas: ['Persona', 'Rol', 'Contrato', 'Empieza', 'Termina', 'Forma de pago', 'Monto', 'Toca pagar', 'Cómo se calculó', 'Pagado', 'Saldo', 'Atrasado'],
             filas: filas.map(({ op, d, pagado, saldo, atrasado }) => [op.full_name ?? '', NOMBRE_ROL[op.rol], nombreContrato(op.tipo_contrato),
-              op.tipo_contrato === 'fijo' ? (op.fecha_fin_contrato ?? '') : '', nombrePeriodo(op.pago_periodo), op.pago_monto ?? '', d.pago ?? '', d.comoPago,
+              op.tipo_contrato === 'fijo' ? (op.fecha_inicio_contrato ?? '') : '', op.tipo_contrato === 'fijo' ? (op.fecha_fin_contrato ?? '') : '', nombrePeriodo(op.pago_periodo), op.pago_monto ?? '', d.pago ?? '', d.comoPago,
               pagado, saldo, atrasado ? 'Sí' : 'No']),
           } : {
             nombre: 'Desempeño',

@@ -6,13 +6,13 @@ import { actualizarOperario } from '@/lib/supabase/actions'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
-import { Input } from '@/components/ui/input'
 import { CurrencyInput } from '@/components/ui/currency-input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Ic } from '@/components/ui/icon'
-import { PERIODOS_PAGO, CONTRATOS } from '@/lib/desempeno'
+import { PERIODOS_PAGO, CONTRATOS, errorFechasContrato } from '@/lib/desempeno'
+import FechasContrato from './FechasContrato'
 
-type Operario = { id: string; full_name: string | null; cargo: string | null; pago_monto: number | null; pago_periodo: string | null; tipo_contrato?: string | null; fecha_fin_contrato?: string | null }
+type Operario = { id: string; full_name: string | null; cargo: string | null; pago_monto: number | null; pago_periodo: string | null; tipo_contrato?: string | null; fecha_inicio_contrato?: string | null; fecha_fin_contrato?: string | null }
 
 interface Props {
   open: boolean
@@ -26,7 +26,7 @@ const PERIODOS = PERIODOS_PAGO.map(p => ({ value: p.v, label: p.t }))
 
 export default function EditarOperarioModal({ open, onClose, fincaId, operario, onUpdated }: Props) {
   const [loading, setLoading] = useState(false)
-  const [form, setForm] = useState({ cargo: '', pago_monto: '', pago_periodo: 'mensual', tipo_contrato: '', fecha_fin_contrato: '' })
+  const [form, setForm] = useState({ cargo: '', pago_monto: '', pago_periodo: 'mensual', tipo_contrato: '', fecha_inicio_contrato: '', fecha_fin_contrato: '' })
 
   useEffect(() => {
     if (!open || !operario) return
@@ -35,6 +35,7 @@ export default function EditarOperarioModal({ open, onClose, fincaId, operario, 
       pago_monto: operario.pago_monto != null ? String(operario.pago_monto) : '',
       pago_periodo: operario.pago_periodo ?? 'mensual',
       tipo_contrato: operario.tipo_contrato ?? '',
+      fecha_inicio_contrato: operario.fecha_inicio_contrato ?? '',
       fecha_fin_contrato: operario.fecha_fin_contrato ?? '',
     })
   }, [open, operario])
@@ -42,10 +43,11 @@ export default function EditarOperarioModal({ open, onClose, fincaId, operario, 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
     if (!operario) return
-    if (form.tipo_contrato === 'fijo' && !form.fecha_fin_contrato) { toast.error('Pon la fecha en que termina el contrato a término fijo'); return }
+    const errorFechas = errorFechasContrato(form.tipo_contrato, form.fecha_inicio_contrato, form.fecha_fin_contrato)
+    if (errorFechas) { toast.error(errorFechas); return }
     setLoading(true)
     try {
-      await actualizarOperario(fincaId, operario.id, { cargo: form.cargo, pagoMonto: form.pago_monto, pagoPeriodo: form.pago_periodo, tipoContrato: form.tipo_contrato, fechaFinContrato: form.fecha_fin_contrato })
+      await actualizarOperario(fincaId, operario.id, { cargo: form.cargo, pagoMonto: form.pago_monto, pagoPeriodo: form.pago_periodo, tipoContrato: form.tipo_contrato, fechaInicioContrato: form.fecha_inicio_contrato, fechaFinContrato: form.fecha_fin_contrato })
       toast.success('Operario actualizado')
       onUpdated()
       onClose()
@@ -73,10 +75,8 @@ export default function EditarOperarioModal({ open, onClose, fincaId, operario, 
             </select>
           </div>
           {form.tipo_contrato === 'fijo' && (
-            <div className="space-y-1">
-              <Label htmlFor="fin-contrato">Termina el *</Label>
-              <Input id="fin-contrato" type="date" value={form.fecha_fin_contrato} onChange={e => setForm(p => ({ ...p, fecha_fin_contrato: e.target.value }))} />
-            </div>
+            <FechasContrato inicio={form.fecha_inicio_contrato} fin={form.fecha_fin_contrato}
+              onInicio={v => setForm(p => ({ ...p, fecha_inicio_contrato: v }))} onFin={v => setForm(p => ({ ...p, fecha_fin_contrato: v }))} />
           )}
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1">

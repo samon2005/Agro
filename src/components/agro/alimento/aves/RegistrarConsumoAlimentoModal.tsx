@@ -49,6 +49,8 @@ function defaultForm(c?: ProduccionDiaria | null, aves = 0) {
   return {
     fecha: c?.fecha ?? hoyLocal(),
     tipo_alimento_id: c?.tipo_alimento_id ?? '',
+    // CB-64: el último día en que rige este consumo
+    consumo_hasta: c?.consumo_hasta ?? '',
     alimento_kg: c ? String(c.alimento_kg) : '',
     // CB-36: el consumo se escribe por ave (g/ave/día) o en kg del galpón
     modo: (c || aves <= 0 ? 'kg' : 'g_ave') as 'kg' | 'g_ave',
@@ -109,6 +111,9 @@ export default function RegistrarConsumoAlimentoModal({
     if (avesActuales <= 0 && form.modo === 'g_ave') { toast.error('El galpón no tiene aves: el consumo daría 0 kg'); return }
     if (form.modo === 'g_ave' && !(Number(form.g_ave) > 0)) { toast.error('Escribe los gramos por ave al día'); return }
     if (!(kgCalculado > 0)) { toast.error('Ingresa el consumo en kg'); return }
+    if (!form.fecha) { toast.error('Pon desde qué fecha rige'); return }
+    if (!form.consumo_hasta) { toast.error('Pon hasta cuándo rige este consumo'); return }
+    if (form.consumo_hasta < form.fecha) { toast.error('"Rige hasta" no puede ser antes de la fecha desde la que rige'); return }
     const enBodega = stock?.find(x => x.tipo_alimento_id === form.tipo_alimento_id)
     if (enBodega && enBodega.bultos_disponibles <= 0) {
       toast.warning(`${enBodega.nombre} no tiene existencias en la bodega: registra una entrada de alimento`, { duration: 8000 })
@@ -125,6 +130,7 @@ export default function RegistrarConsumoAlimentoModal({
     const payload = {
       alimento_kg: kgCalculado,
       tipo_alimento_id: form.tipo_alimento_id,
+      consumo_hasta: form.consumo_hasta,
     }
 
     const { error } = existing
@@ -134,7 +140,10 @@ export default function RegistrarConsumoAlimentoModal({
     // Este consumo queda como el activo del galpón: rige hasta que se registre otro,
     // y es el que limita cuántos kg se pueden repartir en los horarios.
     const nuevoConsumo = kgCalculado
-    if (!error) {
+    // Si ya hay uno definido después (se corrige uno viejo o se cubre un hueco), el de hoy no cambia
+    const { count: posteriores } = await supabase.from('produccion_diaria_aves').select('id', { count: 'exact', head: true })
+      .eq('lote_id', loteDestino).gt('alimento_kg', 0).gt('fecha', form.fecha).not('consumo_hasta', 'is', null)
+    if (!error && !posteriores) {
       await supabase.from('lotes_aves').update({
         alimento_activo_id: form.tipo_alimento_id,
         consumo_activo_kg: nuevoConsumo,
@@ -202,11 +211,11 @@ export default function RegistrarConsumoAlimentoModal({
         </DialogHeader>
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="p-3 bg-amber-50 border border-amber-300 rounded-lg">
-            <p className="text-sm font-semibold text-amber-800"><Ic n="alerta" /> Este consumo queda fijo</p>
+            <p className="text-sm font-semibold text-amber-800"><Ic n="alerta" /> Este consumo queda fijo hasta la fecha que pongas</p>
             <p className="text-xs text-amber-700 mt-0.5">
-              Lo que registres aquí rige para el galpón todos los días hasta que registres uno nuevo.
-              No hay que registrarlo a diario. Si lo cambias y ya hay horarios, tendrás que ajustar
-              las porciones manualmente.
+              Rige para el galpón todos los días hasta &quot;Rige hasta&quot;: no hay que registrarlo a diario.
+              Dos días antes se avisa para cambiarlo, y después de esa fecha no se puede registrar el día
+              sin definir el nuevo. Si ya hay horarios, ajusta sus porciones a mano.
             </p>
           </div>
           {galpones && (
@@ -218,9 +227,15 @@ export default function RegistrarConsumoAlimentoModal({
               {avesActuales <= 0 && <p className="text-xs text-amber-700">Este galpón no tiene aves.</p>}
             </div>
           )}
-          <div className="space-y-1">
-            <Label>Fecha</Label>
-            <Input type="date" value={form.fecha} onChange={e => set('fecha', e.target.value)} />
+          <div className="grid grid-cols-2 gap-3">
+            <div className="space-y-1">
+              <Label htmlFor="consumo-desde">Rige desde *</Label>
+              <Input id="consumo-desde" type="date" disabled={!!consumoExistente} value={form.fecha} onChange={e => set('fecha', e.target.value)} />
+            </div>
+            <div className="space-y-1">
+              <Label htmlFor="consumo-hasta">Rige hasta *</Label>
+              <Input id="consumo-hasta" type="date" min={form.fecha} value={form.consumo_hasta} onChange={e => set('consumo_hasta', e.target.value)} />
+            </div>
           </div>
           <div className="space-y-1">
             <Label>Alimento *</Label>
@@ -252,15 +267,15 @@ export default function RegistrarConsumoAlimentoModal({
                 <Input type="number" min="0" step="0.1" placeholder="Ej: 112" value={form.g_ave} onChange={e => set('g_ave', e.target.value)} />
                 <p className="text-xs text-gray-600">
                   {avesActuales > 0
-                    ? <>= <strong>{fijo(kgCalculado, kgCalculado % 1 === 0 ? 0 : 1)} kg/día</strong> para {avesActuales.toLocaleString('es-CO')} aves ({fijo(Number(form.g_ave) || 0, 1)} g × aves ÷ 1.000)</>
+                    ? <>= <strong>{kgCalculado.toLocaleString('es-CO', { maximumFractionDigits: 2 })} kg/día</strong> para {avesActuales.toLocaleString('es-CO')} aves ({fijo(Number(form.g_ave) || 0, 1)} g × aves ÷ 1.000)</>
                     : 'El galpón no tiene aves.'}
                 </p>
               </>
             ) : (
-              <Input type="number" min="0" step="0.1" placeholder="0.0" value={form.alimento_kg} onChange={e => set('alimento_kg', e.target.value)} />
+              <Input type="number" min="0" step="any" placeholder="0.0" value={form.alimento_kg} onChange={e => set('alimento_kg', e.target.value)} />
             )}
             <p className="text-xs text-gray-400">
-              Es el total del galpón por día y queda fijo hasta que lo cambies. En Horarios de alimentación decides cómo se raciona.
+              Es el total del galpón por día. En Horarios de alimentación decides cómo se raciona.
             </p>
           </div>
 

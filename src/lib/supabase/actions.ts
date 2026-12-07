@@ -4,6 +4,7 @@ import { createClient } from './server'
 import { createAdminClient } from './admin'
 import { revalidatePath } from 'next/cache'
 import { dbGenerico } from '@/lib/especiesConfig'
+import { errorFechasContrato } from '@/lib/desempeno'
 import { ROLES_ASIGNABLES, type RolFinca } from '@/lib/roles'
 
 /**
@@ -179,7 +180,10 @@ export async function invitarOperario(formData: FormData, fincaId: string): Prom
   const tipoContrato = (formData.get('tipo_contrato') as string) || null
   // CB-22: el contrato a término fijo lleva la fecha en que termina
   const fechaFin = tipoContrato === 'fijo' ? ((formData.get('fecha_fin_contrato') as string) || null) : null
-  if (tipoContrato === 'fijo' && !fechaFin) return { error: 'Pon la fecha en que termina el contrato a término fijo' }
+  // CB-61: y la fecha en que empieza
+  const fechaInicio = tipoContrato === 'fijo' ? ((formData.get('fecha_inicio_contrato') as string) || null) : null
+  const errorFechas = errorFechasContrato(tipoContrato, fechaInicio, fechaFin)
+  if (errorFechas) return { error: errorFechas }
   // CB-11: el rol o una categoría propia de la finca ("cat:<id>"), que es Operario
   const rolElegido = (formData.get('rol') as string) || 'operario'
   const categoriaId = rolElegido.startsWith('cat:') ? rolElegido.slice(4) : null
@@ -228,6 +232,7 @@ export async function invitarOperario(formData: FormData, fincaId: string): Prom
       pago_monto: pagoMonto ? Number(pagoMonto) : null,
       pago_periodo: pagoPeriodo || null,
       tipo_contrato: tipoContrato,
+      fecha_inicio_contrato: fechaInicio,
       fecha_fin_contrato: fechaFin,
     })
     .eq('id', operarioId)
@@ -248,10 +253,12 @@ export async function invitarOperario(formData: FormData, fincaId: string): Prom
   return { email, password, yaTeniaCuenta }
 }
 
-export async function actualizarOperario(fincaId: string, operarioId: string, datos: { cargo: string; pagoMonto: string; pagoPeriodo: string; tipoContrato?: string; fechaFinContrato?: string }) {
+export async function actualizarOperario(fincaId: string, operarioId: string, datos: { cargo: string; pagoMonto: string; pagoPeriodo: string; tipoContrato?: string; fechaInicioContrato?: string; fechaFinContrato?: string }) {
   await verificarNomina(fincaId)
   const admin = createAdminClient()
   await verificarOperarioDeFinca(admin, fincaId, operarioId)
+  const errorFechas = errorFechasContrato(datos.tipoContrato ?? null, datos.fechaInicioContrato ?? null, datos.fechaFinContrato ?? null)
+  if (errorFechas) throw new Error(errorFechas)
   const { error } = await admin
     .from('profiles')
     .update({
@@ -260,7 +267,8 @@ export async function actualizarOperario(fincaId: string, operarioId: string, da
       pago_periodo: datos.pagoPeriodo || null,
       ...(datos.tipoContrato !== undefined ? {
         tipo_contrato: datos.tipoContrato || null,
-        // CB-22: solo el término fijo guarda la fecha de fin
+        // CB-22 y CB-61: solo el término fijo guarda las fechas
+        fecha_inicio_contrato: datos.tipoContrato === 'fijo' ? (datos.fechaInicioContrato || null) : null,
         fecha_fin_contrato: datos.tipoContrato === 'fijo' ? (datos.fechaFinContrato || null) : null,
       } : {}),
     })
@@ -319,7 +327,7 @@ export async function getOperarios(fincaId: string) {
 
   const { data: perfiles } = await admin
     .from('profiles')
-    .select('id, full_name, cargo, activo, pago_monto, pago_periodo, tipo_contrato, fecha_fin_contrato')
+    .select('id, full_name, cargo, activo, pago_monto, pago_periodo, tipo_contrato, fecha_inicio_contrato, fecha_fin_contrato')
     .in('id', ids)
 
   const { data: authUsers } = await admin.auth.admin.listUsers({ perPage: 1000 })

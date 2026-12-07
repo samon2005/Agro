@@ -106,6 +106,8 @@ export default function InventarioPage() {
 
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => { fetchInventario() }, [fincaActual])
+  // El registro por pasos del Resumen lleva directo a Equipos (CB-62)
+  useEffect(() => { if (new URLSearchParams(window.location.search).get('pestana') === 'equipos') setTab('equipos') }, [])
 
   async function eliminarItem(id: string) {
     if (confirmandoId !== id) { setConfirmandoId(id); return }

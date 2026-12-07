@@ -38,6 +38,8 @@ type Finca = {
   /** Días de limpieza y desinfección del galpón entre un lote y el siguiente */
   dias_vacio_sanitario?: number
   propietario_id?: string | null
+  /** Cuándo quedó completo el registro por pasos (CB-62); null = todavía sale en Resumen */
+  registro_completo_en?: string | null
   /** Finca con datos viejos: tiene producción pero no ventas registradas */
   sin_registro_ventas?: boolean
 }
@@ -71,8 +73,9 @@ export default function FincaProvider({ children }: { children: React.ReactNode 
   // y solo queda dentro de una finca cuando entra a ella.
   const esAdmin = useEsAdmin()
 
+  // Al volver a leer no se muestra "cargando": eso cerraba la ventana abierta y
+  // borraba lo que faltaba por guardar (Datos de la finca)
   async function fetchFincas() {
-    setLoading(true)
     const supabase = createClient()
     const { data } = await supabase
       .from('fincas')
@@ -86,7 +89,8 @@ export default function FincaProvider({ children }: { children: React.ReactNode 
         const guardada = typeof window !== 'undefined' ? window.localStorage.getItem(CLAVE_FINCA) : null
         return list.find(f => f.id === guardada) ?? (esAdmin ? null : list[0] ?? null)
       }
-      return list.find(f => f.id === prev.id) ?? prev
+      // Si la finca abierta ya no está (la eliminaron), se pasa a otra (CB-66)
+      return list.find(f => f.id === prev.id) ?? (esAdmin ? null : list[0] ?? null)
     })
     setLoading(false)
   }

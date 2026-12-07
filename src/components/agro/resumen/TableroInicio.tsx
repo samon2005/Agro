@@ -535,9 +535,10 @@ export function ContenidoInicio({ d, finca, fincas, especies, periodo, setPeriod
         </Widget>
 )}</>
 
-        {pasosHechos < guia.length && (
+        {/* En ponedoras la guía es el registro por pasos de arriba (RegistroGuiado, CB-62) */}
+        {!hayAves && pasosHechos < guia.length && (
           <>{p.configurarFinca && (
-<Widget plegable resumen={`${pasosHechos} de ${guia.length} pasos`} className={hayAves ? ANCHO.todo : ANCHO.tercio} titulo="Guía de inicio" icono="diario">
+<Widget plegable resumen={`${pasosHechos} de ${guia.length} pasos`} className={ANCHO.tercio} titulo="Guía de inicio" icono="diario">
             <BarraMeta etiqueta={`${pasosHechos} de ${guia.length} pasos`} valor={`${Math.round((pasosHechos / guia.length) * 100)} %`} pct={(pasosHechos / guia.length) * 100} />
             <ol className="mt-3 flex flex-wrap gap-2">
               {guia.map((g, i) => (

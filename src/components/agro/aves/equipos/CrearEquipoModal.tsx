@@ -19,7 +19,8 @@ type Equipo = Database['public']['Tables']['equipos_aves']['Row']
 interface Props {
   open: boolean
   onClose: () => void
-  loteId: string
+  /** null = desde Inventario: queda en el lote del galpón escrito en el lugar, o solo en la finca */
+  loteId: string | null
   fincaId: string
   equipoExistente?: Equipo | null
   onCreated: () => void
@@ -107,13 +108,19 @@ export default function CrearEquipoModal({ open, onClose, loteId, fincaId, equip
       fecha_compra: form.fecha_compra || null,
       observaciones: form.observaciones || null,
     }
+    // Desde Inventario: si el lugar es un galpón con aves, el equipo queda en su pestaña Equipos
+    let lote = loteId
+    if (!lote && !equipoExistente) {
+      const { data: lotes } = await supabase.from('lotes_aves').select('id, nombre').eq('finca_id', fincaId).in('estado', ['activo', 'preparacion'])
+      lote = (lotes ?? []).find(l => l.nombre.trim().toLowerCase() === payload.ubicacion.toLowerCase())?.id ?? null
+    }
     const { data: equipo, error } = equipoExistente
       ? await supabase.from('equipos_aves').update(payload).eq('id', equipoExistente.id).select().single()
-      : await supabase.from('equipos_aves').insert({ ...payload, lote_id: loteId, finca_id: fincaId }).select().single()
+      : await supabase.from('equipos_aves').insert({ ...payload, lote_id: lote, finca_id: fincaId }).select().single()
 
     if (!error && equipo && !equipoExistente && form.costo_compra && Number(form.costo_compra) > 0) {
       await supabase.from('costos_lote_aves').insert({
-        lote_id: loteId,
+        lote_id: lote,
         finca_id: fincaId,
         fecha: form.fecha_compra || hoyLocal(),
         categoria: 'equipos',

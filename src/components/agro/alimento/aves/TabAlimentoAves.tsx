@@ -28,6 +28,8 @@ import { useRouter } from 'next/navigation'
 import { Ic } from '@/components/ui/icon'
 import { CATEGORIAS_ALIMENTO_AVES } from '@/lib/programaAlimento'
 import { fijo } from '@/lib/numeros'
+import { consumoDefinido, diaMes, leerVigencias, DIAS_AVISO_CONSUMO } from '@/lib/vigenciaConsumo'
+import { sumarDias } from '@/lib/cierreSemanal'
 
 type LoteAves = Database['public']['Tables']['lotes_aves']['Row']
 type ProduccionDiaria = Database['public']['Tables']['produccion_diaria_aves']['Row']
@@ -37,6 +39,8 @@ type Entrada = Database['public']['Tables']['entradas_alimento_aves']['Row']
 
 interface Props {
   lotes: LoteAves[]
+  /** La finca, para registrar el alimento antes de que haya lotes (CB-63) */
+  fincaId?: string
   /** Galpón con el que abre la pestaña (llega de ?lote= al venir desde el galpón) */
   loteInicialId?: string | null
   /**
@@ -56,6 +60,7 @@ interface RegistroConsumoFinca {
   fecha: string
   alimento_kg: number
   tipo_alimento_id: string | null
+  consumo_hasta: string | null
 }
 
 type SubTab = 'alimento' | 'inventario' | 'balance'
@@ -82,12 +87,13 @@ const NUTRIENTES = [
   { key: 'fosforo', label: 'Fósforo', pctKey: 'fosforo_pct' as const, mantKey: 'mant_fosforo_g' as const, prodKey: 'prod_fosforo_g' as const },
 ]
 
-export default function TabAlimentoAves({ lotes, loteInicialId, modo = 'finca', onLoteCambiado }: Props) {
+export default function TabAlimentoAves({ lotes, fincaId: fincaDada, loteInicialId, modo = 'finca', onLoteCambiado }: Props) {
   const enGalpon = modo === 'galpon'
   const supabase = createClient()
   const rol = useRol()
   const puedeVerCostos = rol !== 'trabajador'
   // CB-36: solo quien maneja los lotes (Zootecnista, Administrador) pone o cambia el consumo
+  // CB-63: y los tipos de alimento (el Operario los ve, pero no los crea)
   const { manejarLotes: editaConsumo } = usePermisos()
   const [consumoDesdeFinca, setConsumoDesdeFinca] = useState(false)
   const [subTab, setSubTab] = useState<SubTab>('alimento')
@@ -97,6 +103,8 @@ export default function TabAlimentoAves({ lotes, loteInicialId, modo = 'finca', 
   )
   const [hoy, setHoy] = useState<ProduccionDiaria | null>(null)
   const [alimentoActivo, setAlimentoActivo] = useState<{ alimento_activo_id: string | null; consumo_activo_kg: number | null } | null>(null)
+  // CB-64: hasta cuándo rige el consumo de hoy; null si es de antes de esta regla
+  const [vigenteHasta, setVigenteHasta] = useState<string | null>(null)
   const [consumos, setConsumos] = useState<ProduccionDiaria[]>([])
   const [tipos, setTipos] = useState<TipoAlimento[]>([])
   const [requerimientosHistorial, setRequerimientosHistorial] = useState<Requerimientos[]>([])
@@ -127,9 +135,24 @@ export default function TabAlimentoAves({ lotes, loteInicialId, modo = 'finca', 
   const [consumoPorTipoFinca, setConsumoPorTipoFinca] = useState<Record<string, { kg: number; galpones: number }>>({})
 
   const lote = lotes.find(l => l.id === loteId) ?? lotes[0] ?? null
+  const fincaId = lote?.finca_id ?? fincaDada ?? null
 
   const fetchAll = useCallback(async () => {
-    if (!lote) { setLoading(false); return }
+    if (!lote) {
+      // Sin lotes todavía: solo el catálogo, las entradas y la bodega de la finca
+      if (fincaId) {
+        const [tiposRes, entradasRes] = await Promise.all([
+          supabase.from('tipos_alimento_aves').select('*').eq('finca_id', fincaId).order('nombre'),
+          supabase.from('entradas_alimento_aves').select('*').eq('finca_id', fincaId).order('fecha', { ascending: false }).limit(50),
+        ])
+        await recalcularStockAlimentoAves(supabase, fincaId)
+        setStockAlimento(await leerStockAlimentoAves(supabase, fincaId))
+        setTipos(tiposRes.data ?? [])
+        setEntradas(entradasRes.data ?? [])
+      }
+      setLoading(false)
+      return
+    }
     setLoading(true)
     await recalcularStockAlimentoAves(supabase, lote.finca_id)
     const [prod, consumosRes, tiposRes, reqRes, loteRes, entradasRes, horariosRes] = await Promise.all([
@@ -159,7 +182,7 @@ export default function TabAlimentoAves({ lotes, loteInicialId, modo = 'finca', 
     if (modo === 'finca') {
       const { data: regs } = await todasLasFilas((a, b) => supabase
         .from('produccion_diaria_aves')
-        .select('lote_id, fecha, alimento_kg, tipo_alimento_id')
+        .select('lote_id, fecha, alimento_kg, tipo_alimento_id, consumo_hasta')
         .eq('finca_id', lote.finca_id)
         .gt('alimento_kg', 0)
         .order('fecha').order('id')
@@ -168,6 +191,7 @@ export default function TabAlimentoAves({ lotes, loteInicialId, modo = 'finca', 
     }
     setHoy(prod.data ?? null)
     setConsumos(consumosRes.data ?? [])
+    setVigenteHasta(consumoDefinido(await leerVigencias(supabase, lote.id, hoyLocal()), hoyLocal())?.consumo_hasta ?? null)
     setTipos(tiposRes.data ?? [])
     setRequerimientosHistorial(reqRes.data ?? [])
     setAlimentoActivo(loteRes.data ?? null)
@@ -184,7 +208,7 @@ export default function TabAlimentoAves({ lotes, loteInicialId, modo = 'finca', 
     setVencePorTipo(vencimientos)
     setSinHorarios((horariosRes.count ?? 0) === 0)
     setLoading(false)
-  }, [lote, supabase, modo])
+  }, [lote, fincaId, supabase, modo])
 
   useEffect(() => { fetchAll() }, [fetchAll])
 
@@ -231,7 +255,7 @@ export default function TabAlimentoAves({ lotes, loteInicialId, modo = 'finca', 
       .from('eventos_clinicos_aves').select('id', { count: 'exact', head: true }).eq('produccion_id', registro.id)
     const { error } = soloConsumo && !eventosDelDia
       ? await supabase.from('produccion_diaria_aves').delete().eq('id', registro.id)
-      : await supabase.from('produccion_diaria_aves').update({ alimento_kg: 0, tipo_alimento_id: null }).eq('id', registro.id)
+      : await supabase.from('produccion_diaria_aves').update({ alimento_kg: 0, tipo_alimento_id: null, consumo_hasta: null }).eq('id', registro.id)
     if (error) { toast.error('Error al quitar el consumo'); return }
 
     if (lote) {
@@ -256,7 +280,7 @@ export default function TabAlimentoAves({ lotes, loteInicialId, modo = 'finca', 
 
   const manejarResumenHorarios = useCallback((total: number) => setRepartidoKg(total), [])
 
-  if (lotes.length === 0) {
+  if (lotes.length === 0 && (enGalpon || !fincaId)) {
     return (
       <Card className="border-dashed border-gray-300">
         <CardContent className="py-16 text-center">
@@ -336,11 +360,12 @@ export default function TabAlimentoAves({ lotes, loteInicialId, modo = 'finca', 
         kg,
         bultos: kg / peso,
         gramosAve: l.aves_actuales > 0 ? (kg * 1000) / l.aves_actuales : null,
+        hasta: consumoDefinido(registrosFinca.filter(r => r.lote_id === l.id), hoyLocal())?.consumo_hasta ?? null,
       }
     })
   const hoyStr = hoyLocal()
   const requerimientos = requerimientosHistorial.find(r => r.vigente_desde <= hoyStr) ?? null
-  const req = requerimientos ?? { ...DEFAULTS, lote_id: lote!.id, finca_id: lote!.finca_id, id: '', vigente_desde: '', created_at: '' }
+  const req = requerimientos ?? { ...DEFAULTS, lote_id: lote?.id ?? '', finca_id: fincaId ?? '', id: '', vigente_desde: '', created_at: '' }
   const avesEnDia = hoy?.aves_en_dia ?? lote?.aves_actuales ?? 0
   const alimentoKgHoy = alimentoActivo?.consumo_activo_kg != null ? Number(alimentoActivo.consumo_activo_kg) : 0
   const posturaFraccion = hoy && hoy.aves_en_dia && hoy.aves_en_dia > 0 ? hoy.huevos_totales / hoy.aves_en_dia : 0
@@ -359,7 +384,8 @@ export default function TabAlimentoAves({ lotes, loteInicialId, modo = 'finca', 
     : [
         { id: 'alimento', label: 'Alimentos y consumos' },
         { id: 'inventario', label: 'Inventario' },
-        { id: 'balance', label: 'Balance' },
+        // El balance es de un galpón con aves
+        ...(lote ? [{ id: 'balance' as const, label: 'Balance' }] : []),
       ]
 
   return (
@@ -402,9 +428,11 @@ export default function TabAlimentoAves({ lotes, loteInicialId, modo = 'finca', 
                   + Agregar consumo
                 </Button>
               )}
-              <Button variant="outline" className="text-sm" onClick={() => { setTipoEditar(null); setModalTipo(true) }}>
-                + Tipo de alimento
-              </Button>
+              {editaConsumo && (
+                <Button variant="outline" className="text-sm" onClick={() => { setTipoEditar(null); setModalTipo(true) }}>
+                  + Tipo de alimento
+                </Button>
+              )}
             </div>
           )
         ) : subTab === 'inventario' ? (
@@ -436,6 +464,30 @@ export default function TabAlimentoAves({ lotes, loteInicialId, modo = 'finca', 
           </button>
         ))}
       </div>
+
+      {/* CB-64: el consumo que rige y hasta cuándo */}
+      {enGalpon && subTab === 'alimento' && lote && consumoDelGalpon > 0 && (() => {
+        const vencido = vigenteHasta != null && vigenteHasta < hoyStr
+        const pronto = vigenteHasta != null && !vencido && vigenteHasta <= sumarDias(hoyStr, DIAS_AVISO_CONSUMO)
+        const cuanto = lote.aves_actuales > 0
+          ? `${((consumoDelGalpon * 1000) / lote.aves_actuales).toLocaleString('es-CO', { maximumFractionDigits: 1 })} g/ave/día`
+          : `${consumoDelGalpon.toLocaleString('es-CO', { maximumFractionDigits: 2 })} kg/día`
+        return (
+          <div className={cn('rounded-lg border px-4 py-3', vencido ? 'border-red-200 bg-red-50' : pronto || !vigenteHasta ? 'border-amber-200 bg-amber-50' : 'border-green-200 bg-green-50')}>
+            <p className={cn('text-sm font-semibold', vencido ? 'text-red-800' : pronto || !vigenteHasta ? 'text-amber-800' : 'text-green-900')}>
+              {vencido ? `El consumo venció el ${diaMes(vigenteHasta)}: ${cuanto}` : `Consumo vigente: ${cuanto} · ${vigenteHasta ? `hasta ${diaMes(vigenteHasta)}` : 'sin fecha "Rige hasta"'}`}
+            </p>
+            {(vencido || pronto || !vigenteHasta) && (
+              <p className={cn('mt-0.5 text-xs', vencido ? 'text-red-700' : 'text-amber-700')}>
+                {vencido
+                  ? (editaConsumo ? 'Registra el consumo nuevo para poder registrar los días que siguen.' : 'Avisa al Zootecnista o Administrador: sin el consumo nuevo no se puede registrar el día.')
+                  : pronto ? 'Ya casi vence: define el consumo nuevo con su fecha.'
+                  : 'Este consumo es de antes de pedir la fecha. Sigue funcionando; pónsela al registrar el próximo consumo o editando el actual.'}
+              </p>
+            )}
+          </div>
+        )
+      })()}
 
       {/* En el galpón: los bultos que hay de lo que está comiendo, al día con la bodega */}
       {enGalpon && subTab === 'alimento' && stockActivo && (
@@ -488,7 +540,7 @@ export default function TabAlimentoAves({ lotes, loteInicialId, modo = 'finca', 
           </CardHeader>
           <CardContent className="p-0">
             {tipos.length === 0 ? (
-              <p className="text-sm text-gray-400 p-4">Aún no has registrado ningún tipo de alimento. Usa &quot;+ Tipo de alimento&quot; arriba.</p>
+              <p className="text-sm text-gray-400 p-4">{editaConsumo ? 'Aún no has registrado ningún tipo de alimento. Usa "+ Tipo de alimento" arriba.' : 'La finca no tiene alimento registrado. Avisa al Administrador o Zootecnista.'}</p>
             ) : (
               <div className="overflow-x-auto">
                 <Table>
@@ -517,7 +569,7 @@ export default function TabAlimentoAves({ lotes, loteInicialId, modo = 'finca', 
                           ].filter(Boolean).join(' · ') || '—'}
                         </TableCell>
                         <TableCell>
-                          <div className="flex items-center justify-end gap-1">
+                          <div className={cn('flex items-center justify-end gap-1', !editaConsumo && 'hidden')}>
                             <Button size="sm" variant="ghost" className="h-7 w-7 p-0 text-gray-500" onClick={() => { setTipoEditar(t); setModalTipo(true) }}><Ic n="editar" /></Button>
                             <Button
                               size="sm" variant="ghost" className="h-7 px-2 text-xs text-gray-500"
@@ -566,6 +618,7 @@ export default function TabAlimentoAves({ lotes, loteInicialId, modo = 'finca', 
                       <TableHead className="text-right">Kg al día</TableHead>
                       <TableHead className="text-right">Bultos al día</TableHead>
                       <TableHead className="text-right">Por gallina</TableHead>
+                      <TableHead>Rige hasta</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -578,6 +631,9 @@ export default function TabAlimentoAves({ lotes, loteInicialId, modo = 'finca', 
                         <TableCell className="py-2 text-right text-sm">{c.kg.toLocaleString('es-CO', { maximumFractionDigits: 1 })}</TableCell>
                         <TableCell className="py-2 text-right text-sm">{fijo(c.bultos, 2)}</TableCell>
                         <TableCell className="py-2 text-right text-sm text-gray-600">{c.gramosAve != null ? `${fijo(c.gramosAve, 1)} g` : '—'}</TableCell>
+                        <TableCell className={cn('py-2 text-sm', c.hasta && c.hasta < hoyStr ? 'font-medium text-red-700' : 'text-gray-600')}>
+                          {c.hasta ? (c.hasta < hoyStr ? `Venció el ${diaMes(c.hasta)}` : diaMes(c.hasta)) : 'Sin fecha'}
+                        </TableCell>
                       </TableRow>
                     ))}
                     <TableRow className="bg-gray-50 hover:bg-gray-50">
@@ -588,6 +644,7 @@ export default function TabAlimentoAves({ lotes, loteInicialId, modo = 'finca', 
                       <TableCell className="py-2 text-right text-sm font-semibold">
                         {fijo(consumosActivos.reduce((s, c) => s + c.bultos, 0), 2)}
                       </TableCell>
+                      <TableCell />
                       <TableCell />
                     </TableRow>
                   </TableBody>
@@ -604,7 +661,7 @@ export default function TabAlimentoAves({ lotes, loteInicialId, modo = 'finca', 
           <p className="text-xs text-amber-700 mt-0.5">
             {enGalpon
               ? <>El catálogo de alimento es de la finca: créalo en <Link href="/alimento" className="font-medium underline">Alimento</Link> (menú izquierdo) y vuelve aquí a registrar el consumo.</>
-              : 'Sin un tipo de alimento los galpones no pueden registrar su consumo.'}
+              : editaConsumo ? 'Sin alimento no se pueden registrar aves en los galpones.' : 'Sin alimento no se pueden registrar aves en los galpones. Avisa al Administrador o Zootecnista.'}
           </p>
         </div>
       )}
@@ -646,7 +703,7 @@ export default function TabAlimentoAves({ lotes, loteInicialId, modo = 'finca', 
             <CardHeader className="pb-2">
               <CardTitle className="text-sm font-semibold text-gray-700">Consumo registrado</CardTitle>
               <p className="text-xs text-gray-400">
-                El último consumo registrado es el que rige para el galpón hasta que se registre otro.
+                Cada consumo rige desde su fecha hasta &quot;Rige hasta&quot;, o hasta que se registre otro antes.
               </p>
             </CardHeader>
             <CardContent className="p-0">
@@ -661,6 +718,7 @@ export default function TabAlimentoAves({ lotes, loteInicialId, modo = 'finca', 
                         <TableHead>Alimento</TableHead>
                         <TableHead className="text-right">Kg consumidos</TableHead>
                         <TableHead className="text-right">Por gallina</TableHead>
+                        <TableHead>Rige hasta</TableHead>
                         <TableHead></TableHead>
                       </TableRow>
                     </TableHeader>
@@ -676,6 +734,7 @@ export default function TabAlimentoAves({ lotes, loteInicialId, modo = 'finca', 
                               ? `${((Number(c.alimento_kg) * 1000) / lote.aves_actuales).toFixed(1)} g/ave`
                               : '—'}
                           </TableCell>
+                          <TableCell className="text-sm text-gray-600">{c.consumo_hasta ? fmt(c.consumo_hasta) : '—'}</TableCell>
                           <TableCell>
                             <div className={cn('flex items-center justify-end gap-1', !editaConsumo && 'hidden')}>
                               <Button
@@ -984,15 +1043,29 @@ export default function TabAlimentoAves({ lotes, loteInicialId, modo = 'finca', 
         </>
       )}
 
-      {lote && (
+      {fincaId && (
         <>
           <CrearTipoAlimentoModal
             open={modalTipo}
             onClose={() => { setModalTipo(false); setTipoEditar(null) }}
-            fincaId={lote.finca_id}
+            fincaId={fincaId}
             tipoExistente={tipoEditar}
             onCreated={fetchAll}
           />
+          <RegistrarEntradaAlimentoModal
+            open={modalEntrada}
+            onClose={() => { setModalEntrada(false); setEntradaEditar(null) }}
+            loteId={null}
+            fincaId={fincaId}
+            tiposAlimento={tiposActivos}
+            entradaExistente={entradaEditar}
+            onCreated={fetchAll}
+          />
+        </>
+      )}
+
+      {lote && (
+        <>
           <EditarRequerimientosModal
             open={modalRequerimientos}
             onClose={() => setModalRequerimientos(false)}
@@ -1002,15 +1075,6 @@ export default function TabAlimentoAves({ lotes, loteInicialId, modo = 'finca', 
             historial={requerimientosHistorial}
             fechaInicioPostura={lote.fecha_inicio_postura}
             onUpdated={fetchAll}
-          />
-          <RegistrarEntradaAlimentoModal
-            open={modalEntrada}
-            onClose={() => { setModalEntrada(false); setEntradaEditar(null) }}
-            loteId={null}
-            fincaId={lote.finca_id}
-            tiposAlimento={tiposActivos}
-            entradaExistente={entradaEditar}
-            onCreated={fetchAll}
           />
           <RegistrarConsumoAlimentoModal
             open={modalConsumo}
