@@ -15,16 +15,17 @@ const TEXTO_ESTADO: Record<Estado, string> = { hecho: 'Hecho', siguiente: 'Sigui
 
 /**
  * El registro de una finca de ponedoras, en orden (CB-62): información de la
- * finca, alimento, lotes y equipo. Cada paso espera al anterior, menos Equipo,
- * que no espera ni bloquea. Con los cuatro hechos se marca en la finca
+ * finca, alimento, lotes y equipo de trabajo. Cada paso espera al anterior, menos
+ * el último, que no espera ni bloquea: son las personas, no las máquinas (CB-67), y
+ * queda hecho cuando entra a la app alguien además del Dueño. Con los cuatro hechos se marca en la finca
  * (registro_completo_en) y no vuelve a salir. Solo lo ven el Dueño y el
- * Administrador. Los mismos cuatro pasos los revisa la base: registro_finca_completo (migración 106).
+ * Administrador. Los mismos cuatro pasos los revisa la base: registro_finca_completo (migración 110).
  */
 export default function RegistroGuiado({ onEditarFinca }: { onEditarFinca: () => void }) {
   const { fincaActual: finca, refetch } = useFinca()
   const { configurarFinca } = usePermisos()
   const rolListo = useRolListo()
-  const [hay, setHay] = useState<{ finca: string; galpones: boolean; alimento: boolean; lotes: boolean; equipo: boolean } | null>(null)
+  const [hay, setHay] = useState<{ finca: string; galpones: boolean; alimento: boolean; lotes: boolean; equipo: boolean; invitados: boolean } | null>(null)
 
   const aplica = !!finca && rolListo && configurarFinca && !finca.registro_completo_en && (finca.tipo_produccion ?? []).includes('aves_ponedoras')
   const conUbicacion = fincaConUbicacion(finca)
@@ -38,10 +39,11 @@ export default function RegistroGuiado({ onEditarFinca }: { onEditarFinca: () =>
       supabase.from('instalaciones').select('id', contar).eq('finca_id', finca.id).eq('especie', 'aves_ponedoras'),
       supabase.from('tipos_alimento_aves').select('id', contar).eq('finca_id', finca.id).eq('activo', true),
       supabase.from('lotes_aves').select('id', contar).eq('finca_id', finca.id),
-      supabase.from('equipos_aves').select('id', contar).eq('finca_id', finca.id),
-    ]).then(async ([g, a, l, e]) => {
-      if (!vigente || g.error || a.error || l.error || e.error) return
-      const r = { finca: finca.id, galpones: !!g.count, alimento: !!a.count, lotes: !!l.count, equipo: !!e.count }
+      supabase.from('finca_miembros').select('perfil_id', contar).eq('finca_id', finca.id).neq('rol', 'propietario'),
+      dbGenerico(supabase).rpc('finca_con_equipo_de_trabajo', { p_finca: finca.id }),
+    ]).then(async ([g, a, l, m, e]) => {
+      if (!vigente || g.error || a.error || l.error || m.error || e.error) return
+      const r = { finca: finca.id, galpones: !!g.count, alimento: !!a.count, lotes: !!l.count, equipo: e.data === true, invitados: !!m.count }
       setHay(r)
       if (conUbicacion && r.galpones && r.alimento && r.lotes && r.equipo) {
         const { data } = await dbGenerico(supabase).rpc('marcar_registro_completo', { p_finca: finca.id })
@@ -62,7 +64,7 @@ export default function RegistroGuiado({ onEditarFinca }: { onEditarFinca: () =>
     { t: 'Información de la finca', d: hechos[0] ? 'Ubicación y galpones' : !hay.galpones ? 'Registra al menos un galpón' : 'Pon la ubicación de la finca' },
     { t: 'Alimento', d: hechos[1] ? 'Ya hay alimento' : hechos[0] ? 'Registra al menos un alimento' : 'Primero la información de la finca', href: '/alimento' },
     { t: 'Lotes', d: hechos[2] ? 'Ya hay aves registradas' : hechos[0] && hechos[1] ? 'Registra las aves de un galpón' : 'Primero el alimento', href: '/aves-ponedoras' },
-    { t: 'Equipo', d: hechos[3] ? 'Ya hay equipos' : 'Cuando quieras: no espera a los demás', href: '/inventario?pestana=equipos' },
+    { t: 'Equipo de trabajo', d: hechos[3] ? 'Ya hay personas en la finca' : hay.invitados ? 'Falta que entre a la app la persona que agregaste' : 'Agrega a las personas de la finca, cuando quieras', href: '/operarios' },
   ]
 
   return (
