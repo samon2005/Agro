@@ -1,6 +1,6 @@
 # Contexto del software · En Granja
 
-Qué hace la app: pantallas, campos, roles y fórmulas. Describe la app con CB-01 a CB-36 (menos CB-30) y CB-61 a CB-66 publicados.
+Qué hace la app: pantallas, campos, roles y fórmulas. Describe la app con CB-01 a CB-36 y CB-61 a CB-66 publicados.
 
 **Publicado el:** 7 de diciembre de 2026
 
@@ -50,6 +50,7 @@ Cada persona tiene un rol o una categoría propia en la finca. Solo el administr
 **Permisos dentro de las pantallas**
 - **Ver dinero** (costos, ventas, precios, utilidad, rentabilidad): Administrador, Contador y Asesor. El Zootecnista y el Operario **no ven ni registran dinero** (CB-27): en vacunación, medicación, desinfección, equipos, entrada y tipo de alimento, registrar y cerrar lotes, lotes anteriores, configurar galpón, destete con venta e inventario no les sale ningún campo de costo o precio, y si el campo es obligatorio para los demás, a ellos no se les pide.
 - **Manejar lotes** (registrar aves, cerrar lotes, cambiar la salida, ajustar metas, importar Excel, crear, editar o borrar tipos de alimento de aves, poner o cambiar el consumo de alimento, programar pesajes): Administrador, Zootecnista y Asesor.
+- **Labores con los animales** (CB-30): cada persona inicia y finaliza las suyas. El Administrador y el Zootecnista corrigen las horas de todos.
 - **Eliminar personas del equipo:** solo el Dueño (CB-08).
 - **Eliminar fincas** (CB-66): el Dueño, en su propia finca, y la cuenta administradora de la plataforma, en las fincas a su cargo. El Administrador y los demás perfiles no ven el botón.
 - **Registro de la finca por pasos** (CB-62, sección 4): lo ven el Dueño y el Administrador.
@@ -184,6 +185,8 @@ Pestañas: Producción, Alimento, Ambiental, Sanitario, Equipos, Pesajes, Resume
 
 ### 6.1 Producción → Registrar día
 
+**Iniciar recolección / Finalizar recolección** (CB-30): arriba del formulario, en galpones en postura, al registrar el día o al editar el de hoy. Mide cuánto demora la recolección (sección 6.4, Duración de las labores).
+
 Antes de registrar días, el galpón necesita un alimento y un consumo por día mayor que cero, y que ese consumo no esté vencido.
 
 **Consumo vencido** (CB-64): un día posterior a la fecha "Rige hasta" no se puede registrar (ni con Registrar día ni con Día sin novedades) hasta definir un consumo nuevo.
@@ -256,6 +259,11 @@ Una fila por semana. Las semanas se cuentan desde la entrada en levante y desde 
   - Al cambiarlo, a las personas con tareas de alimentar (las que nombran el galpón; si ninguna lo nombra, todas las de alimentar) les llega una tarea de hoy, urgente: "Galpón A: ahora 110,9 kg/día de alimento". Si nadie tiene esas tareas, avisa para hacerlo a mano.
   - Si el alimento elegido no tiene existencias en la bodega, avisa y deja guardar.
 - **Ambiental:** temperatura y humedad interior, amoníaco (NH₃) y CO₂, con el clima de la zona.
+- **Duración de las labores** (CB-30): los formularios nuevos de **Registrar pesaje, Registrar vacuna, Registrar tratamiento, Registrar desinfección** y **Registrar día** tienen arriba un botón con el nombre de la labor: **Iniciar vacunación** y después **Finalizar vacunación**.
+  - Guarda hora de inicio, hora de fin y duración, con la persona, el galpón y la fecha. **Duración = hora de fin − hora de inicio**, en minutos. Ejemplo: 7:02 a 7:47 = 45 minutos. La hora la pone el sistema, no se escribe.
+  - Es opcional: se puede guardar el registro sin medir. Se puede cerrar el formulario y volver; la labor sigue en curso.
+  - Si la persona tiene una tarea pendiente de esa misma labor en ese galpón, al finalizar queda hecha.
+  - Lo demás (Mis tareas, avisos, correcciones y promedios) está en la sección 13.
 - **Sanitario:** vacunas, medicaciones con su período de retiro, eventos clínicos, desinfecciones y veterinarios.
   - **Desinfección** (CB-26): fecha, producto, dosis o dilución, responsable, costo (solo quien ve dinero) y observaciones. Ya no pide ni muestra "Qué previene" (lo ya guardado se conserva, no se ve).
   - **Veterinarios** (CB-28 y CB-29): nombre, teléfono, correo, tarjeta profesional, especialidad, **Frecuencia de visita** (opcional: cada N días, semanas o meses; 0 o negativo no guarda) y notas. La ficha dice "Visita cada 15 días · Última visita · Próxima".
@@ -283,6 +291,8 @@ Una fila por semana. Las semanas se cuentan desde la entrada en levante y desde 
 
 **En la campana del menú:**
 - tareas pendientes y atrasadas;
+- recordatorio de cada labor con los animales, desde su hora: "Recoger los huevos (07:00): toca aquí para iniciar recolección". Abre la tarea con su botón (CB-30). La campana se actualiza cada 5 minutos con la app abierta; no llega al celular si está cerrada;
+- labor sin finalizar: desde las 6:00 p. m. del mismo día, a la persona y a quien corrige (Administrador y Zootecnista) (CB-30);
 - stock bajo en inventario;
 - mantenimiento de equipos próximo o vencido;
 - cambio de fase de alimento (con días de anticipación);
@@ -633,9 +643,19 @@ Pestañas: Producción, Ambiental, Sanitario, Ventas, Finanzas, Equipos y Estad�
 - **Primera entrada:** quien entra con la contraseña temporal va a **"Pon tu contraseña"** y no puede usar la app hasta poner una suya (mínimo 8 caracteres, repetida). Después entra directo.
 - **Código de la finca** (CB-20): ya no ocupa la pantalla; se abre con el botón **Código de la finca**. Cada código lleva rol o categoría, vence en (1, 7 o 30 días, o sin vencer) y cuántas personas. Cada código se puede Pausar o **Borrar**. Quien ya entró con un código sigue en la finca.
 - **Crear cuenta con código:** si el correo ya tiene cuenta, dice "Ya existe una cuenta con ese correo" y que entre por Iniciar sesión.
-- **Tareas:** con galpón o nave, hora, urgencia, repetición diaria o semanal (al completarla se crea la siguiente) y **Descripción** (CB-21; antes "Notas"), que la persona ve en Mis tareas. Filtros Hoy, Próximas y Hechas.
+- **Tareas:** con galpón o nave, hora, urgencia, repetición diaria o semanal (al completarla se crea la siguiente) y **Descripción** (CB-21; antes "Notas"), que la persona ve en Mis tareas. Filtros Hoy y atrasadas, Próximas, Hechas y Todas.
+  - **¿Es una labor con los animales?** (CB-30): Recolección, Vacunación, Pesaje, Desinfección, Tratamiento, Otra labor con los animales, o "No, es otra tarea". Se propone sola por lo que se escribe ("Vacunar el galpón" → Vacunación) y se puede cambiar. La tarea que se repite conserva su labor.
+  - Las tareas que son una labor no se chulean: tienen los botones **Iniciar …** y **Finalizar …**. Al finalizar, la tarea queda hecha. Las demás tareas siguen con su casilla.
+  - **Ya se hizo, sin medir:** marca la tarea hecha sin horas. No cuenta en los promedios.
+  - **La inicié por error:** borra el inicio y la tarea vuelve a estar pendiente.
+  - **Una labor a la vez por persona:** al iniciar otra sale "Ya tienes una labor en curso: finalízala antes de iniciar otra". La que quedó abierta otro día no bloquea las de hoy.
+  - **Si olvida Finalizar:** la labor queda en curso y sale en rojo en Tareas y en la campana desde las 6:00 p. m. Si la finaliza otro día, la app le pregunta a qué hora terminó y queda marcada "hora de fin escrita después".
+  - Vale para todas las especies. Los botones dentro de los formularios son solo de aves ponedoras.
 - **Nómina** (CB-22; Administrador, Contador, Asesor). El Contador no ve las contraseñas.
   - **Desempeño:** Persona, Tareas hechas, A tiempo, Atrasadas, Días · horas, por semana, quincena, mes u otro periodo.
+  - **Duración de las labores** (CB-30; en Desempeño): por cada labor, Veces, **Duración promedio**, La más corta y La más larga, de todo el equipo o de una persona. **Duración promedio = suma de las duraciones ÷ veces**, solo con las labores finalizadas. Debajo, cada labor con fecha, persona, galpón, inicio, fin y duración. El Excel trae las hojas Duración promedio y Labores.
+    - **Corregir** (Administrador y Zootecnista): cambia el día, la hora de inicio y la de fin, o la anula. Queda "corregida por …". No acepta horas futuras ni más de 24 horas. El Contador y el Asesor solo las ven.
+    - Todavía no se cruza con la producción: cada labor guarda el lote de aves del galpón para hacerlo después.
   - **Pago** (solo quien ve dinero): Contrato y pago, Toca pagar, Pagado, Saldo y el botón **Pagar** (monto y "pago completo"; acepta pagos por partes y avisa si se paga de más). **Saldo = toca pagar − pagado** en el periodo elegido.
   - **Pago atrasado:** sale cuando el periodo ya terminó y queda saldo.
   - **Contrato a término fijo** (CB-61; todas las especies): pide **Fecha de inicio** y **Fecha de fin**, las dos obligatorias (Agregar persona y Editar). Si el inicio es después del fin, no guarda: "La fecha de inicio no puede ser después de la fecha de fin". El mismo día sí se acepta (1 día).
@@ -643,7 +663,7 @@ Pestañas: Producción, Ambiental, Sanitario, Ventas, Finanzas, Equipos y Estad�
     - Los contratos viejos sin inicio siguen igual ("Termina: …" o "Vencido el …") y piden la fecha de inicio la próxima vez que se edite a la persona.
     - El contrato indefinido no pide fechas. Las fechas las ve quien ve Pago.
   - Los pagos de nómina todavía no entran a Finanzas.
-- **Mis tareas** (Operario, Zootecnista, Recolector): su perfil, turnos y tareas.
+- **Mis tareas** (Operario, Zootecnista, Recolector): su perfil, turnos y tareas, con los botones Iniciar y Finalizar (CB-30). El Zootecnista ve además **Labores del equipo, últimos 15 días**, para corregir las horas.
 
 **Arrancar con datos viejos** (Administrador): asistente para cargar el historial de una finca (lotes, cerdas, partos) sin ventas.
 
@@ -670,6 +690,7 @@ Se calcula con la fecha **real** del celular o computador, no con la del registr
   - "Próximo pesaje … (atrasado)" y los avisos de la campana de pesajes y visitas del veterinario (desde 2 días antes);
   - la fecha que propone Programar próxima visita sin visitas anteriores (hoy + frecuencia) y Programar pesaje sin pesajes (hoy + frecuencia);
   - no deja programar visitas ni pesajes antes de hoy.
+- **Labores con los animales** (todas las especies): el inicio y el fin son la hora **real** en que se toca el botón. En una granja simulada atrasada, el Administrador o el Zootecnista les pone el día y las horas con Corregir. También dependen de hoy el recordatorio y el aviso de labor sin finalizar.
 - **Equipo:** "Pago atrasado" (periodo terminado con saldo) y "Vencido el …" del contrato a término fijo.
 - **Pollo:** días de vida y estado de los pesajes programados.
 - **Todas:** "Registros del mes" y "este mes" son el mes real.
@@ -706,6 +727,10 @@ Cada una se contesta con sí/no o con A/B. Entre paréntesis, lo que hace la app
 21. **CB-22 · Pagos de nómina:** ¿entran a Finanzas como costo de Mano de obra? Sí / No (Hoy: no)
 22. **CB-27 · Asesor:** ¿sigue viendo el dinero? Sí / No (Hoy: sí)
 23. **CB-29 y CB-33 · Aviso de visitas y pesajes:** ¿la campana avisa 2 días antes? Sí / No, otro número (Hoy: 2)
-24. **CB-30 · Iniciar y Finalizar en tareas:** ¿lo llevan todas las labores de la primera entrega? Sí / No, solo las que diga (Hoy: no se hizo)
-25. **CB-34 · Energía:** ¿calculamos la energía por ave al día y la comparamos con la guía? Sí / No (Hoy: no)
-26. **CB-36 · Kg al día del consumo:** ¿A) se recalculan cada día con las aves vivas o B) quedan fijos desde el cambio? (Hoy: B)
+24. **CB-30 · Labores que se miden:** ¿están bien recolección, vacunación, pesaje, desinfección, tratamiento y "otra labor"? Sí / No, cuáles quitar o agregar (Hoy: esas seis)
+25. **CB-30 · Dos labores a la vez:** ¿una persona puede tener dos en curso? Sí / No (Hoy: no)
+26. **CB-30 · Aviso de labor sin finalizar:** ¿está bien avisar desde las 6:00 p. m.? Sí / No, otra hora (Hoy: 6:00 p. m.)
+27. **CB-30 · Labor olvidada de otro día:** ¿A) la misma persona escribe a qué hora terminó o B) solo el Administrador o el Zootecnista? (Hoy: A, y queda marcada)
+28. **CB-30 · "Ya se hizo, sin medir":** ¿se puede marcar hecha una labor sin medirla? Sí / No (Hoy: sí)
+29. **CB-34 · Energía:** ¿calculamos la energía por ave al día y la comparamos con la guía? Sí / No (Hoy: no)
+30. **CB-36 · Kg al día del consumo:** ¿A) se recalculan cada día con las aves vivas o B) quedan fijos desde el cambio? (Hoy: B)
