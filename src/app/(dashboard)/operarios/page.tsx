@@ -82,6 +82,8 @@ export default function OperariosPage() {
   useEffect(() => { fetchAll() }, [fetchAll])
   // Eliminar personas del equipo es solo del Dueño de la finca (CB-08)
   const [miId, setMiId] = useState<string | null>(null)
+  // El recordatorio de una tarea (la campana) abre la pestaña Tareas
+  useEffect(() => { if (new URLSearchParams(window.location.search).has('tarea')) setTab('tareas') }, [])
   const [verCodigos, setVerCodigos] = useState(false)
   useEffect(() => { createClient().auth.getUser().then(({ data }) => setMiId(data.user?.id ?? null)) }, [])
   const esDueno = !!miId && fincaActual?.propietario_id === miId

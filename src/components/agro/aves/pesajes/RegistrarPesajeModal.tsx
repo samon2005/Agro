@@ -5,6 +5,7 @@ import { toast } from 'sonner'
 import { createClient } from '@/lib/supabase/client'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
+import LaborEnFormulario from '@/components/agro/labores/BotonLabor'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { hoyLocal } from '@/lib/fechas'
@@ -128,6 +129,8 @@ export default function RegistrarPesajeModal({
             Pesa una muestra de aves de distintos puntos del galpón y escribe el peso de cada una.
           </p>
         </DialogHeader>
+        {/* CB-30: hora de inicio y de fin */}
+        {open && !pesajeExistente && <LaborEnFormulario fincaId={fincaId} loteId={loteId} labor="pesaje" />}
         <form onSubmit={guardar} className="space-y-4">
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-1">

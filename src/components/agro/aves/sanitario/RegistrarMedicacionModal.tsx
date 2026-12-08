@@ -5,6 +5,7 @@ import { toast } from 'sonner'
 import { createClient } from '@/lib/supabase/client'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
+import LaborEnFormulario from '@/components/agro/labores/BotonLabor'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { CurrencyInput } from '@/components/ui/currency-input'
@@ -240,6 +241,8 @@ export default function RegistrarMedicacionModal({ open, onClose, loteId, fincaI
         <DialogHeader>
           <DialogTitle>{medicacionExistente ? 'Editar Tratamiento' : 'Registrar Tratamiento'}</DialogTitle>
         </DialogHeader>
+        {/* CB-30: hora de inicio y de fin */}
+        {open && !medicacionExistente && <LaborEnFormulario fincaId={fincaId} loteId={loteId} labor="tratamiento" />}
         <form onSubmit={handleSubmit} className="space-y-4">
           {eventoClinicoId ? (
             <div className="p-2 bg-blue-50 border border-blue-200 rounded text-xs text-blue-700">

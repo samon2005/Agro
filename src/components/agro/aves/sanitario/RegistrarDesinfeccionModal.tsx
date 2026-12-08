@@ -5,6 +5,7 @@ import { toast } from 'sonner'
 import { createClient } from '@/lib/supabase/client'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
+import LaborEnFormulario from '@/components/agro/labores/BotonLabor'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { CurrencyInput } from '@/components/ui/currency-input'
@@ -89,6 +90,8 @@ export default function RegistrarDesinfeccionModal({ open, onClose, loteId, finc
         <DialogHeader>
           <DialogTitle>{desinfeccionExistente ? 'Editar Desinfección' : 'Registrar Desinfección'}</DialogTitle>
         </DialogHeader>
+        {/* CB-30: hora de inicio y de fin */}
+        {open && !desinfeccionExistente && <LaborEnFormulario fincaId={fincaId} loteId={loteId} labor="desinfeccion" />}
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-1">

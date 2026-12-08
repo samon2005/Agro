@@ -15,15 +15,21 @@ import { cn } from '@/lib/utils'
 import { hoyLocal } from '@/lib/fechas'
 import type { Database } from '@/types/database'
 import { Textarea } from '@/components/ui/textarea'
+import { dbGenerico } from '@/lib/especiesConfig'
+import { usePermisos } from '@/components/agro/RolProvider'
+import { BotonIniciarFinalizar } from '@/components/agro/labores/BotonLabor'
+import HorasLaborModal from '@/components/agro/labores/HorasLaborModal'
+import { LABORES, alCambiarLabores, anularLabor, horaDe, quedoEnCurso, sugerirLabor, textoDuracion, type Labor, type TipoLabor } from '@/lib/labores'
 
 type Tarea = Database['public']['Tables']['tareas_operarios']['Row']
 type Galpon = { id: string; nombre: string }
 export type OperarioTarea = { id: string; full_name: string | null }
 
 type Filtro = 'hoy' | 'proximas' | 'hechas' | 'todas'
-const SIN = '__sin__'
+const SIN = '__sin__' as const
+const NOMBRES_LABOR: Record<string, string> = { [SIN]: 'No, es otra tarea', ...Object.fromEntries(Object.entries(LABORES).map(([v, l]) => [v, l.t])) }
 const REPETIR = { no: 'No se repite', diaria: 'Todos los días', semanal: 'Cada semana' } as const
-const VACIO = { descripcion: '', operario_id: SIN, fecha: hoyLocal(), hora_inicio: '', instalacion_id: SIN, prioridad: 'normal' as Tarea['prioridad'], repetir: 'no' as Tarea['repetir'], notas: '' }
+const VACIO = { descripcion: '', operario_id: SIN as string, fecha: hoyLocal(), hora_inicio: '', instalacion_id: SIN as string, prioridad: 'normal' as Tarea['prioridad'], repetir: 'no' as Tarea['repetir'], notas: '', labor: SIN as TipoLabor | typeof SIN }
 
 const fechaLarga = (f: string) => new Date(f + 'T00:00:00').toLocaleDateString('es-CO', { weekday: 'long', day: 'numeric', month: 'long' })
 
@@ -31,6 +37,9 @@ const fechaLarga = (f: string) => new Date(f + 'T00:00:00').toLocaleDateString('
  * Las tareas del equipo: el administrador las crea, asigna y edita; cada operario
  * ve las suyas y las marca hechas. Las que se repiten vuelven a aparecer solas
  * al completarlas.
+ *
+ * Las que son una labor con los animales (CB-30) no se chulean: se inician y se
+ * finalizan con su botón, y la base guarda las horas y la duración.
  */
 export default function TareasEquipo({ fincaId, operarios, soloDe, puedeEditar }: {
   fincaId: string
@@ -48,25 +57,48 @@ export default function TareasEquipo({ fincaId, operarios, soloDe, puedeEditar }
   const [form, setForm] = useState(VACIO)
   const [guardando, setGuardando] = useState(false)
   const [confirmando, setConfirmando] = useState<string | null>(null)
+  const { corregirLabores } = usePermisos()
+  const [miId, setMiId] = useState<string | null>(null)
+  const [labores, setLabores] = useState<Labor[]>([])
+  const [corrigiendo, setCorrigiendo] = useState<Labor | null>(null)
+  // Mientras no se elija a mano, la labor sale de lo que se escribe
+  const [laborElegida, setLaborElegida] = useState(false)
+  // El recordatorio de la campana abre esta tarea: se resalta y se lleva a la vista
+  const [resaltada, setResaltada] = useState<string | null>(null)
+  useEffect(() => { setResaltada(new URLSearchParams(window.location.search).get('tarea')) }, [])
+  const cargada = tareas != null
+  useEffect(() => {
+    if (cargada && resaltada) document.getElementById(`tarea-${resaltada}`)?.scrollIntoView({ block: 'center' })
+  }, [cargada, resaltada])
 
   const cargar = useCallback(async () => {
     let q = supabase.from('tareas_operarios').select('*').eq('finca_id', fincaId).order('fecha').order('created_at')
     if (soloDe) q = q.eq('operario_id', soloDe)
-    const [t, g] = await Promise.all([q.limit(500), supabase.from('instalaciones').select('id, nombre').eq('finca_id', fincaId).order('nombre')])
+    let l = dbGenerico(supabase).from('labores_animales').select('*').eq('finca_id', fincaId)
+    if (soloDe) l = l.eq('operario_id', soloDe)
+    const [t, g, lab, { data: { user } }] = await Promise.all([
+      q.limit(500),
+      supabase.from('instalaciones').select('id, nombre').eq('finca_id', fincaId).order('nombre'),
+      l.order('inicio', { ascending: false }).limit(500),
+      supabase.auth.getUser(),
+    ])
+    setLabores((lab.data ?? []) as Labor[])
+    setMiId(user?.id ?? null)
     setTareas(t.data ?? [])
     setGalpones(g.data ?? [])
   }, [supabase, fincaId, soloDe])
 
-  useEffect(() => { cargar() }, [cargar])
+  useEffect(() => { cargar(); return alCambiarLabores(cargar) }, [cargar])
 
   const nombre = (id: string | null) => (id ? operarios.find(o => o.id === id)?.full_name ?? 'Operario' : 'Sin asignar')
   const galpon = (id: string | null) => (id ? galpones.find(g => g.id === id)?.nombre ?? null : null)
 
   function abrir(t: Tarea | 'nueva') {
     setEditando(t)
+    setLaborElegida(t !== 'nueva')
     setForm(t === 'nueva' ? { ...VACIO, fecha: hoy } : {
       descripcion: t.descripcion, operario_id: t.operario_id ?? SIN, fecha: t.fecha, hora_inicio: t.hora_inicio?.slice(0, 5) ?? '',
-      instalacion_id: t.instalacion_id ?? SIN, prioridad: t.prioridad, repetir: t.repetir, notas: t.notas ?? '',
+      instalacion_id: t.instalacion_id ?? SIN, prioridad: t.prioridad, repetir: t.repetir, notas: t.notas ?? '', labor: t.labor ?? SIN,
     })
   }
 
@@ -83,6 +115,7 @@ export default function TareasEquipo({ fincaId, operarios, soloDe, puedeEditar }
       prioridad: form.prioridad,
       repetir: form.repetir,
       notas: form.notas.trim() || null,
+      labor: form.labor === SIN ? null : form.labor,
     }
     setGuardando(true)
     const { error } = editando === 'nueva'
@@ -102,6 +135,12 @@ export default function TareasEquipo({ fincaId, operarios, soloDe, puedeEditar }
     cargar()
   }
 
+  async function cancelar(l: Labor) {
+    const { error } = await anularLabor(supabase, l.id)
+    if (error) { toast.error(error); return }
+    toast.success('Listo: la tarea vuelve a estar pendiente')
+  }
+
   async function borrar(t: Tarea) {
     if (confirmando !== t.id) { setConfirmando(t.id); return }
     setConfirmando(null)
@@ -113,6 +152,9 @@ export default function TareasEquipo({ fincaId, operarios, soloDe, puedeEditar }
   if (tareas == null) return <div className="space-y-2">{[...Array(3)].map((_, i) => <Skeleton key={i} className="h-12 w-full" />)}</div>
 
   const pendientes = tareas.filter(t => t.estado !== 'completada')
+  // Arriba van las que no tienen su tarea en la lista y las que quedaron sin finalizar
+  const enCurso = labores.filter(l => !l.fin)
+  const sueltas = enCurso.filter(l => quedoEnCurso(l) || (l.operario_id === miId && !tareas.some(t => t.id === l.tarea_id)))
   const lista = filtro === 'hoy' ? pendientes.filter(t => t.fecha <= hoy)
     : filtro === 'proximas' ? pendientes.filter(t => t.fecha > hoy)
     : filtro === 'hechas' ? [...tareas.filter(t => t.estado === 'completada')].reverse()
@@ -142,6 +184,17 @@ export default function TareasEquipo({ fincaId, operarios, soloDe, puedeEditar }
         <p className="rounded-lg bg-red-50 px-3 py-2 text-xs text-red-700"><Ic n="reloj" /> {atrasadas} tarea{atrasadas === 1 ? '' : 's'} atrasada{atrasadas === 1 ? '' : 's'}</p>
       )}
 
+      {sueltas.map(l => (
+        <div key={l.id} className={cn('flex flex-wrap items-center justify-between gap-2 rounded-lg px-3 py-2 text-sm', quedoEnCurso(l) ? 'bg-red-50 text-red-800' : 'bg-amber-50 text-amber-900')}>
+          <p>
+            <Ic n="reloj" /> {LABORES[l.labor].t}{l.lugar ? ` · ${l.lugar}` : ''}{l.operario_id !== miId && l.persona ? ` · ${l.persona}` : ''}: {quedoEnCurso(l) ? 'quedó en curso' : 'en curso'} desde las {horaDe(l.inicio)}{l.fecha < hoy ? ` del ${fechaLarga(l.fecha)}` : ''}
+          </p>
+          {l.operario_id === miId
+            ? <BotonIniciarFinalizar fincaId={fincaId} labor={l.labor} abierta={l} desde={{ tareaId: l.tarea_id ?? '' }} />
+            : corregirLabores && <Button size="sm" variant="outline" onClick={() => setCorrigiendo(l)}>Corregir la hora</Button>}
+        </div>
+      ))}
+
       <Card>
         <CardContent className="p-0">
           {lista.length === 0 ? (
@@ -153,20 +206,26 @@ export default function TareasEquipo({ fincaId, operarios, soloDe, puedeEditar }
               {lista.map((t, i) => {
                 const hecha = t.estado === 'completada'
                 const atrasada = !hecha && t.fecha < hoy
+                const labor = labores.find(l => l.tarea_id === t.id)
+                const abierta = labor && !labor.fin ? labor : null
+                const mide = !!t.labor && !hecha
+                const esMia = !t.operario_id || t.operario_id === miId
                 const nuevoDia = i === 0 || lista[i - 1].fecha !== t.fecha
                 return (
-                  <li key={t.id}>
+                  <li key={t.id} id={`tarea-${t.id}`} className={cn(resaltada === t.id && 'bg-green-50')}>
                     {nuevoDia && filtro !== 'hechas' && (
                       <p className={cn('bg-gray-50 px-4 py-1 text-[0.6875rem] font-medium first-letter:uppercase', atrasada ? 'text-red-600' : t.fecha === hoy ? 'text-green-700' : 'text-gray-500')}>
                         {t.fecha === hoy ? 'Hoy' : fechaLarga(t.fecha)}{atrasada ? ' · atrasada' : ''}
                       </p>
                     )}
                     <div className="flex items-start gap-3 px-4 py-2.5">
-                      <input
-                        type="checkbox" className="mt-1 size-4 accent-green-700" checked={hecha}
-                        onChange={e => marcar(t, e.target.checked)}
-                        aria-label={hecha ? 'Marcar como pendiente' : 'Marcar como hecha'}
-                      />
+                      {mide ? <Ic n="reloj" className={cn('mt-1 size-4 shrink-0', abierta ? 'text-amber-600' : 'text-green-700')} /> : (
+                        <input
+                          type="checkbox" className="mt-1 size-4 accent-green-700" checked={hecha}
+                          onChange={e => marcar(t, e.target.checked)}
+                          aria-label={hecha ? 'Marcar como pendiente' : 'Marcar como hecha'}
+                        />
+                      )}
                       <div className="min-w-0 flex-1">
                         <p className={cn('text-sm', hecha ? 'text-gray-400 line-through' : 'text-gray-800')}>
                           {t.prioridad === 'alta' && !hecha && <span className="mr-1 rounded bg-red-100 px-1 text-[0.625rem] font-semibold text-red-700">URGENTE</span>}
@@ -179,9 +238,20 @@ export default function TareasEquipo({ fincaId, operarios, soloDe, puedeEditar }
                           {t.repetir !== 'no' && <><Ic n="repetir" className="size-3" /> {REPETIR[t.repetir].toLowerCase()} · </>}
                           {hecha && t.completada_en
                             ? `hecha el ${new Date(t.completada_en).toLocaleString('es-CO', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })}${t.completada_por && !soloDe ? ` por ${nombre(t.completada_por)}` : ''}`
-                            : t.estado === 'en_progreso' ? 'en progreso' : ''}
+                            : abierta ? `en curso desde las ${horaDe(abierta.inicio)}` : t.estado === 'en_progreso' ? 'en progreso' : ''}
+                          {hecha && labor?.fin && ` · de ${horaDe(labor.inicio)} a ${horaDe(labor.fin)}: ${textoDuracion(labor.duracion_min ?? 0)}`}
                         </p>
                         {t.notas && <p className={cn('mt-0.5 whitespace-pre-line text-xs', hecha ? 'text-gray-400' : 'text-gray-600')}>{t.notas}</p>}
+                        {mide && t.labor && t.fecha <= hoy && (
+                          <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">
+                            {(abierta ? abierta.operario_id === miId : esMia)
+                              ? <BotonIniciarFinalizar fincaId={fincaId} labor={t.labor} abierta={abierta} desde={{ tareaId: t.id }} />
+                              : abierta && corregirLabores && <Button size="sm" variant="outline" onClick={() => setCorrigiendo(abierta)}>Corregir la hora</Button>}
+                            {abierta
+                              ? abierta.operario_id === miId && <button type="button" onClick={() => cancelar(abierta)} className="text-xs text-gray-500 hover:text-gray-800 hover:underline">La inicié por error</button>
+                              : <button type="button" onClick={() => marcar(t, true)} className="text-xs text-gray-500 hover:text-gray-800 hover:underline">Ya se hizo, sin medir</button>}
+                          </div>
+                        )}
                       </div>
                       {puedeEditar && (
                         <div className="flex shrink-0 gap-1">
@@ -205,7 +275,19 @@ export default function TareasEquipo({ fincaId, operarios, soloDe, puedeEditar }
         <DialogContent className="max-w-md">
           <DialogHeader><DialogTitle>{editando === 'nueva' ? 'Nueva tarea' : 'Editar tarea'}</DialogTitle></DialogHeader>
           <div className="grid grid-cols-2 gap-3">
-            <div className="col-span-2 space-y-1"><Label>Qué hay que hacer *</Label><Input placeholder="Ej: Lavar bebederos" value={form.descripcion} onChange={e => setForm(p => ({ ...p, descripcion: e.target.value }))} /></div>
+            <div className="col-span-2 space-y-1"><Label>Qué hay que hacer *</Label><Input placeholder="Ej: Lavar bebederos" value={form.descripcion}
+              onChange={e => { const v = e.target.value; setForm(p => ({ ...p, descripcion: v, labor: laborElegida ? p.labor : sugerirLabor(v) ?? SIN })) }} /></div>
+            {/* CB-30: solo las labores con los animales miden inicio, fin y duración */}
+            <div className="col-span-2 space-y-1">
+              <Label>¿Es una labor con los animales?</Label>
+              <Select value={form.labor} onValueChange={v => { setLaborElegida(true); setForm(p => ({ ...p, labor: (v ?? SIN) as typeof p.labor })) }} items={NOMBRES_LABOR}>
+                <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
+                <SelectContent alignItemWithTrigger={false}>
+                  {Object.entries(NOMBRES_LABOR).map(([v, t]) => <SelectItem key={v} value={v}>{t}</SelectItem>)}
+                </SelectContent>
+              </Select>
+              {form.labor !== SIN && <p className="text-xs text-gray-500">La persona verá los botones Iniciar {LABORES[form.labor].b} y Finalizar {LABORES[form.labor].b}, y queda la duración.</p>}
+            </div>
             <div className="space-y-1">
               <Label>Asignar a</Label>
               <Select value={form.operario_id} onValueChange={v => setForm(p => ({ ...p, operario_id: v ?? SIN }))}
@@ -255,6 +337,7 @@ export default function TareasEquipo({ fincaId, operarios, soloDe, puedeEditar }
           </DialogFooter>
         </DialogContent>
       </Dialog>
+      {corrigiendo && <HorasLaborModal labor={corrigiendo} modo="corregir" onClose={() => setCorrigiendo(null)} />}
     </div>
   )
 }

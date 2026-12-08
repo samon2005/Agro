@@ -15,6 +15,8 @@ import { hoyLocal } from '@/lib/fechas'
 import { sumarDias, lunesDe } from '@/lib/cierreSemanal'
 import { BarraExportar } from '@/components/ui/barra-exportar'
 import { cn } from '@/lib/utils'
+import LaboresRegistradas, { useLabores } from '@/components/agro/labores/LaboresRegistradas'
+import { LABORES, horaDe, promediosLabores } from '@/lib/labores'
 
 type Operario = {
   id: string
@@ -53,7 +55,8 @@ function rangoDe(r: Rango, hoy: string): [string, string] {
 
 /**
  * Nómina del equipo en un periodo, en dos pestañas (CB-22):
- * - Desempeño: tareas hechas, a tiempo, atrasadas, días y horas de turno.
+ * - Desempeño: tareas hechas, a tiempo, atrasadas, días y horas de turno, y cuánto
+ *   demora cada labor con los animales (CB-30).
  * - Pago (solo quien ve la plata): contrato y pago, lo que toca pagar, lo pagado
  *   con el botón Pagar (se puede pagar por partes) y el saldo.
  * Las cuentas están en lib/desempeno.
@@ -72,6 +75,7 @@ export default function DesempenoEquipo({ fincaId, fincaNombre, operarios }: { f
   const [pagando, setPagando] = useState<{ op: Operario; saldo: number } | null>(null)
   const clave = `${fincaId}|${desde}|${hasta}`
   const verPago = verDinero && pestana === 'pago'
+  const labores = useLabores(fincaId, desde, hasta)
 
   useEffect(() => {
     let vigente = true
@@ -243,6 +247,8 @@ export default function DesempenoEquipo({ fincaId, fincaNombre, operarios }: { f
         </table>
       </div>
 
+      {!verPago && <LaboresRegistradas labores={labores} />}
+
       {verPago && (
         <p className="text-xs text-gray-500">
           Es un estimado por lo trabajado del {desde} al {hasta}: los sueldos fijos van por los días del periodo, el jornal por los días con turno,
@@ -267,7 +273,15 @@ export default function DesempenoEquipo({ fincaId, fincaNombre, operarios }: { f
             nombre: 'Desempeño',
             columnas: ['Persona', 'Rol', 'Tareas asignadas', 'Hechas', 'A tiempo', 'Atrasadas', 'Días', 'Horas'],
             filas: filas.map(({ op, d }) => [op.full_name ?? '', NOMBRE_ROL[op.rol], d.asignadas, d.hechas, d.aTiempo, d.atrasadas, d.diasTrabajados, d.horas]),
-          }]}
+          }, ...(verPago || !labores?.length ? [] : [{
+            nombre: 'Duración promedio',
+            columnas: ['Labor', 'Veces', 'Promedio (min)', 'La más corta (min)', 'La más larga (min)'],
+            filas: promediosLabores(labores).map(p => [LABORES[p.labor].t, p.veces, Math.round(p.promedio), p.corta, p.larga]),
+          }, {
+            nombre: 'Labores',
+            columnas: ['Fecha', 'Labor', 'Persona', 'Galpón', 'Inicio', 'Fin', 'Duración (min)', 'Corregida por'],
+            filas: labores.map(l => [l.fecha, LABORES[l.labor].t, l.persona ?? '', l.lugar ?? '', horaDe(l.inicio), l.fin ? horaDe(l.fin) : 'En curso', l.duracion_min ?? '', l.corregida_por ?? '']),
+          }])]}
         />
       )}
 

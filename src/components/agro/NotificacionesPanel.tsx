@@ -15,6 +15,8 @@ import { esDeInventario } from '@/lib/inventario'
 import { cargarProgramadas, DIAS_AVISO_PROGRAMADA } from '@/lib/programadas'
 import { consumoDefinido, diaMes, DIAS_AVISO_CONSUMO, type FilaConsumo } from '@/lib/vigenciaConsumo'
 import { sumarDias } from '@/lib/cierreSemanal'
+import { dbGenerico } from '@/lib/especiesConfig'
+import { LABORES, alCambiarLabores, horaDe, quedoEnCurso, type Labor } from '@/lib/labores'
 
 type Notificacion = { tipo: 'stock' | 'equipo' | 'recoleccion' | 'postura' | 'ventas' | 'tarea' | 'programada' | 'consumo'; mensaje: string; href: string }
 
@@ -33,8 +35,35 @@ export default function NotificacionesPanel() {
     // Las tareas propias de hoy o atrasadas
     const { data: { user } } = await supabase.auth.getUser()
     if (user) {
-      const { data: tareas } = await supabase.from('tareas_operarios').select('fecha')
-        .eq('finca_id', fincaActual.id).eq('operario_id', user.id).neq('estado', 'completada').lte('fecha', aFechaLocal())
+      const [{ data: todas }, { data: enCurso }] = await Promise.all([
+        supabase.from('tareas_operarios').select('id, fecha, hora_inicio, descripcion, labor, estado')
+          .eq('finca_id', fincaActual.id).eq('operario_id', user.id).neq('estado', 'completada').lte('fecha', aFechaLocal()).order('fecha').order('hora_inicio'),
+        dbGenerico(supabase).from('labores_animales').select('*').eq('finca_id', fincaActual.id).is('fin', null),
+      ])
+      // CB-30: la labor que no se finalizó, al terminar el día. A la persona y a quien corrige.
+      const corrige = permisos(rol, secCategoria).corregirLabores
+      for (const l of ((enCurso ?? []) as Labor[]).filter(x => quedoEnCurso(x) && (corrige || x.operario_id === user.id))) {
+        const cuando = `${horaDe(l.inicio)}${l.fecha < aFechaLocal() ? ` del ${diaMes(l.fecha)}` : ''}`
+        notifs.push({
+          tipo: 'tarea',
+          mensaje: l.operario_id === user.id
+            ? `No has finalizado ${LABORES[l.labor].b === 'labor' ? 'una labor' : `la labor de ${LABORES[l.labor].b}`}${l.lugar ? ` en ${l.lugar}` : ''}: sigue en curso desde las ${cuando}`
+            : `${l.persona ?? 'Una persona del equipo'} no finalizó ${LABORES[l.labor].b === 'labor' ? 'una labor' : `la labor de ${LABORES[l.labor].b}`}${l.lugar ? ` en ${l.lugar}` : ''}: en curso desde las ${cuando}`,
+          href: '/operarios?tarea=' + (l.tarea_id ?? ''),
+        })
+      }
+      // El recordatorio de cada labor, a su hora: abre la tarea con su botón Iniciar
+      const horaYa = new Date().toTimeString().slice(0, 5)
+      const toca = (x: { labor: string | null; estado: string; fecha: string; hora_inicio: string | null }) =>
+        !!x.labor && x.estado === 'pendiente' && (x.fecha < aFechaLocal() || !x.hora_inicio || x.hora_inicio.slice(0, 5) <= horaYa)
+      for (const x of (todas ?? []).filter(toca)) {
+        notifs.push({
+          tipo: 'tarea',
+          mensaje: `${x.descripcion}${x.hora_inicio ? ` (${x.hora_inicio.slice(0, 5)})` : ''}${x.fecha < aFechaLocal() ? ', atrasada' : ''}: toca aquí para iniciar ${LABORES[x.labor!].b === 'labor' ? 'la labor' : LABORES[x.labor!].b}`,
+          href: `/operarios?tarea=${x.id}`,
+        })
+      }
+      const tareas = (todas ?? []).filter(x => !x.labor)
       const atrasadas = (tareas ?? []).filter(x => x.fecha < aFechaLocal()).length
       if ((tareas ?? []).length > 0) {
         notifs.push({
@@ -232,7 +261,13 @@ export default function NotificacionesPanel() {
     }))
   }, [fincaActual, rol, secCategoria])
 
-  useEffect(() => { cargar() }, [cargar])
+  // Cada 5 minutos, para que el recordatorio de una labor salga a su hora
+  useEffect(() => {
+    cargar()
+    const cada = setInterval(cargar, 5 * 60_000)
+    const soltar = alCambiarLabores(cargar)
+    return () => { clearInterval(cada); soltar() }
+  }, [cargar])
 
   if (!fincaActual) return null
 
@@ -267,7 +302,11 @@ export default function NotificacionesPanel() {
                   <Link
                     key={i}
                     href={n.href}
-                    onClick={() => setAbierto(false)}
+                    onClick={e => {
+                      setAbierto(false)
+                      // Ya en Mis tareas, el enlace solo cambiaría la dirección: se recarga para ir a la tarea
+                      if (n.href.startsWith('/operarios?') && window.location.pathname === '/operarios') { e.preventDefault(); window.location.assign(n.href) }
+                    }}
                     className="block p-3 text-sm hover:bg-gray-50 text-gray-700"
                   >
                     <span className="mr-1.5">{n.tipo === 'stock' ? '' : n.tipo === 'equipo' ? '' : n.tipo === 'postura' ? '' : n.tipo === 'ventas' ? '' : ''}</span>

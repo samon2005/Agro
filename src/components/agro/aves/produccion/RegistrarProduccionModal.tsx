@@ -5,6 +5,7 @@ import { toast } from 'sonner'
 import { createClient } from '@/lib/supabase/client'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
+import LaborEnFormulario from '@/components/agro/labores/BotonLabor'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
@@ -355,6 +356,8 @@ export default function RegistrarProduccionModal({ open, onClose, loteId, fincaI
             <p className="text-sm text-blue-600">El lote sigue en preparación — aún no se registran huevos. Usa &quot;Marcar inicio de postura&quot; cuando comience.</p>
           )}
         </DialogHeader>
+        {/* CB-30: hora de inicio y de fin */}
+        {open && !enPreparacion && (!registroExistente || registroExistente.fecha === hoyLocal()) && <LaborEnFormulario fincaId={fincaId} loteId={loteId} labor="recoleccion" />}
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className={enPreparacion ? '' : 'grid grid-cols-2 gap-4'}>
             <div className="space-y-1">

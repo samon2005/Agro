@@ -7,7 +7,10 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { Ic } from '@/components/ui/icon'
 import TareasEquipo from './TareasEquipo'
-import { useRolFinca, useNombreCategoria } from '@/components/agro/RolProvider'
+import LaboresRegistradas, { useLabores } from '@/components/agro/labores/LaboresRegistradas'
+import { hoyLocal } from '@/lib/fechas'
+import { sumarDias } from '@/lib/cierreSemanal'
+import { useRolFinca, useNombreCategoria, usePermisos } from '@/components/agro/RolProvider'
 import { NOMBRE_ROL } from '@/lib/roles'
 
 type Perfil = { full_name: string | null; cargo: string | null; pago_monto: number | null; pago_periodo: string | null }
@@ -27,9 +30,16 @@ function fmt(d: string) {
 
 interface Props { fincaId: string }
 
+/** El Zootecnista no ve Nómina: corrige aquí las labores de los últimos 15 días (CB-30) */
+function LaboresDelEquipo({ fincaId }: { fincaId: string }) {
+  const hoy = hoyLocal()
+  return <LaboresRegistradas labores={useLabores(fincaId, sumarDias(hoy, -14), hoy)} />
+}
+
 export default function MiPerfilOperario({ fincaId }: Props) {
   const rol = useRolFinca()
   const nombreCategoria = useNombreCategoria()
+  const { corregirLabores } = usePermisos()
   const supabase = createClient()
   const [perfil, setPerfil] = useState<Perfil | null>(null)
   const [turnos, setTurnos] = useState<Turno[]>([])
@@ -108,6 +118,13 @@ export default function MiPerfilOperario({ fincaId }: Props) {
           />
         )}
       </div>
+
+      {corregirLabores && (
+        <div className="space-y-2">
+          <p className="text-sm font-semibold text-gray-700"><Ic n="reloj" /> Labores del equipo, últimos 15 días</p>
+          <LaboresDelEquipo fincaId={fincaId} />
+        </div>
+      )}
     </div>
   )
 }

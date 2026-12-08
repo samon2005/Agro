@@ -106,6 +106,8 @@ export function permisos(r: RolFinca | null, seccionesCategoria?: Seccion[] | nu
     configurarFinca: admin,
     /** Registrar aves, importar, cerrar lotes, cambiar la salida, ajustar metas */
     manejarLotes: admin || rol === 'zootecnista' || rol === 'asesor',
+    /** Corregir las horas de las labores de los demás (CB-30); igual a puede_corregir_labores en la base */
+    corregirLabores: admin || rol === 'zootecnista',
     /** En el galpón, solo la pestaña de producción (el recolector) */
     soloProduccion: rol === 'recolector',
   }
