@@ -1,8 +1,8 @@
 # Contexto del software · En Granja
 
-Qué hace la app: pantallas, campos, roles y fórmulas. Describe la app con CB-01 a CB-36 y CB-61 a CB-66 publicados.
+Qué hace la app: pantallas, campos, roles y fórmulas. Describe la app con CB-01 a CB-36 y CB-61 a CB-67 publicados.
 
-**Publicado el:** 7 de diciembre de 2026
+**Publicado el:** 8 de diciembre de 2026
 
 **Cómo usar este archivo**
 - Cada sección empieza con `##` y su número. Cuando cambie una pantalla, se manda la sección completa con el mismo nombre para reemplazarla.
@@ -67,7 +67,7 @@ Cada persona tiene un rol o una categoría propia en la finca. Solo el administr
 
 **Crear la finca:** nombre, ubicación (con el clima de la zona), área, especies y sus lugares iniciales (galpones o naves). En aves, opcional: **Precio de venta por huevo** de cada tamaño (C, B, A, AA, AAA, Jumbo), en $ por huevo (CB-09).
 
-**Orden del registro en una finca de aves ponedoras** (CB-62 y CB-63): información de la finca → alimento → lotes. Los equipos se registran en cualquier momento. La guía sale en Resumen (sección 4).
+**Orden del registro en una finca de aves ponedoras** (CB-62, CB-63 y CB-67): información de la finca → alimento → lotes. El equipo de trabajo (las personas) se agrega en cualquier momento, y los equipos (las máquinas) también, pero no son parte de la guía. La guía sale en Resumen (sección 4).
 
 **Eliminar finca** (CB-07 y CB-66; todas las especies): en Resumen, arriba a la derecha, botón **Eliminar finca**. También está en Resumen → Datos de la finca → **Zona de peligro**, al final de la ventana. Lo ven el Dueño, en su propia finca, y la cuenta administradora de la plataforma, en las fincas que tiene a cargo. Muestra lo que se pierde (lotes, registros diarios, ventas y personas) y pide escribir el nombre de la finca; si no coincide, no elimina. Se borra para siempre, con todo lo de la finca, y desaparece para todos. Si la persona tiene más fincas, la app pasa a otra.
 
@@ -86,17 +86,18 @@ Cada persona tiene un rol o una categoría propia en la finca. Solo el administr
 
 ## 4. Resumen
 
-**Registra tu finca en orden** (CB-62; solo fincas con aves ponedoras; lo ven el Dueño y el Administrador). Sale arriba de todo, con 4 pasos. Cada uno dice **Hecho**, **Siguiente**, **Bloqueado** o **Disponible**, y al tocarlo lleva a su pantalla (los bloqueados no se tocan).
+**Registra tu finca en orden** (CB-62 y CB-67; solo fincas con aves ponedoras; lo ven el Dueño y el Administrador). Sale arriba de todo, con 4 pasos. Cada uno dice **Hecho**, **Siguiente**, **Bloqueado** o **Disponible**, y al tocarlo lleva a su pantalla (los bloqueados no se tocan).
 
 | Paso | Queda hecho cuando | Espera a | Lleva a |
 |---|---|---|---|
 | 1. Información de la finca | Tiene ubicación (municipio, departamento o coordenadas) y al menos un galpón | — | Datos de la finca |
 | 2. Alimento | Hay al menos un alimento activo | Paso 1 | Alimento |
 | 3. Lotes | Hay al menos un lote registrado | Pasos 1 y 2 | Galpones |
-| 4. Equipo (las máquinas, no las personas) | Hay al menos un equipo | Nada: siempre está disponible | Inventario → Equipos |
+| 4. Equipo de trabajo (las personas) | Hay al menos una persona, además del Dueño, que ya entró a la app | Nada: siempre está disponible | Equipo |
 
-- Con los 4 hechos, desaparece y no vuelve a salir, aunque después se borre el alimento o el equipo. Las fincas que ya estaban completas no lo ven.
-- **Lo que se bloquea:** Alimento espera al paso 1 (sección 12) y Galpones espera al alimento (sección 5). Equipo no espera a nadie.
+- Con los 4 hechos, desaparece y no vuelve a salir, aunque después se borre el alimento o se elimine a la persona. Las fincas que ya estaban completas no lo ven.
+- **Paso 4** (CB-67): registrar máquinas en Inventario no cuenta. Dice "Agrega a las personas de la finca, cuando quieras"; si ya hay alguien agregado que no ha entrado, "Falta que entre a la app la persona que agregaste". Quien ya había usado la app con su cuenta cuenta desde que se agrega. Si la finca ya tiene personas que entraron, sale hecho desde el principio.
+- **Lo que se bloquea:** Alimento espera al paso 1 (sección 12) y Galpones espera al alimento (sección 5). Equipo de trabajo no espera a nadie.
 
 La portada de la finca. De arriba abajo:
 1. **Pendientes de la finca:** las alertas.
@@ -734,3 +735,8 @@ Cada una se contesta con sí/no o con A/B. Entre paréntesis, lo que hace la app
 28. **CB-30 · "Ya se hizo, sin medir":** ¿se puede marcar hecha una labor sin medirla? Sí / No (Hoy: sí)
 29. **CB-34 · Energía:** ¿calculamos la energía por ave al día y la comparamos con la guía? Sí / No (Hoy: no)
 30. **CB-36 · Kg al día del consumo:** ¿A) se recalculan cada día con las aves vivas o B) quedan fijos desde el cambio? (Hoy: B)
+
+**De CB-67**
+
+31. **CB-67 · Persona que no ha entrado:** ¿A) cuenta solo cuando ya entró a la app o B) desde que se agrega? (Hoy: A, como propusiste)
+32. **CB-67 · Cuántas personas:** ¿basta con una además del Dueño? Sí / No, otro mínimo (Hoy: sí)
