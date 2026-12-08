@@ -129,7 +129,7 @@ export default function VentasFinca({ fincaId, lotes }: Props) {
     }).eq('id', fincaId).select('id')
     setGuardandoPrecios(false)
     if (error) { toast.error('Error al guardar los precios'); return }
-    if (!actualizada || actualizada.length === 0) { toast.error('Solo el propietario de la finca puede cambiar los precios'); return }
+    if (!actualizada || actualizada.length === 0) { toast.error('Solo el Dueño y el Administrador pueden cambiar los precios'); return }
     toast.success('Precios de la finca actualizados')
     setEditandoPrecios(false)
     refetchFinca()

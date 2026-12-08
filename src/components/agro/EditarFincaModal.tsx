@@ -3,8 +3,6 @@
 import { useState, useEffect } from 'react'
 import { toast } from 'sonner'
 import { createClient } from '@/lib/supabase/client'
-import { dbGenerico } from '@/lib/especiesConfig'
-import { useEsAdmin } from '@/components/agro/RolProvider'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -14,6 +12,7 @@ import { ESPECIES_FINCA, type EspecieFinca } from '@/lib/especies'
 import { LUGAR } from '@/lib/instalaciones'
 import { Ic } from '@/components/ui/icon'
 import GalponesFinca from './GalponesFinca'
+import { ZonaEliminarFinca } from './EliminarFinca'
 import SelectorReferencia from './aves/referencias/SelectorReferencia'
 import { configAvesParaGuardar, leerConfigAves } from '@/lib/configAves'
 import type { Json } from '@/types/database'
@@ -82,13 +81,6 @@ export default function EditarFincaModal({ open, onClose, finca, onUpdated, onDe
   const [areaUnidad, setAreaUnidad] = useState('ha')
   const [unidadOtra, setUnidadOtra] = useState('')
   const [unidadesGuardadas, setUnidadesGuardadas] = useState<string[]>([])
-  const [confirmarNombre, setConfirmarNombre] = useState('')
-  const [eliminando, setEliminando] = useState(false)
-  // CB-66: la eliminan su Dueño y la cuenta administradora de la plataforma (CB-07); nadie más
-  const esAdminPlataforma = useEsAdmin()
-  const [miId, setMiId] = useState<string | null>(null)
-  const puedeEliminar = esAdminPlataforma || (miId != null && finca.propietario_id === miId)
-  const [aPerder, setAPerder] = useState<{ miembros: number; lotes: number; registros: number; ventas: number } | null>(null)
   // Parámetros de aves de la finca (lib/configAves): desde qué % de rotos avisar
   const [umbralRotos, setUmbralRotos] = useState('')
   // La "encuesta inicial" de cómo trabaja la finca con sus aves (José, 19 nov 2026)
@@ -106,7 +98,6 @@ export default function EditarFincaModal({ open, onClose, finca, onUpdated, onDe
       latitud: finca.latitud != null ? String(finca.latitud) : '',
       longitud: finca.longitud != null ? String(finca.longitud) : '',
     })
-    setConfirmarNombre('')
     setEspecies((finca.tipo_produccion ?? []) as EspecieFinca[])
     setUmbralRotos(String(leerConfigAves(finca.config_aves).umbralRotosPct))
     setBaseId(leerConfigAves(finca.config_aves).baseReferenciaId ?? '')
@@ -125,7 +116,6 @@ export default function EditarFincaModal({ open, onClose, finca, onUpdated, onDe
 
     supabase.auth.getUser().then(async ({ data: { user } }) => {
       if (!user) return
-      setMiId(user.id)
       const { data } = await supabase
         .from('unidades_area_personalizadas')
         .select('nombre')
@@ -154,29 +144,6 @@ export default function EditarFincaModal({ open, onClose, finca, onUpdated, onDe
     setForm(prev => ({ ...prev, [field]: value ?? '' }))
   }
 
-  // Lo que se pierde al eliminarla, para mostrarlo antes (migración 101)
-  useEffect(() => {
-    if (!open || !puedeEliminar) return
-    let vigente = true
-    dbGenerico(createClient()).rpc('admin_finca_a_eliminar', { p_finca: finca.id }).then(({ data }) => {
-      const f = (data as { miembros: number; lotes: number; registros: number; ventas: number }[] | null)?.[0]
-      if (vigente && f) setAPerder({ miembros: Number(f.miembros), lotes: Number(f.lotes), registros: Number(f.registros), ventas: Number(f.ventas) })
-    })
-    return () => { vigente = false }
-  }, [open, puedeEliminar, finca.id])
-
-  async function eliminarFinca() {
-    if (confirmarNombre.trim() !== finca.nombre.trim()) { toast.error('El nombre no coincide: no se eliminó'); return }
-    setEliminando(true)
-    const { error } = await dbGenerico(supabase).rpc('eliminar_finca', { p_finca: finca.id, p_nombre: confirmarNombre })
-    setEliminando(false)
-    if (error) { toast.error(error.message || 'Error al eliminar la finca'); return }
-    toast.success(`Finca "${finca.nombre}" eliminada`)
-    onDeleted?.()
-    onUpdated()
-    onClose()
-  }
-
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
     if (especies.length === 0) { toast.error('Elige qué produce la finca'); return }
@@ -187,7 +154,7 @@ export default function EditarFincaModal({ open, onClose, finca, onUpdated, onDe
 
     const { data: { user } } = await supabase.auth.getUser()
 
-    const { error } = await supabase
+    const { data: guardada, error } = await supabase
       .from('fincas')
       .update({
         altitud_msnm: form.altitud_msnm ? Number(form.altitud_msnm) : null,
@@ -212,9 +179,12 @@ export default function EditarFincaModal({ open, onClose, finca, onUpdated, onDe
           : {}),
       })
       .eq('id', finca.id)
+      .select('id')
 
     setLoading(false)
     if (error) { toast.error('Error al guardar los datos de la finca'); return }
+    // Sin permiso la base no falla: solo no actualiza nada
+    if (!guardada || guardada.length === 0) { toast.error('No se guardó: solo el Dueño y el Administrador cambian los datos de la finca'); return }
 
     if (areaNum && areaUnidad === UNIDAD_OTRA && unidadFinal && user) {
       await supabase.from('unidades_area_personalizadas').upsert(
@@ -395,34 +365,7 @@ export default function EditarFincaModal({ open, onClose, finca, onUpdated, onDe
                 : <GalponesFinca fincaId={finca.id} especie={especie} onCambio={onUpdated} />}
             </div>
           ))}
-          {puedeEliminar && <div className="border border-red-200 bg-red-50 rounded-lg p-3 space-y-2">
-            <p className="text-sm font-semibold text-red-800"><Ic n="alerta" /> Zona de peligro</p>
-            <p className="text-xs text-red-600">
-              Eliminar esta finca borra para siempre todos sus galpones, corrales y lotes, con su
-              producción, alimento, sanidad, equipos, ventas y costos, y la quita a todas sus personas. No se puede deshacer.
-            </p>
-            {aPerder && (
-              <p className="text-xs font-medium text-red-700">
-                Se pierden: {aPerder.lotes} {aPerder.lotes === 1 ? 'lote' : 'lotes'} · {aPerder.registros} {aPerder.registros === 1 ? 'registro diario' : 'registros diarios'} · {aPerder.ventas} {aPerder.ventas === 1 ? 'venta' : 'ventas'} · {aPerder.miembros} {aPerder.miembros === 1 ? 'persona' : 'personas'} en la finca
-              </p>
-            )}
-            <div className="flex items-center gap-2">
-              <Input
-                placeholder={`Escribe "${finca.nombre}" para confirmar`}
-                value={confirmarNombre}
-                onChange={e => setConfirmarNombre(e.target.value)}
-                className="bg-white"
-              />
-              <Button
-                type="button"
-                variant="destructive"
-                disabled={eliminando || confirmarNombre.trim() !== finca.nombre.trim()}
-                onClick={eliminarFinca}
-              >
-                {eliminando ? 'Eliminando...' : 'Eliminar finca'}
-              </Button>
-            </div>
-          </div>}
+          <ZonaEliminarFinca finca={finca} onEliminada={() => { onDeleted?.(); onUpdated(); onClose() }} />
 
           <DialogFooter>
             <Button type="button" variant="outline" onClick={onClose}>Cancelar</Button>

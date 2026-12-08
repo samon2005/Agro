@@ -237,9 +237,10 @@ export default function ParametrosCerdosModal({ open, onClose }: Props) {
     const res = armar()
     if ('error' in res) { setSeccion(res.seccion); toast.error(res.error); return }
     setGuardando(true)
-    const { error } = await supabase.from('fincas').update({ config_cerdos: diferenciasConDefecto(res.cfg) }).eq('id', fincaActual.id)
+    const { data, error } = await supabase.from('fincas').update({ config_cerdos: diferenciasConDefecto(res.cfg) }).eq('id', fincaActual.id).select('id')
     setGuardando(false)
     if (error) { toast.error('No se pudieron guardar los parámetros'); return }
+    if (!data || data.length === 0) { toast.error('No se guardó: solo el Dueño y el Administrador cambian los parámetros'); return }
     toast.success('Parámetros de la granja guardados')
     refetch()
     onClose()

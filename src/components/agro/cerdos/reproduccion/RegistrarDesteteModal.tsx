@@ -173,7 +173,7 @@ export default function RegistrarDesteteModal({ open, onClose, lote, hembras, pa
     if (new Set(ordenadas.map(t => t.desde)).size !== ordenadas.length) { toast.error('Dos tallas no pueden empezar en el mismo peso'); return }
     const { data, error } = await supabase.from('fincas').update({ tallas_destete: ordenadas }).eq('id', lote.finca_id).select('id')
     if (error) { toast.error('No se pudieron guardar las tallas'); return }
-    if (!data || data.length === 0) { toast.error('Solo el propietario de la finca puede cambiar las tallas'); return }
+    if (!data || data.length === 0) { toast.error('Solo el Dueño y el Administrador pueden cambiar las tallas'); return }
     setTallas(ordenadas)
     setEditandoTallas(false)
     refetchFinca()

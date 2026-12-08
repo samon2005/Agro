@@ -42,7 +42,7 @@ export default function ElegirEspecieFinca() {
     setGuardando(false)
     if (error) { toast.error('Error al guardar lo que produce la finca'); return }
     // Sin permiso la base no falla: solo no actualiza nada
-    if (!data || data.length === 0) { toast.error('Solo el propietario de la finca puede elegirlo'); return }
+    if (!data || data.length === 0) { toast.error('Solo el Dueño y el Administrador pueden elegirlo'); return }
     toast.success(`${fincaActual.nombre} queda como finca de ${NOMBRE_ESPECIE[especie].toLowerCase()}`)
     refetch()
   }
@@ -59,7 +59,7 @@ export default function ElegirEspecieFinca() {
         </DialogHeader>
         {!puedeElegir ? (
           <p className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800">
-            Pídele al dueño de la finca que entre y elija qué produce.
+            Pídele al Dueño o al Administrador de la finca que entre y elija qué produce.
           </p>
         ) : (
           <div className="space-y-4">

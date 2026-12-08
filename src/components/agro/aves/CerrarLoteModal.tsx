@@ -16,7 +16,7 @@ import { hoyLocal } from '@/lib/fechas'
 import { cop } from '@/lib/huevos'
 import { MOTIVOS_CIERRE, motivoSegunProposito, type MotivoCierre } from '@/lib/lotesAves'
 import type { Database } from '@/types/database'
-import { useVerDinero } from '@/components/agro/RolProvider'
+import { usePermisos, useVerDinero } from '@/components/agro/RolProvider'
 
 type LoteAves = Database['public']['Tables']['lotes_aves']['Row']
 
@@ -41,6 +41,7 @@ function sumarDias(fecha: string, dias: number) {
  */
 export default function CerrarLoteModal({ open, onClose, lote, onCerrado }: Props) {
   const verDinero = useVerDinero()
+  const { configurarFinca } = usePermisos()
   const supabase = createClient()
   const { fincaActual, refetch } = useFinca()
   const diasFinca = fincaActual?.dias_vacio_sanitario ?? 21
@@ -77,7 +78,8 @@ export default function CerrarLoteModal({ open, onClose, lote, onCerrado }: Prop
       p_dias_vacio: dias,
     })
     if (!error && form.recordarDias && fincaActual && dias !== diasFinca) {
-      await supabase.from('fincas').update({ dias_vacio_sanitario: dias }).eq('id', fincaActual.id)
+      const { data, error: errorDias } = await supabase.from('fincas').update({ dias_vacio_sanitario: dias }).eq('id', fincaActual.id).select('id')
+      if (errorDias || !data?.length) toast.error('El lote se cerró, pero no se guardaron los días para los próximos lotes')
       refetch()
     }
     setGuardando(false)
@@ -151,7 +153,7 @@ export default function CerrarLoteModal({ open, onClose, lote, onCerrado }: Prop
               Limpieza y desinfección{Number.isInteger(dias) && dias >= 0 && form.fecha ? `: hasta el ${sumarDias(form.fecha, dias)}` : ''}
             </p>
           </div>
-          <label className="flex items-center gap-2 self-center text-xs text-gray-600">
+          {configurarFinca && <label className="flex items-center gap-2 self-center text-xs text-gray-600">
             <input
               type="checkbox" className="accent-green-700"
               checked={form.recordarDias}
@@ -159,7 +161,7 @@ export default function CerrarLoteModal({ open, onClose, lote, onCerrado }: Prop
               onChange={e => setForm(p => ({ ...p, recordarDias: e.target.checked }))}
             />
             Usar estos días para los próximos lotes (hoy: {diasFinca})
-          </label>
+          </label>}
         </div>
 
         <DialogFooter>

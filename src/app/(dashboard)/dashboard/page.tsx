@@ -5,6 +5,7 @@ import { createClient } from '@/lib/supabase/client'
 import { useFinca } from '@/components/agro/FincaProvider'
 import CrearFincaModal from '@/components/agro/CrearFincaModal'
 import EditarFincaModal from '@/components/agro/EditarFincaModal'
+import BotonEliminarFinca from '@/components/agro/EliminarFinca'
 import TableroInicio from '@/components/agro/resumen/TableroInicio'
 import RegistroGuiado from '@/components/agro/resumen/RegistroGuiado'
 import AvisoImportados from '@/components/agro/comun/AvisoImportados'
@@ -47,7 +48,8 @@ export default function DashboardPage() {
       <CrearFincaModal open={!loading && !esAdmin && fincas.length === 0} onCreated={refetch} />
 
       <div className="p-4 md:p-8">
-        <div className="mb-5">
+        <div className="mb-5 flex items-start justify-between gap-3">
+          <div>
           <h2 className="font-heading text-2xl md:text-3xl font-medium text-gray-900">
             Bienvenido, {userName}
           </h2>
@@ -56,6 +58,8 @@ export default function DashboardPage() {
               Finca <span className="font-medium text-green-700">{fincaActual.nombre}</span> · {new Date().toLocaleDateString('es-CO', { weekday: 'long', day: 'numeric', month: 'long' })}
             </p>
           )}
+          </div>
+          {fincaActual && <BotonEliminarFinca key={fincaActual.id} finca={fincaActual} onEliminada={refetch} />}
         </div>
 
         {fincaActual && <RegistroGuiado key={fincaActual.id} onEditarFinca={() => setFincaAEditar(fincaActual)} />}

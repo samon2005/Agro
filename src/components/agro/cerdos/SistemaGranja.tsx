@@ -22,9 +22,10 @@ export default function SistemaGranja({ fincaId, etapas, onCambio }: {
   async function elegir(s: (typeof SISTEMAS_GRANJA)[number]) {
     if (s.value === actual || guardando) return
     setGuardando(true)
-    const { error } = await createClient().from('fincas').update({ etapas_cerdos: [...s.etapas] }).eq('id', fincaId)
+    const { data, error } = await createClient().from('fincas').update({ etapas_cerdos: [...s.etapas] }).eq('id', fincaId).select('id')
     setGuardando(false)
     if (error) { toast.error('No se pudo guardar el sistema de la granja'); return }
+    if (!data || data.length === 0) { toast.error('No se guardó: solo el Dueño y el Administrador cambian el sistema de la granja'); return }
     setActual(s.value)
     toast.success(`Sistema de la granja: ${s.label.toLowerCase()}`)
     onCambio?.()
