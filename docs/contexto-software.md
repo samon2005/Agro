@@ -48,7 +48,7 @@ Cada persona tiene un rol o una categoría propia en la finca. Solo el administr
 | — | Categoría propia de la finca (ej: Aseador) | Las pantallas que el Administrador marcó al crearla (CB-11) |
 
 **Permisos dentro de las pantallas**
-- **Ver dinero** (costos, ventas, precios, utilidad, rentabilidad): Administrador, Contador y Asesor. El Zootecnista y el Operario **no ven ni registran dinero** (CB-27): en vacunación, medicación, desinfección, equipos, entrada y tipo de alimento, registrar y cerrar lotes, lotes anteriores, configurar galpón e inventario no les sale ningún campo de costo o precio, y si el campo es obligatorio para los demás, a ellos no se les pide.
+- **Ver dinero** (costos, ventas, precios, utilidad, rentabilidad): Administrador, Contador y Asesor. El Zootecnista y el Operario **no ven ni registran dinero** (CB-27): en vacunación, medicación, desinfección, equipos, entrada y tipo de alimento, registrar y cerrar lotes, lotes anteriores, configurar galpón, destete con venta e inventario no les sale ningún campo de costo o precio, y si el campo es obligatorio para los demás, a ellos no se les pide.
 - **Manejar lotes** (registrar aves, cerrar lotes, cambiar la salida, ajustar metas, importar Excel, crear, editar o borrar tipos de alimento de aves, poner o cambiar el consumo de alimento, programar pesajes): Administrador, Zootecnista y Asesor.
 - **Eliminar personas del equipo:** solo el Dueño (CB-08).
 - **Eliminar fincas** (CB-66): el Dueño, en su propia finca, y la cuenta administradora de la plataforma, en las fincas a su cargo. El Administrador y los demás perfiles no ven el botón.
@@ -95,7 +95,7 @@ Cada persona tiene un rol o una categoría propia en la finca. Solo el administr
 | 4. Equipo (las máquinas, no las personas) | Hay al menos un equipo | Nada: siempre está disponible | Inventario → Equipos |
 
 - Con los 4 hechos, desaparece y no vuelve a salir, aunque después se borre el alimento o el equipo. Las fincas que ya estaban completas no lo ven.
-- El orden es una guía: lo único que se bloquea de verdad es Galpones sin alimento (sección 5). El menú Alimento se puede abrir aunque falte el paso 1.
+- **Lo que se bloquea:** Alimento espera al paso 1 (sección 12) y Galpones espera al alimento (sección 5). Equipo no espera a nadie.
 
 La portada de la finca. De arriba abajo:
 1. **Pendientes de la finca:** las alertas.
@@ -449,9 +449,11 @@ Si se cambia la nave al editarla, el paso queda en su historia ("Por dónde ha p
 | Lechones destetados | lechones | Sí | |
 | Peso promedio | kg | No | |
 | ¿A dónde va la camada? | a un corral · a la venta | Sí | En "solo cría" propone la venta |
-| Precio por lechón y Cliente | $ | Sí si se vende | Hoy se le pide a todos, también a quien no ve dinero (ver Preguntas abiertas, 11) |
+| Precio por lechón | $ | Sí si se vende | Solo le sale a quien ve dinero (CB-27) |
+| Cliente | | No | Si se vende |
 | La cerda vuelve a | nave | — | Por defecto la de gestación, en la primera jaula libre |
 
+- **Si se vende la camada** (CB-27): quien ve dinero pone el **Precio por lechón** (obligatorio). Al Zootecnista y al Operario no les sale: la venta queda sin precio y lo pone después quien ve dinero, en Historial → Destetes → **Poner precio**.
 - Un destete se anula desde el Historial.
 
 ### 9.8 Resumen de la nave (arriba en Diario)
@@ -563,6 +565,8 @@ Qué alimento come el grupo, consumo por día y bultos que quedan. El bulto pesa
 ### 10.6 Historial (cerdos)
 Todo lo que pasó: servicios, partos, lechones, destetes y ventas, con la nave de cada cerda. Desde aquí se anula un destete.
 
+**Ventas sin precio** (CB-27): una camada vendida por alguien que no ve dinero sale como **"Vendida · sin precio"** con el botón **Poner precio** (solo quien ve dinero). En Resumen sale el aviso "Una venta de lechones al destete está sin precio". Mientras no tenga precio, suma $ 0 en Finanzas.
+
 ---
 
 ## 11. Pollo de engorde
@@ -584,6 +588,7 @@ Pestañas: Producción, Ambiental, Sanitario, Ventas, Finanzas, Equipos y Estad�
 ## 12. Alimento, Inventario, Calendario
 
 **Alimento (toda la finca)**
+- **Espera a la información de la finca** (CB-62; solo aves ponedoras): si a la finca le falta la ubicación o un galpón, sale **"Completa la información de la finca primero"**, dice qué falta y trae el botón **Datos de la finca** (Dueño y Administrador). A los demás les dice que avisen al Dueño o al Administrador. Una finca que ya tiene alimento o lotes no se bloquea.
 - Bodega, tipos de alimento y consumo de cada galpón o corral. El consumo vigente se descuenta solo cada día.
 - **+ Tipo de alimento:** en aves se usa aunque la finca no tenga lotes, y solo lo ven Administrador, Zootecnista y Asesor (CB-63); el Operario ve la lista sin botones para crear, editar o borrar. Campos: nombre, marca, tipo, proteína, grasa, calcio, fósforo, **Energía metabolizable (kcal/kg)** (CB-34; opcional; 0 o negativo no guarda), precio por bulto (solo quien ve dinero) y peso del bulto. La lista de alimentos muestra los nutrientes: "Proteína 16,5 % · Calcio 4 % · … · EM 2.750 kcal/kg". La EM todavía no entra al balance nutricional.
 - **+ Agregar consumo** (CB-35; Administrador, Zootecnista, Asesor): elige el galpón, el alimento y la cantidad (g por ave al día o kg) sin entrar al galpón. También pide **Rige desde** y **Rige hasta** (CB-64). Queda igual que si se pusiera dentro del galpón (sección 6.4). Avisa si el galpón no tiene aves.
@@ -696,13 +701,11 @@ Cada una se contesta con sí/no o con A/B. Entre paréntesis, lo que hace la app
 16. **CB-10 · Pestaña "Equipos" de las máquinas:** ¿le cambiamos el nombre para no confundirla con "Equipo" (las personas)? Sí / No (Hoy: no)
 17. **CB-11 · Cargo viejo:** ¿pasamos el cargo que ya tenía cada persona a una categoría propia? Sí / No (Hoy: no; se guarda pero no se ve)
 18. **CB-12 · Operario general:** ¿A) ve lo mismo que hoy (Resumen, Galpones/Naves, Huevos de la finca, Alimento, Inventario, Calendario, Historial, Mis tareas) o B) solo Galpones/Naves y Mis tareas? (Hoy: A)
-19. **CB-17 · Excel exportado:** ¿también con punto de miles y coma decimal? Sí / No (Hoy: no)
-20. **CB-18 · Semana de venta:** ¿unimos "Semana de vida en que se venden" y la "Semana de venta" de las metas en un solo campo? Sí / No (Hoy: no; la de las metas se llena sola)
-21. **CB-19 · Aves no vendidas al cerrar el lote:** ¿A) se cuentan como descarte o B) se pregunta al cerrar qué pasó con ellas? (Hoy: no se pregunta nada)
-22. **CB-22 · Pagos de nómina:** ¿entran a Finanzas como costo de Mano de obra? Sí / No (Hoy: no)
-23. **CB-27 · Asesor:** ¿sigue viendo el dinero? Sí / No (Hoy: sí)
-24. **CB-27 · Venta de lechones al destetar:** el Zootecnista no ve precios, pero la venta pide precio. ¿A) el Zootecnista no puede elegir "a la venta" o B) la registra sin precio y el Administrador lo pone después? (Hoy: le pide el precio)
-25. **CB-29 y CB-33 · Aviso de visitas y pesajes:** ¿la campana avisa 2 días antes? Sí / No, otro número (Hoy: 2)
-26. **CB-30 · Iniciar y Finalizar en tareas:** ¿lo llevan todas las labores de la primera entrega? Sí / No, solo las que diga (Hoy: no se hizo)
-27. **CB-34 · Energía:** ¿calculamos la energía por ave al día y la comparamos con la guía? Sí / No (Hoy: no)
-28. **CB-36 · Kg al día del consumo:** ¿A) se recalculan cada día con las aves vivas o B) quedan fijos desde el cambio? (Hoy: B)
+19. **CB-18 · Semana de venta:** ¿unimos "Semana de vida en que se venden" y la "Semana de venta" de las metas en un solo campo? Sí / No (Hoy: no; la de las metas se llena sola)
+20. **CB-19 · Aves no vendidas al cerrar el lote:** ¿A) se cuentan como descarte o B) se pregunta al cerrar qué pasó con ellas? (Hoy: no se pregunta nada)
+21. **CB-22 · Pagos de nómina:** ¿entran a Finanzas como costo de Mano de obra? Sí / No (Hoy: no)
+22. **CB-27 · Asesor:** ¿sigue viendo el dinero? Sí / No (Hoy: sí)
+23. **CB-29 y CB-33 · Aviso de visitas y pesajes:** ¿la campana avisa 2 días antes? Sí / No, otro número (Hoy: 2)
+24. **CB-30 · Iniciar y Finalizar en tareas:** ¿lo llevan todas las labores de la primera entrega? Sí / No, solo las que diga (Hoy: no se hizo)
+25. **CB-34 · Energía:** ¿calculamos la energía por ave al día y la comparamos con la guía? Sí / No (Hoy: no)
+26. **CB-36 · Kg al día del consumo:** ¿A) se recalculan cada día con las aves vivas o B) quedan fijos desde el cambio? (Hoy: B)
