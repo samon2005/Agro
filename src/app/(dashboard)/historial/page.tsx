@@ -4,6 +4,8 @@ import { useCallback, useEffect, useState } from 'react'
 import { toast } from 'sonner'
 import { createClient } from '@/lib/supabase/client'
 import { useFinca } from '@/components/agro/FincaProvider'
+import { useVerDinero } from '@/components/agro/RolProvider'
+import PonerPrecioLechones from '@/components/agro/cerdos/ventas/PonerPrecioLechones'
 import { Card, CardContent } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -52,6 +54,7 @@ function fmt(d: string | null) {
 export default function HistorialPage() {
   const supabase = createClient()
   const cfg = useConfigCerdos()
+  const verDinero = useVerDinero()
   const { fincaActual, loading: fincaLoading } = useFinca()
   const [cargando, setCargando] = useState(true)
   const [hembras, setHembras] = useState<Reproductora[]>([])
@@ -95,6 +98,10 @@ export default function HistorialPage() {
   }, [fincaActual, supabase])
 
   useEffect(() => { cargar() }, [cargar])
+  // El aviso de ventas sin precio del Resumen abre directo los destetes
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get('ver') === 'destetes') setCategoria('destetes')
+  }, [])
 
   if (fincaLoading) return <div className="p-4 md:p-8"><Skeleton className="h-64 rounded-xl" /></div>
 
@@ -323,11 +330,12 @@ export default function HistorialPage() {
                             <TableCell className="py-2 text-gray-500">{parto ? `${diasDesde(parto.fecha_parto, d.fecha_destete)} días` : '—'}</TableCell>
                             <TableCell className="py-2 text-xs">
                               {d.destino === 'venta'
-                                ? <Badge className="bg-green-100 text-[10px] text-green-800">Vendida{venta?.precio_animal ? ` · ${cop(Number(venta.precio_animal) * venta.cantidad)}` : ''}</Badge>
+                                ? <Badge className="bg-green-100 text-[10px] text-green-800">Vendida{venta?.precio_animal ? ` · ${cop(Number(venta.precio_animal) * venta.cantidad)}` : venta && verDinero ? ' · sin precio' : ''}</Badge>
                                 : d.destino === 'corral'
                                   ? <Badge className="bg-blue-100 text-[10px] text-blue-800">A {nombreLote[d.destino_lote_id ?? ''] ?? 'precebo'}</Badge>
                                   : <span className="text-gray-400">—</span>}
                               {venta?.cliente && <span className="block text-[0.6875rem] text-gray-400">{venta.cliente}</span>}
+                              {venta && !venta.precio_animal && verDinero && <PonerPrecioLechones venta={venta} onGuardado={cargar} />}
                             </TableCell>
                             <TableCell className="py-2 text-right">
                               <Button size="sm" variant="ghost"

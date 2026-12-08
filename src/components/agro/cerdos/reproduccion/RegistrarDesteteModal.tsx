@@ -16,6 +16,7 @@ import { cop } from '@/lib/huevos'
 import { cn } from '@/lib/utils'
 import { dbGenerico } from '@/lib/especiesConfig'
 import { useFinca } from '@/components/agro/FincaProvider'
+import { useVerDinero } from '@/components/agro/RolProvider'
 import { primerPuestoLibre, trasladarCerda } from '@/lib/trasladosCerdas'
 import { usoCorralLabel, type NaveRef } from '@/lib/instalaciones'
 import {
@@ -58,6 +59,8 @@ interface CorralPrecebo { corral: Instalacion; loteActivo: { nombre: string; ani
  */
 export default function RegistrarDesteteModal({ open, onClose, lote, hembras, partos, partoPreseleccionado, naves = [], onCreated }: Props) {
   const cfg = useConfigCerdos()
+  // CB-27: sin ver la plata, la venta queda sin precio y lo pone el Administrador después
+  const verDinero = useVerDinero()
   const supabase = createClient()
   const { fincaActual, refetch: refetchFinca } = useFinca()
   const [loading, setLoading] = useState(false)
@@ -190,7 +193,7 @@ export default function RegistrarDesteteModal({ open, onClose, lote, hembras, pa
     if (conLechones && sinPeso > 0) { toast.error(`Falta el peso de ${sinPeso} lechón${sinPeso === 1 ? '' : 'es'}: con él se clasifica su talla`); return }
     if (!destino) { toast.error('Elige si la camada va a un corral de precebo o se vende'); return }
     if (destino === 'corral' && !corralElegido) { toast.error('Elige el corral de precebo'); return }
-    if (destino === 'venta' && !(Number(precio) > 0)) { toast.error('Indica el precio por lechón'); return }
+    if (destino === 'venta' && verDinero && !(Number(precio) > 0)) { toast.error('Indica el precio por lechón'); return }
 
     setLoading(true)
     const { error } = await dbGenerico(supabase).rpc('registrar_destete', {
@@ -206,7 +209,7 @@ export default function RegistrarDesteteModal({ open, onClose, lote, hembras, pa
       p_corral: destino === 'corral' ? corralId : null,
       p_destetados: conLechones ? null : cantidad,
       p_peso_promedio: conLechones ? null : promedio,
-      p_precio_lechon: destino === 'venta' ? Number(precio) : null,
+      p_precio_lechon: destino === 'venta' && verDinero ? Number(precio) : null,
       p_cliente: destino === 'venta' ? cliente : null,
       p_observaciones: observaciones.trim() || null,
     })
@@ -227,7 +230,7 @@ export default function RegistrarDesteteModal({ open, onClose, lote, hembras, pa
     }
     toast.success(`${destino === 'corral'
       ? `Destete registrado: ${cantidad} lechones pasan a ${corralElegido!.corral.nombre}`
-      : `Destete registrado: ${cantidad} lechones vendidos por ${cop(cantidad * Number(precio))}`}${naveVuelta && !errTraslado ? ` · ${hembra?.codigo} vuelve a ${naveVuelta.nombre}` : ''}`)
+      : `Destete registrado: ${cantidad} lechones vendidos${verDinero ? ` por ${cop(cantidad * Number(precio))}` : '. El Administrador pone el precio después'}`}${naveVuelta && !errTraslado ? ` · ${hembra?.codigo} vuelve a ${naveVuelta.nombre}` : ''}`)
     if (errTraslado) toast.error(`El destete quedó, pero la cerda no se trasladó: ${errTraslado}`)
     onCreated()
     onClose()
@@ -406,15 +409,17 @@ export default function RegistrarDesteteModal({ open, onClose, lote, hembras, pa
             )}
             {destino === 'venta' && (
               <div className="grid grid-cols-2 gap-3">
-                <div className="space-y-1">
-                  <Label className="text-xs">Precio por lechón *</Label>
-                  <CurrencyInput placeholder="0" value={precio} onValueChange={setPrecio} />
-                </div>
+                {verDinero && (
+                  <div className="space-y-1">
+                    <Label className="text-xs">Precio por lechón *</Label>
+                    <CurrencyInput placeholder="0" value={precio} onValueChange={setPrecio} />
+                  </div>
+                )}
                 <div className="space-y-1">
                   <Label className="text-xs">Cliente</Label>
                   <Input placeholder="¿A quién?" value={cliente} onChange={e => setCliente(e.target.value)} />
                 </div>
-                {Number(precio) > 0 && cantidad > 0 && (
+                {verDinero && Number(precio) > 0 && cantidad > 0 && (
                   <p className="col-span-2 text-xs text-gray-600">Total: <strong>{cop(cantidad * Number(precio))}</strong> por {cantidad} lechones</p>
                 )}
               </div>

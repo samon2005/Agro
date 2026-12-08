@@ -8,6 +8,7 @@ import { useFinca } from '@/components/agro/FincaProvider'
 import { usePermisos, useRolListo } from '@/components/agro/RolProvider'
 import { Ic } from '@/components/ui/icon'
 import { cn } from '@/lib/utils'
+import { fincaConUbicacion } from '@/lib/registroFinca'
 
 type Estado = 'hecho' | 'siguiente' | 'bloqueado' | 'disponible'
 const TEXTO_ESTADO: Record<Estado, string> = { hecho: 'Hecho', siguiente: 'Siguiente', bloqueado: 'Bloqueado', disponible: 'Disponible' }
@@ -26,7 +27,7 @@ export default function RegistroGuiado({ onEditarFinca }: { onEditarFinca: () =>
   const [hay, setHay] = useState<{ finca: string; galpones: boolean; alimento: boolean; lotes: boolean; equipo: boolean } | null>(null)
 
   const aplica = !!finca && rolListo && configurarFinca && !finca.registro_completo_en && (finca.tipo_produccion ?? []).includes('aves_ponedoras')
-  const conUbicacion = !!(finca?.municipio?.trim() || finca?.departamento?.trim() || (finca?.latitud != null && finca?.longitud != null))
+  const conUbicacion = fincaConUbicacion(finca)
 
   useEffect(() => {
     if (!aplica || !finca) return

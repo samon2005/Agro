@@ -5,6 +5,9 @@ import { createClient } from '@/lib/supabase/client'
 import { useFinca } from '@/components/agro/FincaProvider'
 import { useVerDinero } from '@/components/agro/RolProvider'
 import { cn } from '@/lib/utils'
+import FincaPrimero from '@/components/agro/aves/FincaPrimero'
+import EditarFincaModal from '@/components/agro/EditarFincaModal'
+import { fincaConUbicacion } from '@/lib/registroFinca'
 import TabAlimentoAves from '@/components/agro/alimento/aves/TabAlimentoAves'
 import TabAlimentoGenerico from '@/components/agro/comun/TabAlimentoGenerico'
 import { Card, CardContent } from '@/components/ui/card'
@@ -18,7 +21,7 @@ type LoteAves = Database['public']['Tables']['lotes_aves']['Row']
 type LoteSimple = { id: string; finca_id: string; nombre: string }
 
 export default function AlimentoPage() {
-  const { fincaActual, loading: fincaLoading } = useFinca()
+  const { fincaActual, loading: fincaLoading, refetch } = useFinca()
   const verDinero = useVerDinero()
   const supabase = createClient()
 
@@ -28,6 +31,10 @@ export default function AlimentoPage() {
   const [lotesCerdos, setLotesCerdos] = useState<LoteSimple[]>([])
   const [lotesPollo, setLotesPollo] = useState<LoteSimple[]>([])
   const [loadingLotes, setLoadingLotes] = useState(true)
+  // CB-62: en ponedoras el alimento espera a la información de la finca (ubicación y un galpón).
+  // Una finca que ya tiene alimento o lotes no se bloquea.
+  const [avesHay, setAvesHay] = useState({ galpones: true, empezada: true })
+  const [modalFinca, setModalFinca] = useState(false)
   // Al llegar desde un galpón ("Registrar alimento"), la pestaña abre con ese galpón
   const [loteInicial, setLoteInicial] = useState<string | null>(null)
   useEffect(() => {
@@ -42,17 +49,23 @@ export default function AlimentoPage() {
   const fetchLotes = useCallback(async (silencioso = false) => {
     if (!fincaActual) return
     if (!silencioso) setLoadingLotes(true)
-    const [avesRes, cerdosRes, polloRes] = await Promise.all([
+    const contar = { count: 'exact' as const, head: true }
+    const [avesRes, cerdosRes, polloRes, galpones, tipos, todosLotes] = await Promise.all([
       supabase.from('lotes_aves').select('*').eq('finca_id', fincaActual.id)
         .in('estado', ['activo', 'preparacion']).order('created_at', { ascending: false }),
       supabase.from('lotes_cerdos').select('id, finca_id, nombre').eq('finca_id', fincaActual.id)
         .eq('estado', 'activo').order('created_at', { ascending: false }),
       supabase.from('lotes_pollo').select('id, finca_id, nombre').eq('finca_id', fincaActual.id)
         .eq('estado', 'activo').order('created_at', { ascending: false }),
+      supabase.from('instalaciones').select('id', contar).eq('finca_id', fincaActual.id).eq('especie', 'aves_ponedoras'),
+      supabase.from('tipos_alimento_aves').select('id', contar).eq('finca_id', fincaActual.id),
+      supabase.from('lotes_aves').select('id', contar).eq('finca_id', fincaActual.id),
     ])
     setLotesAves(avesRes.data ?? [])
     setLotesCerdos(cerdosRes.data ?? [])
     setLotesPollo(polloRes.data ?? [])
+    // Si una consulta falla (sin señal), no se bloquea
+    setAvesHay({ galpones: !!galpones.error || !!galpones.count, empezada: !!tipos.error || !!todosLotes.error || !!tipos.count || !!todosLotes.count })
     setLoadingLotes(false)
   }, [fincaActual, supabase])
 
@@ -81,8 +94,14 @@ export default function AlimentoPage() {
     )
   }
 
+  const conUbicacion = fincaConUbicacion(fincaActual)
+  const esperaFinca = !fincaActual.registro_completo_en && !avesHay.empezada && !(conUbicacion && avesHay.galpones)
+
   return (
     <div className="p-4 md:p-8">
+      {modalFinca && (
+        <EditarFincaModal open onClose={() => { setModalFinca(false); fetchLotes(true) }} finca={fincaActual} onUpdated={refetch} />
+      )}
       <div className="mb-6">
         <h2 className="font-heading text-2xl md:text-3xl font-medium text-gray-900">Alimento
         </h2>
@@ -110,6 +129,8 @@ export default function AlimentoPage() {
       {especieActiva === 'aves_ponedoras' && (
         loadingLotes ? (
           <div className="space-y-3">{[...Array(3)].map((_, i) => <Skeleton key={i} className="h-16 w-full rounded-lg" />)}</div>
+        ) : esperaFinca ? (
+          <FincaPrimero faltaUbicacion={!conUbicacion} faltanGalpones={!avesHay.galpones} onEditarFinca={() => setModalFinca(true)} />
         ) : (
           <TabAlimentoAves key={loteInicial ?? 'todos'} modo="finca" fincaId={fincaActual.id} lotes={lotesAves} onLoteCambiado={() => fetchLotes(true)} loteInicialId={loteInicial} />
         )
