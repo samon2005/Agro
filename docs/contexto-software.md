@@ -53,8 +53,9 @@ Cada persona tiene un rol o una categoría propia en la finca. Solo el administr
 - **Eliminar personas del equipo:** solo el Dueño (CB-08).
 - **Eliminar fincas** (CB-66): el Dueño, en su propia finca, y la cuenta administradora de la plataforma, en las fincas a su cargo. El Administrador y los demás perfiles no ven el botón.
 - **Registro de la finca por pasos** (CB-62, sección 4): lo ven el Dueño y el Administrador.
-- **Configurar la finca** (datos de la finca, galpones, naves, precios del huevo): solo el Administrador.
-  - **Falla conocida:** los datos de la finca (ubicación, área, precios del huevo y parámetros) hoy solo se guardan con la cuenta del Dueño. Los galpones y las naves sí los guarda también el Administrador. Para completar el paso 1 del registro (sección 4), pon la ubicación con la cuenta del Dueño.
+- **Configurar la finca** (datos de la finca, galpones, naves, precios del huevo, parámetros): solo el Dueño y el Administrador.
+  - El Dueño y el Administrador guardan todo lo de esta lista. El Administrador no puede cambiar quién es el Dueño ni eliminar la finca.
+  - Al sacar las aves de un galpón, la casilla **Usar estos días para los próximos lotes** (vacío sanitario) solo les sale al Dueño y al Administrador.
 - **Parámetros de cerdos:** no los ve el Operario.
 - **Alertas de cerdos:** el Administrador y el Asesor ven todas. El Operario y el Zootecnista ven las de su trabajo diario (las marcadas para el encargado).
 - La base de datos también bloquea el dinero por rol: aunque alguien intente leerlo, no lo recibe.
@@ -67,7 +68,7 @@ Cada persona tiene un rol o una categoría propia en la finca. Solo el administr
 
 **Orden del registro en una finca de aves ponedoras** (CB-62 y CB-63): información de la finca → alimento → lotes. Los equipos se registran en cualquier momento. La guía sale en Resumen (sección 4).
 
-**Eliminar finca** (CB-07 y CB-66; todas las especies): Resumen → Datos de la finca → **Zona de peligro** → **Eliminar finca**. La ven el Dueño, en su propia finca, y la cuenta administradora de la plataforma, en las fincas que tiene a cargo. Muestra lo que se pierde (lotes, registros diarios, ventas y personas) y pide escribir el nombre de la finca; si no coincide, no elimina. Se borra para siempre, con todo lo de la finca, y desaparece para todos. Si la persona tiene más fincas, la app pasa a otra.
+**Eliminar finca** (CB-07 y CB-66; todas las especies): en Resumen, arriba a la derecha, botón **Eliminar finca**. También está en Resumen → Datos de la finca → **Zona de peligro**, al final de la ventana. Lo ven el Dueño, en su propia finca, y la cuenta administradora de la plataforma, en las fincas que tiene a cargo. Muestra lo que se pierde (lotes, registros diarios, ventas y personas) y pide escribir el nombre de la finca; si no coincide, no elimina. Se borra para siempre, con todo lo de la finca, y desaparece para todos. Si la persona tiene más fincas, la app pasa a otra.
 
 **Galpones y finca / Naves y finca** (botón en la sección de cada especie; solo el Administrador)
 - **Aves:** galpones con su área en m².
