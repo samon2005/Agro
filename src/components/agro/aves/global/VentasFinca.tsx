@@ -5,6 +5,7 @@ import { BarraExportar } from '@/components/ui/barra-exportar'
 import { toast } from 'sonner'
 import { createClient } from '@/lib/supabase/client'
 import { useFinca } from '@/components/agro/FincaProvider'
+import { usePermisos } from '@/components/agro/RolProvider'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
@@ -48,6 +49,8 @@ interface Props {
 export default function VentasFinca({ fincaId, lotes }: Props) {
   const supabase = createClient()
   const { fincaActual, refetch: refetchFinca } = useFinca()
+  // CB-75: el Dueño que solo ve resultados no tiene botones de registrar
+  const { soloVer } = usePermisos()
   const [subTab, setSubTab] = useState<SubTab>('ventas')
   const [ventas, setVentas] = useState<Venta[]>([])
   const [pagos, setPagos] = useState<Pago[]>([])
@@ -256,7 +259,7 @@ export default function VentasFinca({ fincaId, lotes }: Props) {
                 : 'Define los precios antes de registrar ventas: rigen para todos los galpones hasta que los cambies.'}
             </p>
           </div>
-          {!editandoPrecios && (
+          {!editandoPrecios && !soloVer && (
             <Button size="sm" variant="outline" onClick={() => setEditandoPrecios(true)}>
               <Ic n="editar" /> {preciosListos ? 'Cambiar precios' : 'Definir precios'}
             </Button>
@@ -360,7 +363,7 @@ export default function VentasFinca({ fincaId, lotes }: Props) {
                   ]),
                 }]}
               />
-              <Button size="sm" onClick={abrirNuevaVenta}><Ic n="mas" /> Registrar venta</Button>
+              {!soloVer && <Button size="sm" onClick={abrirNuevaVenta}><Ic n="mas" /> Registrar venta</Button>}
             </div>
           </CardHeader>
           <CardContent className="p-0" ref={refVentas}>
@@ -418,7 +421,7 @@ export default function VentasFinca({ fincaId, lotes }: Props) {
                             )}
                           </TableCell>
                           <TableCell>
-                            <div className="flex items-center justify-end gap-1">
+                            {!soloVer && <div className="flex items-center justify-end gap-1">
                               {debe > 0.5 && (
                                 <Button size="sm" variant="outline" className="h-7 text-xs" onClick={() => setVentaPago(v)}>
                                   <Ic n="dinero" /> ¿Ya pagaron?
@@ -432,7 +435,7 @@ export default function VentasFinca({ fincaId, lotes }: Props) {
                               >
                                 {confirmandoEliminar === v.id ? '¿Confirmar?' : <Ic n="borrar" />}
                               </Button>
-                            </div>
+                            </div>}
                           </TableCell>
                         </TableRow>
                       )
@@ -449,7 +452,7 @@ export default function VentasFinca({ fincaId, lotes }: Props) {
         <Card>
           <CardHeader className="flex flex-row items-center justify-between pb-3">
             <CardTitle>Encargos futuros</CardTitle>
-            <Button size="sm" onClick={() => { setEncargoEditar(null); setModalEncargo(true) }}><Ic n="mas" /> Registrar encargo</Button>
+            {!soloVer && <Button size="sm" onClick={() => { setEncargoEditar(null); setModalEncargo(true) }}><Ic n="mas" /> Registrar encargo</Button>}
           </CardHeader>
           <CardContent className="p-0">
             {encargos.length === 0 ? (
@@ -490,7 +493,7 @@ export default function VentasFinca({ fincaId, lotes }: Props) {
                                   : <span className="text-amber-600">Pendiente</span>}
                           </TableCell>
                           <TableCell>
-                            <div className="flex items-center justify-end gap-1">
+                            {!soloVer && <div className="flex items-center justify-end gap-1">
                               {!entregado && (
                                 <Button size="sm" variant="outline" className="h-7 text-xs" onClick={() => entregarEncargo(e)}>
                                   Marcar entregado
@@ -504,7 +507,7 @@ export default function VentasFinca({ fincaId, lotes }: Props) {
                               >
                                 {confirmandoEliminar === e.id ? '¿Confirmar?' : <Ic n="borrar" />}
                               </Button>
-                            </div>
+                            </div>}
                           </TableCell>
                         </TableRow>
                       )

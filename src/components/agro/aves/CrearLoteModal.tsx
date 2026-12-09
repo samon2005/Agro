@@ -20,9 +20,11 @@ import { useReferencia } from '@/lib/useReferencia'
 import { useFinca } from '@/components/agro/FincaProvider'
 import { leerConfigAves } from '@/lib/configAves'
 import { resumenDeGuia } from '@/lib/lineas'
+import MensajeGuia from '@/components/agro/alimento/aves/MensajeGuia'
+import { normalizarVacuna, useVacunasFinca } from '@/lib/vacunas'
 import { PROPOSITOS, type Proposito } from '@/lib/lotesAves'
 import {
-  LLEGADAS, EDAD_TIPICA, DESCRIPCION_PROPOSITO, metasDe, metasParaGuardarLote, recordatoriosDelLote, type Llegada,
+  LLEGADAS, EDAD_TIPICA, DESCRIPCION_PROPOSITO, metasParaGuardarLote, metasSugeridas, recordatoriosDelLote, type Llegada,
 } from '@/lib/registroAves'
 import SelectorReferencia from './referencias/SelectorReferencia'
 import { useVerDinero } from '@/components/agro/RolProvider'
@@ -139,9 +141,9 @@ export default function CrearLoteModal({ open, onClose, fincaId, galpones, ocupa
   }, [open, galponInicialId, fincaId])
 
   const referencia = useReferencia(form.referencia_id)
+  const { vacunas: vacunasFinca } = useVacunasFinca(fincaId)
   const guia = referencia ? resumenDeGuia(referencia) : null
   const set = <K extends keyof Form>(k: K, v: Form[K]) => setForm(p => ({ ...p, [k]: v }))
-  const setMeta = (k: string, v: string) => setForm(p => ({ ...p, metas: { ...p.metas, [k]: v } }))
   const setVacio = (k: keyof Form['vacio'], v: string | boolean) => setForm(p => ({ ...p, vacio: { ...p.vacio, [k]: v } }))
 
   // ── Edad: de la edad sale el nacimiento, o del nacimiento la edad ──
@@ -253,14 +255,14 @@ export default function CrearLoteModal({ open, onClose, fincaId, galpones, ocupa
   // El consumo en kg del galpón: directo, o g por ave × aves ÷ 1.000
   const consumoKg = form.consumo.trim() === '' ? null
     : form.consumo_modo === 'kg' ? Number(form.consumo) : Math.round(Number(form.consumo) * aves / 10) / 100
-  // Lo que la guía de la línea dice de cada meta, para proponerlo
-  const sugerida: Record<string, number | null | undefined> = {
-    pico: guia?.pico?.pct, pesoHuevo: guia?.pesoHuevo,
-    // El consumo de la guía es el de postura: no sirve de meta para pollas de levante
-    consumo: form.proposito === 'venta_levante' ? undefined : guia?.consumoPostura,
-    huevosAve: guia?.huevosAve?.[cfg.semanaFinProduccion] ?? guia?.huevosAve?.[80],
-    semanasCiclo: semanasProduccion ?? undefined, semanaVenta: semanaSalida ?? undefined, avesVender: aves || undefined,
-  }
+  // CB-73: los g por ave del consumo, para compararlos con la guía (kg × 1.000 ÷ aves)
+  const gAveConsumo = form.consumo.trim() === '' ? null
+    : form.consumo_modo === 'g_ave' ? Number(form.consumo) || null
+    : aves > 0 && Number(form.consumo) > 0 ? Math.round(Number(form.consumo) * 1000 / aves * 10) / 10 : null
+  // CB-78: las metas ya no se piden aquí. El lote queda con las que propone la guía
+  // (y la semana de venta y las aves a vender) y se ajustan en Producción → Metas (CB-77)
+  const sugerida = metasSugeridas({ guia, proposito: form.proposito, semanaFinProduccion: cfg.semanaFinProduccion,
+    semanasProduccion, semanaSalida: semanaFinCiclo ?? semanaSalida, aves })
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
@@ -284,7 +286,7 @@ export default function CrearLoteModal({ open, onClose, fincaId, galpones, ocupa
 
     setLoading(true)
     const metasLote = metasParaGuardarLote(
-      { ...(semanaFinCiclo != null ? { semanaVenta: String(semanaFinCiclo) } : {}), ...form.metas }, form.proposito, form.llegada)
+      { ...Object.fromEntries(Object.entries(sugerida).map(([k, v]) => [k, String(v)])), ...form.metas }, form.proposito, form.llegada)
     if (metasLote && ventaManual && metasLote.semanaVenta != null) metasLote.semanaVentaManual = 1
     const n = (v: string) => (v.trim() !== '' && Number.isFinite(Number(v)) ? Number(v) : null)
     // El alimento con que arrancan: uno de los ya registrados en Alimento (CB-63)
@@ -555,11 +557,6 @@ export default function CrearLoteModal({ open, onClose, fincaId, galpones, ocupa
                   </SelectContent>
                 </Select>
               </div>
-              <div className="space-y-1">
-                <Label htmlFor="lote-consumo-hasta">Rige hasta *</Label>
-                <Input id="lote-consumo-hasta" type="date" min={form.fecha_inicio} value={form.consumo_hasta} onChange={e => set('consumo_hasta', e.target.value)} />
-                <p className="text-xs text-gray-400">Dos días antes se avisa para cambiarlo.</p>
-              </div>
               <div className="col-span-2 space-y-1">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <Label htmlFor="lote-consumo">Consumo *</Label>
@@ -575,8 +572,15 @@ export default function CrearLoteModal({ open, onClose, fincaId, galpones, ocupa
                   value={form.consumo} onChange={e => set('consumo', e.target.value)} />
                 <p className="text-xs text-gray-500">
                   {form.consumo_modo === 'g_ave' && consumoKg != null && consumoKg > 0 && <>= <strong>{consumoKg.toLocaleString('es-CO', { maximumFractionDigits: 2 })} kg/día</strong> para {aves.toLocaleString('es-CO')} aves. </>}
-                  {consumoGuia != null && <>La guía dice {gramosGuia!.toLocaleString('es-CO', { maximumFractionDigits: 1 })} g por ave. {!form.consumo && <button type="button" className="font-medium text-green-800 hover:underline" onClick={() => set('consumo', String(consumoGuia))}>Usar</button>}</>}
+                  {form.consumo_modo === 'kg' && gAveConsumo != null && <>= <strong>{gAveConsumo.toLocaleString('es-CO', { maximumFractionDigits: 1 })} g por ave</strong> para {aves.toLocaleString('es-CO')} aves. </>}
+                  {consumoGuia != null && !form.consumo && <>La guía dice {gramosGuia!.toLocaleString('es-CO', { maximumFractionDigits: 1 })} g por ave. <button type="button" className="font-medium text-green-800 hover:underline" onClick={() => set('consumo', String(consumoGuia))}>Usar</button></>}
                 </p>
+                <MensajeGuia gAve={gAveConsumo} guia={gramosGuia} />
+              </div>
+              <div className="col-span-2 space-y-1 sm:col-span-1">
+                <Label htmlFor="lote-consumo-hasta">Rige hasta *</Label>
+                <Input id="lote-consumo-hasta" type="date" min={form.fecha_inicio} value={form.consumo_hasta} onChange={e => set('consumo_hasta', e.target.value)} />
+                <p className="text-xs text-gray-400">Dos días antes se avisa para cambiarlo.</p>
               </div>
 
               {/* 7 · Las fechas de su propósito (José, punto 4) */}
@@ -611,23 +615,10 @@ export default function CrearLoteModal({ open, onClose, fincaId, galpones, ocupa
                 </p>
               </div>
 
-              {/* 8 · Metas de su propósito (José, punto 5) */}
-              <div className="col-span-2 border-t pt-3">
-                <p className="text-sm font-medium text-gray-700"><Ic n="meta" /> Metas de este lote</p>
-                <p className="text-xs text-gray-400">Para comparar lo esperado con lo real desde el principio. Lo gris lo propone la guía; se pueden cambiar después.</p>
-              </div>
-              {metasDe(form.proposito, form.llegada).map(m => (
-                <label key={m.k} className="space-y-0.5 text-xs text-gray-600">
-                  {m.t} <span className="text-gray-400">({m.u})</span>
-                  <Input type="number" step="any" className="h-8"
-                    placeholder={sugerida[m.k] != null ? String(Math.round(Number(sugerida[m.k]) * 10) / 10) : ''}
-                    value={m.k === 'semanaVenta' && !ventaManual ? (semanaFinCiclo != null ? String(semanaFinCiclo) : '') : form.metas[m.k] ?? ''}
-                    onChange={e => m.k === 'semanaVenta' && e.target.value === ''
-                      ? setForm(p => { const { semanaVenta: _, ...resto } = p.metas; void _; return { ...p, metas: resto } })
-                      : setMeta(m.k, e.target.value)} />
-                  {m.k === 'semanaVenta' && !ventaManual && semanaFinCiclo != null && <span className="block text-[0.625rem] text-gray-400">Sale de la semana de salida; puedes cambiarla</span>}
-                </label>
-              ))}
+              {/* 8 · Las metas ya no van aquí (CB-78): se ven y se cambian en Producción → Metas */}
+              <p className="col-span-2 border-t pt-3 text-xs text-gray-500">
+                <Ic n="meta" /> Las metas del lote quedan con lo que propone la guía. Las ves y las cambias en Producción → <strong>Metas</strong>.
+              </p>
 
               {/* 9 · Datos de origen (opcionales) */}
               <div className="col-span-2 border-t pt-3">
@@ -641,7 +632,19 @@ export default function CrearLoteModal({ open, onClose, fincaId, galpones, ocupa
                   <div className="space-y-1"><Label>Factura o remisión</Label><Input value={form.factura_remision} onChange={e => set('factura_remision', e.target.value)} /></div>
                   <div className="space-y-1"><Label>Peso promedio al llegar (g)</Label><Input type="number" min="0" value={form.peso_llegada_g} onChange={e => set('peso_llegada_g', e.target.value)} /></div>
                   <div className="space-y-1"><Label>Uniformidad al llegar (%)</Label><Input type="number" min="0" max="100" value={form.uniformidad_llegada_pct} onChange={e => set('uniformidad_llegada_pct', e.target.value)} /></div>
-                  <div className="space-y-1"><Label>Vacunas que traen</Label><Input placeholder="Ej: Marek, Newcastle" value={form.vacunas_llegada} onChange={e => set('vacunas_llegada', e.target.value)} /></div>
+                  <div className="col-span-2 space-y-1"><Label>Vacunas que traen</Label>
+                    {/* CB-74: de la lista de la finca, para que cuenten en su esquema de vacunación */}
+                    <div className="flex flex-wrap gap-1">
+                      {vacunasFinca.map(v => {
+                        const marcadas = form.vacunas_llegada.split(',').map(x => x.trim()).filter(Boolean)
+                        const on = marcadas.some(x => normalizarVacuna(x) === normalizarVacuna(v.nombre))
+                        return <button key={v.nombre} type="button" aria-pressed={on}
+                          onClick={() => set('vacunas_llegada', (on ? marcadas.filter(x => normalizarVacuna(x) !== normalizarVacuna(v.nombre)) : [...marcadas, v.nombre]).join(', '))}
+                          className={cn('rounded-full border px-2 py-0.5 text-xs', on ? 'border-green-700 bg-green-50 text-green-800' : 'border-gray-200 text-gray-600')}>{on ? '✓ ' : ''}{v.nombre}</button>
+                      })}
+                    </div>
+                    <Input placeholder="Ej: Marek, Newcastle + Bronquitis" value={form.vacunas_llegada} onChange={e => set('vacunas_llegada', e.target.value)} />
+                    <p className="text-xs text-gray-400">Cuentan como aplicadas el día de la llegada.</p></div>
                   <div className="space-y-1"><Label>Machos en el lote (%)</Label><Input type="number" min="0" max="100" step="0.1" placeholder="Error de sexaje" value={form.machos_pct} onChange={e => set('machos_pct', e.target.value)} /></div>
                 </>
               )}

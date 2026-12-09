@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react'
 import { toast } from 'sonner'
 import { createClient } from '@/lib/supabase/client'
+import { dbGenerico } from '@/lib/especiesConfig'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -43,6 +44,7 @@ function defaultForm(e?: Entrada | null, tipos: TipoAlimento[] = []) {
     precio_bulto: e?.precio_bulto != null ? String(e.precio_bulto) : precioDelCatalogo(tipos, tipoId),
     fecha_vencimiento: e?.fecha_vencimiento ?? '',
     proveedor: e?.proveedor ?? '',
+    factura: e?.factura ?? '',
     observaciones: e?.observaciones ?? '',
   }
 }
@@ -54,9 +56,22 @@ export default function RegistrarEntradaAlimentoModal({ open, onClose, loteId, f
   const [form, setForm] = useState(() => defaultForm(entradaExistente, tiposAlimento))
   // El precio viene del catálogo y queda bloqueado; "Cambiar" lo deja editar
   const [editandoPrecio, setEditandoPrecio] = useState(false)
+  // CB-69: los proveedores de la finca y el predeterminado, que sale ya puesto en las entradas nuevas
+  const [proveedores, setProveedores] = useState<{ nombre: string; predeterminado: boolean }[]>([])
+  const [predeterminado, setPredeterminado] = useState(false)
+  const actual = proveedores.find(p => p.predeterminado)?.nombre ?? null
 
   useEffect(() => {
-    if (open) { setForm(defaultForm(entradaExistente, tiposAlimento)); setEditandoPrecio(false) }
+    if (!open) return
+    setForm(defaultForm(entradaExistente, tiposAlimento)); setEditandoPrecio(false)
+    dbGenerico(supabase).from('proveedores_finca').select('nombre, predeterminado').eq('finca_id', fincaId).order('nombre')
+      .then(({ data }) => {
+        const lista = (data ?? []) as { nombre: string; predeterminado: boolean }[]
+        setProveedores(lista)
+        const pred = lista.find(p => p.predeterminado)?.nombre ?? ''
+        if (!entradaExistente && pred) setForm(f => ({ ...f, proveedor: f.proveedor || pred }))
+        setPredeterminado(!!pred && (entradaExistente ? entradaExistente.proveedor === pred : true))
+      })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, entradaExistente])
 
@@ -83,7 +98,8 @@ export default function RegistrarEntradaAlimentoModal({ open, onClose, loteId, f
       cantidad_bultos: bultos,
       precio_bulto: form.precio_bulto ? Number(form.precio_bulto) : null,
       fecha_vencimiento: form.fecha_vencimiento || null,
-      proveedor: form.proveedor || null,
+      proveedor: form.proveedor.trim() || null,
+      factura: form.factura.trim() || null,
       observaciones: form.observaciones || null,
     }
 
@@ -111,6 +127,13 @@ export default function RegistrarEntradaAlimentoModal({ open, onClose, loteId, f
     // El stock del alimento es una cuenta (entradas menos consumo): se rehace al
     // crear, editar o corregir una entrada, y de paso se anota el vencimiento.
     if (!error) {
+      // El proveedor queda en la lista de la finca; el predeterminado, si se marcó o se quitó
+      const prov = form.proveedor.trim()
+      if (prov && !proveedores.some(p => p.nombre.toLowerCase() === prov.toLowerCase())) {
+        await dbGenerico(supabase).from('proveedores_finca').insert({ finca_id: fincaId, nombre: prov })
+      }
+      if (predeterminado && prov && prov !== actual) await dbGenerico(supabase).rpc('proveedor_predeterminado', { p_finca: fincaId, p_nombre: prov })
+      if (!predeterminado && actual && prov === actual) await dbGenerico(supabase).rpc('proveedor_predeterminado', { p_finca: fincaId, p_nombre: '' })
       await recalcularStockAlimentoAves(supabase, fincaId)
       await anotarVencimiento()
     }
@@ -213,7 +236,20 @@ export default function RegistrarEntradaAlimentoModal({ open, onClose, loteId, f
             )}
             <div className="space-y-1">
               <Label>Proveedor</Label>
-              <Input placeholder="¿Dónde se compró?" value={form.proveedor} onChange={e => set('proveedor', e.target.value)} />
+              <Input placeholder="Elige o escribe uno nuevo" list="proveedores-finca" value={form.proveedor}
+                onChange={e => { set('proveedor', e.target.value); setPredeterminado(!!actual && e.target.value === actual) }} />
+              <datalist id="proveedores-finca">{proveedores.map(p => <option key={p.nombre} value={p.nombre} />)}</datalist>
+              <label className="flex items-center gap-1.5 text-xs text-gray-600">
+                <input type="checkbox" checked={predeterminado} disabled={!form.proveedor.trim()} onChange={e => setPredeterminado(e.target.checked)} />
+                Dejar como predeterminado
+              </label>
+              {actual && form.proveedor.trim() && form.proveedor.trim() !== actual && (
+                <p className="text-xs text-gray-400">El predeterminado sigue siendo {actual}, salvo que lo marques.</p>
+              )}
+            </div>
+            <div className="space-y-1">
+              <Label>Número de factura <span className="font-normal text-gray-400">(opcional)</span></Label>
+              <Input placeholder="Ej: FE-1024, FE-1025" value={form.factura} onChange={e => set('factura', e.target.value)} />
             </div>
             <div className="col-span-2 space-y-1">
               <Label>Vencimiento del lote <span className="font-normal text-gray-400">(opcional)</span></Label>

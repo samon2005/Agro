@@ -229,9 +229,9 @@ export interface Database {
         Relationships: []
       }
       entradas_alimento_aves: {
-        Row: { id: string; finca_id: string; lote_id: string | null; tipo_alimento_id: string; fecha: string; cantidad_bultos: number; precio_bulto: number | null; proveedor: string | null; observaciones: string | null; fecha_vencimiento: string | null; registrado_por: string | null; created_at: string }
-        Insert: { id?: string; finca_id: string; lote_id?: string | null; tipo_alimento_id: string; fecha?: string; cantidad_bultos: number; precio_bulto?: number | null; proveedor?: string | null; observaciones?: string | null; fecha_vencimiento?: string | null; registrado_por?: string | null; created_at?: string }
-        Update: { id?: string; finca_id?: string; lote_id?: string | null; tipo_alimento_id?: string; fecha?: string; cantidad_bultos?: number; precio_bulto?: number | null; proveedor?: string | null; observaciones?: string | null; fecha_vencimiento?: string | null; registrado_por?: string | null; created_at?: string }
+        Row: { id: string; finca_id: string; lote_id: string | null; tipo_alimento_id: string; fecha: string; cantidad_bultos: number; precio_bulto: number | null; proveedor: string | null; observaciones: string | null; fecha_vencimiento: string | null; registrado_por: string | null; created_at: string; factura: string | null }
+        Insert: { id?: string; finca_id: string; lote_id?: string | null; tipo_alimento_id: string; fecha?: string; cantidad_bultos: number; precio_bulto?: number | null; proveedor?: string | null; observaciones?: string | null; fecha_vencimiento?: string | null; registrado_por?: string | null; created_at?: string; factura?: string | null }
+        Update: { id?: string; finca_id?: string; lote_id?: string | null; tipo_alimento_id?: string; fecha?: string; cantidad_bultos?: number; precio_bulto?: number | null; proveedor?: string | null; observaciones?: string | null; fecha_vencimiento?: string | null; registrado_por?: string | null; created_at?: string; factura?: string | null }
         Relationships: []
       }
       causas_clinicas_aves: {

@@ -38,7 +38,7 @@ export const ROLES_ASIGNABLES: { v: RolAsignable; t: string; d: string }[] = [
 ]
 
 export const NOMBRE_ROL: Record<RolFinca, string> = {
-  propietario: 'Administrador de finca',
+  propietario: 'Dueño',
   administrador: 'Administrador de finca',
   asesor: 'Asesor o profesor',
   zootecnista: 'Zootecnista',
@@ -63,6 +63,12 @@ export const SECCIONES_ROL: Record<RolFinca, Seccion[]> = {
   contador: ['resumen', 'reportes', 'ventas', 'finanzas', 'nomina'],
   trabajador: ['resumen', 'galpones', 'huevos', 'alimento', 'inventario', 'sanidad', 'historial', 'misTareas'],
 }
+
+/**
+ * CB-75: el Dueño que elige "Solo ver resultados" ve solo estas pantallas. Es su
+ * vista, no le quita permisos: Equipo sigue porque eliminar personas es suyo.
+ */
+export const SECCIONES_SOLO_RESULTADOS: Seccion[] = ['resumen', 'reportes', 'finanzas', 'ventas', 'equipo']
 
 export const esAdministrador = (r: RolFinca | null) => r === 'propietario' || r === 'administrador'
 

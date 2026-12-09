@@ -18,6 +18,9 @@ import { configAvesParaGuardar, leerConfigAves } from '@/lib/configAves'
 import type { Json } from '@/types/database'
 import NavesFinca from './cerdos/NavesFinca'
 import SistemaGranja from './cerdos/SistemaGranja'
+import UbicacionFinca from './UbicacionFinca'
+import { departamentoDeLista, municipioDeLista } from '@/lib/municipios'
+import { geocodeMunicipio } from '@/lib/clima'
 
 type Finca = {
   id: string
@@ -30,6 +33,8 @@ type Finca = {
   etapas_cerdos?: string[] | null
   latitud: number | null
   longitud: number | null
+  municipio?: string | null
+  departamento?: string | null
   area_valor?: number | null
   area_unidad?: string | null
   config_aves?: Json | null
@@ -87,6 +92,8 @@ export default function EditarFincaModal({ open, onClose, finca, onUpdated, onDe
   const [encuesta, setEncuesta] = useState({ semanaVentaPollas: '', semanaFinProduccion: '', avisoPosturaSemanas: '', avisoVentaDias: '', densidadMaxAvesM2: '', checklist: '' })
   // La tabla base de la finca, "lo que se quiere tener" (lib/configAves)
   const [baseId, setBaseId] = useState('')
+  // CB-68: departamento y municipio de la lista; lo escrito a mano antes se muestra si no coincide
+  const [ubic, setUbic] = useState({ departamento: '', municipio: '' })
 
   useEffect(() => {
     if (!open) return
@@ -99,6 +106,10 @@ export default function EditarFincaModal({ open, onClose, finca, onUpdated, onDe
       longitud: finca.longitud != null ? String(finca.longitud) : '',
     })
     setEspecies((finca.tipo_produccion ?? []) as EspecieFinca[])
+    {
+      const dep = departamentoDeLista(finca.departamento)
+      setUbic({ departamento: dep ?? '', municipio: municipioDeLista(dep, finca.municipio) ?? '' })
+    }
     setUmbralRotos(String(leerConfigAves(finca.config_aves).umbralRotosPct))
     setBaseId(leerConfigAves(finca.config_aves).baseReferenciaId ?? '')
     {
@@ -147,7 +158,12 @@ export default function EditarFincaModal({ open, onClose, finca, onUpdated, onDe
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
     if (especies.length === 0) { toast.error('Elige qué produce la finca'); return }
+    if (!ubic.departamento || !ubic.municipio) { toast.error('Elige el departamento y el municipio de la finca'); return }
     setLoading(true)
+    // Si cambió el lugar y no se tocaron las coordenadas, se buscan las del municipio (para el clima)
+    const cambioLugar = ubic.departamento !== (finca.departamento ?? '') || ubic.municipio !== (finca.municipio ?? '')
+    const coordsIguales = form.latitud === (finca.latitud != null ? String(finca.latitud) : '') && form.longitud === (finca.longitud != null ? String(finca.longitud) : '')
+    const coords = cambioLugar && coordsIguales ? await geocodeMunicipio(ubic.municipio, ubic.departamento) : null
 
     const areaNum = areaValor ? Number(areaValor) : null
     const unidadFinal = areaUnidad === UNIDAD_OTRA ? unidadOtra.trim() : areaUnidad
@@ -163,8 +179,10 @@ export default function EditarFincaModal({ open, onClose, finca, onUpdated, onDe
         temperatura_promedio_ext: form.temperatura_promedio_ext ? Number(form.temperatura_promedio_ext) : null,
         // Se guardan todas: nunca se pierde una especie al editar otros datos
         tipo_produccion: ESPECIES_FINCA.map(e => e.value).filter(e => especies.includes(e)),
-        latitud: form.latitud ? Number(form.latitud) : null,
-        longitud: form.longitud ? Number(form.longitud) : null,
+        departamento: ubic.departamento,
+        municipio: ubic.municipio,
+        latitud: coords ? coords.lat : form.latitud ? Number(form.latitud) : null,
+        longitud: coords ? coords.lon : form.longitud ? Number(form.longitud) : null,
         area_valor: areaNum,
         area_unidad: areaNum && unidadFinal ? unidadFinal : null,
         ...(especies.includes('aves_ponedoras')
@@ -193,7 +211,7 @@ export default function EditarFincaModal({ open, onClose, finca, onUpdated, onDe
       )
     }
 
-    toast.success('Datos geográficos actualizados')
+    toast.success('Datos de la finca guardados')
     onUpdated()
     onClose()
   }
@@ -206,6 +224,9 @@ export default function EditarFincaModal({ open, onClose, finca, onUpdated, onDe
           <p className="text-sm text-gray-500">Datos de referencia de la finca — se usan para contextualizar las lecturas de cada galpón/corral</p>
         </DialogHeader>
         <form onSubmit={handleSubmit} className="space-y-4">
+          <UbicacionFinca departamento={ubic.departamento} municipio={ubic.municipio} onChange={setUbic}
+            escrito={(!ubic.departamento || !ubic.municipio) && (finca.municipio || finca.departamento) && !(departamentoDeLista(finca.departamento) && municipioDeLista(departamentoDeLista(finca.departamento), finca.municipio))
+              ? [finca.municipio, finca.departamento].filter(Boolean).join(', ') : null} />
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-1">
               <Label>Altitud (msnm)</Label>

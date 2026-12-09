@@ -13,7 +13,8 @@ import { cn } from '@/lib/utils'
 import { toast } from 'sonner'
 import { calcularFechaLiberacion } from '@/lib/sanitario'
 import { avisoCostoVinculado } from '@/lib/eliminarConAviso'
-import { useVerDinero } from '@/components/agro/RolProvider'
+import { useVerDinero, usePermisos } from '@/components/agro/RolProvider'
+import { ResumenEsquemaVacunacion } from './EsquemaVacunacion'
 import RegistrarVacunacionModal from './RegistrarVacunacionModal'
 import RegistrarMedicacionModal from './RegistrarMedicacionModal'
 import RegistrarEventoClinicoModal from './RegistrarEventoClinicoModal'
@@ -48,6 +49,8 @@ const TIPO_LABELS: Record<string, string> = {
 
 export default function TabSanitario({ loteActual, onChange }: Props) {
   const verDinero = useVerDinero()
+  // CB-74: el esquema lo definen quienes manejan lotes (Zootecnista, Administrador, Dueño y Asesor)
+  const { manejarLotes } = usePermisos()
   const supabase = createClient()
   const [subTab, setSubTab] = useState<SubTab>('eventos')
   const [vacunas, setVacunas] = useState<Vacunacion[]>([])
@@ -244,6 +247,8 @@ export default function TabSanitario({ loteActual, onChange }: Props) {
       </div>
 
       {subTab === 'veterinarios' && <VeterinariosFinca fincaId={loteActual.finca_id} />}
+
+      {subTab === 'vacunas' && !loading && <ResumenEsquemaVacunacion lote={loteActual} aplicadas={vacunas} puedeDefinir={manejarLotes} />}
 
       {subTab !== 'veterinarios' && <Card>
         <CardContent className="p-0">

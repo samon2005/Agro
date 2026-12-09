@@ -9,7 +9,9 @@ import { cn } from '@/lib/utils'
 import { Ic, type NombreIcono } from '@/components/ui/icon'
 import type { User } from '@supabase/supabase-js'
 import { useFinca } from './FincaProvider'
-import { useRolFinca, useRolListo, useEsAdmin, useSeccionesCategoria, useNombreCategoria } from './RolProvider'
+import { useRolFinca, useRolListo, useEsAdmin, useSeccionesCategoria, useNombreCategoria, useVistaDueno } from './RolProvider'
+import { toast } from 'sonner'
+import { dbGenerico } from '@/lib/especiesConfig'
 import { permisos, NOMBRE_ROL } from '@/lib/roles'
 import NotificacionesPanel from './NotificacionesPanel'
 import { ESPECIES_FINCA, nombreSeccion, type EspecieFinca } from '@/lib/especies'
@@ -55,6 +57,24 @@ export default function DashboardSidebar({ user }: { user: User }) {
   // En celular el menú es un cajón que se abre con el botón de arriba; en computador se pliega a solo íconos
   const [abierto, setAbierto] = useState(false)
   const [plegado, setPlegado] = useMenuPlegado(user.id)
+  const vista = useVistaDueno()
+
+  // CB-75: el Dueño elige cómo usa la app en esta finca
+  async function cambiarVista(solo: boolean) {
+    if (!fincaActual) return
+    try {
+      await vista.cambiar(solo)
+    } catch {
+      toast.error('No se pudo cambiar la vista'); return
+    }
+    if (solo) {
+      const { count } = await dbGenerico(supabase).from('finca_miembros').select('perfil_id', { count: 'exact', head: true })
+        .eq('finca_id', fincaActual.id).eq('rol', 'administrador')
+      if (!count) toast.warning('Esta finca no tiene Administrador: nadie más va a registrar los datos. Puedes volver a registrar cuando quieras.')
+      else toast.success('Ahora solo ves los resultados')
+      router.push('/dashboard')
+    } else toast.success('Ya ves todo y puedes registrar')
+  }
 
   const especiesFinca = (fincaActual?.tipo_produccion ?? []) as EspecieFinca[]
   // El administrador fuera de una finca solo tiene su Resumen de fincas
@@ -199,8 +219,19 @@ export default function DashboardSidebar({ user }: { user: User }) {
               <Ic n="admin" className="size-3" /> Entraste como administrador
             </p>
           )}
-          {!fincaAjena && rolFinca !== 'propietario' && (
+          {!fincaAjena && (
             <p className="mt-0.5 text-[0.6875rem] text-gray-500">Tu rol: {nombreCategoria ?? NOMBRE_ROL[rolFinca]}</p>
+          )}
+          {vista.esDueno && (
+            <label className="mt-1.5 block">
+              <span className="text-[0.6875rem] text-gray-500">Cómo usas la app</span>
+              <select value={vista.soloResultados ? 'solo' : 'todo'} onChange={e => cambiarVista(e.target.value === 'solo')}
+                aria-label="Cómo usas la app"
+                className="-ml-1 w-full truncate rounded-md bg-transparent py-0.5 text-xs font-medium text-gray-800 outline-none hover:bg-white">
+                <option value="todo">Ver resultados y también registrar</option>
+                <option value="solo">Solo ver resultados</option>
+              </select>
+            </label>
           )}
         </div>
       )}

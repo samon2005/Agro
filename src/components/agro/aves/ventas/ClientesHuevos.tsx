@@ -12,6 +12,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '
 import { Ic } from '@/components/ui/icon'
 import { cn } from '@/lib/utils'
 import { aFechaLocal, hoyLocal } from '@/lib/fechas'
+import { usePermisos } from '@/components/agro/RolProvider'
 import { TAMANOS_HUEVO, cop, huevosDe, valorVenta, type PreciosHuevo } from '@/lib/huevos'
 import { contratoVigente, type ClienteHuevos } from '@/lib/huevosFinca'
 import type { Database } from '@/types/database'
@@ -42,6 +43,7 @@ export default function ClientesHuevos({ fincaId, clientes, ventas, precios, onC
   precios: PreciosHuevo
   onCambio: () => void
 }) {
+  const { soloVer } = usePermisos()
   const supabase = createClient()
   const [editando, setEditando] = useState<ClienteHuevos | 'nuevo' | null>(null)
   const [form, setForm] = useState(VACIO)
@@ -114,7 +116,7 @@ export default function ClientesHuevos({ fincaId, clientes, ventas, precios, onC
           <CardTitle>Clientes</CardTitle>
           <p className="text-xs text-gray-500">Con precio propio, la venta usa su precio; con contrato, solo mientras el contrato rige.</p>
         </div>
-        <Button size="sm" onClick={() => abrir('nuevo')}><Ic n="mas" /> Agregar cliente</Button>
+        {!soloVer && <Button size="sm" onClick={() => abrir('nuevo')}><Ic n="mas" /> Agregar cliente</Button>}
       </CardHeader>
       <CardContent className="p-0">
         {ordenados.length === 0 ? (
@@ -166,8 +168,8 @@ export default function ClientesHuevos({ fincaId, clientes, ventas, precios, onC
                       {vs.length > 0 && (
                         <Button size="sm" variant="outline" onClick={() => setAbierto(abierto === c.id ? null : c.id)}>Precios pagados</Button>
                       )}
-                      <Button size="sm" variant="ghost" onClick={() => abrir(c)} title="Editar"><Ic n="editar" /></Button>
-                      <Button size="sm" variant="ghost" className="text-xs" onClick={() => cambiarActivo(c)}>{c.activo ? 'Desactivar' : 'Activar'}</Button>
+                      {!soloVer && <Button size="sm" variant="ghost" onClick={() => abrir(c)} title="Editar"><Ic n="editar" /></Button>}
+                      {!soloVer && <Button size="sm" variant="ghost" className="text-xs" onClick={() => cambiarActivo(c)}>{c.activo ? 'Desactivar' : 'Activar'}</Button>}
                     </div>
                   </div>
                   {abierto === c.id && (

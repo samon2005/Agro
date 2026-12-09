@@ -13,7 +13,7 @@ import Link from 'next/link'
 import { toast } from 'sonner'
 import { createClient } from '@/lib/supabase/client'
 import { useFinca } from '@/components/agro/FincaProvider'
-import { useRol } from '@/components/agro/RolProvider'
+import { useRol, usePermisos } from '@/components/agro/RolProvider'
 import AccesoRestringido from '@/components/agro/AccesoRestringido'
 import RegistrarCostoFincaModal from '@/components/agro/finanzas/RegistrarCostoFincaModal'
 import RegistrarVentaAvesModal from '@/components/agro/finanzas/RegistrarVentaAvesModal'
@@ -64,6 +64,7 @@ function pct(parte: number, todo: number) {
 export default function FinanzasPage() {
   const supabase = createClient()
   const { fincaActual, loading: fincaLoading } = useFinca()
+  const { soloVer } = usePermisos()
   const rol = useRol()
 
   const [lotes, setLotes] = useState<LoteFinanzas[]>([])
@@ -200,12 +201,12 @@ export default function FinanzasPage() {
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
-          {tab !== 'ventas' && (
+          {tab !== 'ventas' && !soloVer && (
             <Button onClick={() => { setCostoEditar(null); setModalCosto(true) }} disabled={!especie}>
               <Ic n="mas" /> Registrar costo
             </Button>
           )}
-          {tab !== 'costos' && conAves && (
+          {tab !== 'costos' && conAves && !soloVer && (
             <Button variant={tab === 'ventas' ? 'default' : 'outline'} onClick={() => { setVentaEditar(null); setModalVenta(true) }}>
               <Ic n="mas" /> Registrar venta
             </Button>
@@ -618,6 +619,9 @@ function Vacio({ texto }: { texto: string }) {
 }
 
 function Acciones({ confirmando, onEditar, onEliminar }: { confirmando: boolean; onEditar: () => void; onEliminar: () => void }) {
+  // CB-75: el Dueño que solo ve resultados no edita ni borra
+  const { soloVer } = usePermisos()
+  if (soloVer) return null
   return (
     <div className="flex items-center justify-end gap-1">
       <Button size="sm" variant="ghost" className="h-7 w-7 p-0 text-gray-500" onClick={onEditar} title="Editar">

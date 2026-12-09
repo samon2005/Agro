@@ -86,6 +86,31 @@ export function metasParaGuardarLote(m: Record<string, string>, p: Proposito, ll
   return Object.keys(out).length ? out : null
 }
 
+/**
+ * Lo que la guía de la línea (y las fechas del lote) proponen para cada meta. Lo
+ * usan Registrar aves, que crea el lote con estas metas (CB-78), y el botón Metas,
+ * que las muestra al lado (CB-77).
+ */
+export function metasSugeridas(o: {
+  guia: { pico?: { pct?: number | null } | null; pesoHuevo?: number | null; consumoPostura?: number | null; huevosAve?: Record<number, number | null> | null } | null
+  proposito: Proposito
+  semanaFinProduccion: number
+  semanasProduccion?: number | null
+  semanaSalida?: number | null
+  aves?: number | null
+}): Partial<Record<ClaveMeta, number>> {
+  const { guia } = o
+  const r: Partial<Record<ClaveMeta, number | null | undefined>> = {
+    pico: guia?.pico?.pct, pesoHuevo: guia?.pesoHuevo,
+    // El consumo de la guía es el de postura: no sirve de meta para pollas de levante
+    consumo: o.proposito === 'venta_levante' ? undefined : guia?.consumoPostura,
+    huevosAve: guia?.huevosAve?.[o.semanaFinProduccion] ?? guia?.huevosAve?.[80],
+    semanasCiclo: o.semanasProduccion ?? undefined, semanaVenta: o.semanaSalida ?? undefined, avesVender: o.aves || undefined,
+  }
+  return Object.fromEntries(Object.entries(r).filter(([, v]) => v != null && Number.isFinite(Number(v)))
+    .map(([k, v]) => [k, Math.round(Number(v) * 10) / 10])) as Partial<Record<ClaveMeta, number>>
+}
+
 /** Lista de chequeo antes de vender (José); cada finca agrega los suyos en Datos de la finca */
 export const CHECKLIST_VENTA = [
   'Ayuno antes del transporte',

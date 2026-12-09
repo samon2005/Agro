@@ -45,6 +45,26 @@ export function aNumeroCrudo(texto: string): string {
   return crudo && negativo ? `-${crudo}` : crudo
 }
 
+/**
+ * CB-72: igual que aNumeroCrudo, pero sabiendo lo que se veía antes de editar.
+ * Los puntos que la app puso como miles nunca pasan a ser decimales al borrar o
+ * editar: "5.000" sin el último cero es 500, no 5,00. Un punto que se escribe al
+ * final sí abre el decimal ("5.000." → 5000,), y un número pegado sin nada antes
+ * se lee como siempre ("6.5" → 6,5).
+ */
+export function aNumeroCrudoEditando(texto: string, antes: string): string {
+  if (antes.includes(".") && !texto.includes(",")) {
+    const abreDecimal = texto.endsWith(".") && texto.length === antes.length + 1 && !antes.endsWith(".")
+    const sinPuntos = texto.replace(/\./g, "")
+    return aNumeroCrudo(abreDecimal ? `${sinPuntos}.` : sinPuntos)
+  }
+  // Al borrar el último decimal, la coma sola también se va ("1.250,5" → "1.250")
+  if (texto.length < antes.length && texto.endsWith(",") && !antes.endsWith(",")) {
+    return aNumeroCrudo(texto.slice(0, -1).replace(/\./g, ""))
+  }
+  return aNumeroCrudo(texto)
+}
+
 /** El número crudo de un campo, como se ve mientras se escribe: "12500.5" → "12.500,5" (respeta "6," y "6,50") */
 export function conMiles(crudo: string): string {
   if (!crudo) return ""

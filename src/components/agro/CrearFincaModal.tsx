@@ -16,15 +16,10 @@ import { LUGAR, USOS_CORRAL, llevaLugares } from '@/lib/instalaciones'
 import { usarCodigoFinca } from '@/lib/codigoFinca'
 import { TAMANOS_HUEVO } from '@/lib/huevos'
 import { CurrencyInput } from '@/components/ui/currency-input'
+import UbicacionFinca from './UbicacionFinca'
 
 const UNIDAD_OTRA = '__otra__'
 
-const DEPARTAMENTOS = [
-  'Antioquia','Atlántico','Bogotá D.C.','Bolívar','Boyacá','Caldas','Caquetá',
-  'Casanare','Cauca','Cesar','Chocó','Córdoba','Cundinamarca','Guajira','Huila',
-  'Magdalena','Meta','Nariño','Norte de Santander','Putumayo','Quindío',
-  'Risaralda','Santander','Sucre','Tolima','Valle del Cauca','Vichada',
-]
 
 /** Las especies se nombran por lo que son al elegirlas, no por su sección. */
 const NOMBRE_ESPECIE: Record<EspecieFinca, string> = {
@@ -120,6 +115,8 @@ export default function CrearFincaModal({ open, onCreated }: Props) {
   function validarPaso1(): boolean {
     if (!nombre.trim()) { toast.error('Escribe el nombre de la finca'); return false }
     if (especies.length === 0) { toast.error('Elige qué produce la finca'); return false }
+    // CB-68: el departamento y el municipio, de la lista
+    if (!departamento || !municipio) { toast.error('Elige el departamento y el municipio de la finca'); return false }
     if (areaUnidad === UNIDAD_OTRA && areaValor && !unidadOtra.trim()) {
       toast.error('Escribe el nombre de la unidad de área'); return false
     }
@@ -251,25 +248,8 @@ export default function CrearFincaModal({ open, onCreated }: Props) {
               <Label htmlFor="nombre">Nombre de la finca *</Label>
               <Input id="nombre" placeholder="Ej: La Esperanza" value={nombre} onChange={e => setNombre(e.target.value)} />
             </div>
-            <div className="grid grid-cols-2 gap-3">
-              <div className="space-y-1.5">
-                <Label htmlFor="municipio">Municipio</Label>
-                <Input id="municipio" placeholder="Ej: Montería" value={municipio} onChange={e => setMunicipio(e.target.value)} />
-              </div>
-              <div className="space-y-1.5">
-                <Label>Departamento</Label>
-                <Select
-                  value={departamento}
-                  onValueChange={(v: string | null) => setDepartamento(v ?? '')}
-                  items={Object.fromEntries(DEPARTAMENTOS.map(d => [d, d]))}
-                >
-                  <SelectTrigger><SelectValue placeholder="Seleccionar" /></SelectTrigger>
-                  <SelectContent>
-                    {DEPARTAMENTOS.map(d => <SelectItem key={d} value={d}>{d}</SelectItem>)}
-                  </SelectContent>
-                </Select>
-              </div>
-            </div>
+            <UbicacionFinca departamento={departamento} municipio={municipio}
+              onChange={v => { setDepartamento(v.departamento); setMunicipio(v.municipio) }} />
             <div className="space-y-1.5">
               <Label htmlFor="area_valor">Área de la finca</Label>
               <div className="grid grid-cols-2 gap-3">

@@ -13,6 +13,10 @@ import { hoyLocal } from '@/lib/fechas'
 import { Ic } from '@/components/ui/icon'
 import { fijo } from '@/lib/numeros'
 import type { StockAlimentoAves } from '@/lib/inventario'
+import { useReferencia } from '@/lib/useReferencia'
+import { semanaDeVida } from '@/lib/referencias'
+import { gramosGuiaEnSemana } from '@/lib/consumoGuia'
+import MensajeGuia from './MensajeGuia'
 
 type TipoAlimento = Database['public']['Tables']['tipos_alimento_aves']['Row']
 type ProduccionDiaria = Database['public']['Tables']['produccion_diaria_aves']['Row']
@@ -75,10 +79,26 @@ export default function RegistrarConsumoAlimentoModal({
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => { if (open) { setForm(defaultForm(consumoExistente, avesActuales)); setGalponId(loteId) } }, [open, consumoExistente])
 
+  // CB-73: la guía de la línea del galpón y la edad de las aves en "Rige desde"
+  const [datosLote, setDatosLote] = useState<{ id: string; referencia_id: string | null; fecha_nacimiento: string | null } | null>(null)
+  useEffect(() => {
+    if (!open || !loteDestino) return
+    let vigente = true
+    supabase.from('lotes_aves').select('id, referencia_id, fecha_nacimiento').eq('id', loteDestino).maybeSingle()
+      .then(({ data }) => { if (vigente) setDatosLote(data) })
+    return () => { vigente = false }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, loteDestino])
+  const referencia = useReferencia(datosLote?.id === loteDestino ? datosLote.referencia_id : null)
+  const gramosGuia = gramosGuiaEnSemana(referencia, semanaDeVida(datosLote?.fecha_nacimiento ?? null, form.fecha))
+
   // kg del día = g por ave × aves actuales ÷ 1.000 (José, CB-36)
   const kgCalculado = form.modo === 'g_ave'
     ? Math.round((Number(form.g_ave) || 0) * avesActuales / 1000 * 100) / 100
     : Number(form.alimento_kg) || 0
+  // En kg del galpón, los g por ave: kg × 1.000 ÷ aves (CB-73)
+  const gAve = form.modo === 'g_ave' ? Number(form.g_ave) || null
+    : avesActuales > 0 && kgCalculado > 0 ? Math.round(kgCalculado * 1000 / avesActuales * 10) / 10 : null
 
   function set(field: string, value: string | null) {
     setForm(prev => ({ ...prev, [field]: value ?? '' }))
@@ -227,16 +247,6 @@ export default function RegistrarConsumoAlimentoModal({
               {avesActuales <= 0 && <p className="text-xs text-amber-700">Este galpón no tiene aves.</p>}
             </div>
           )}
-          <div className="grid grid-cols-2 gap-3">
-            <div className="space-y-1">
-              <Label htmlFor="consumo-desde">Rige desde *</Label>
-              <Input id="consumo-desde" type="date" disabled={!!consumoExistente} value={form.fecha} onChange={e => set('fecha', e.target.value)} />
-            </div>
-            <div className="space-y-1">
-              <Label htmlFor="consumo-hasta">Rige hasta *</Label>
-              <Input id="consumo-hasta" type="date" min={form.fecha} value={form.consumo_hasta} onChange={e => set('consumo_hasta', e.target.value)} />
-            </div>
-          </div>
           <div className="space-y-1">
             <Label>Alimento *</Label>
             <Select
@@ -272,13 +282,32 @@ export default function RegistrarConsumoAlimentoModal({
                 </p>
               </>
             ) : (
-              <Input type="number" min="0" step="any" placeholder="0.0" value={form.alimento_kg} onChange={e => set('alimento_kg', e.target.value)} />
+              <>
+                <Input type="number" min="0" step="any" placeholder="0,0" value={form.alimento_kg} onChange={e => set('alimento_kg', e.target.value)} />
+                {gAve != null && (
+                  <p className="text-xs text-gray-600">
+                    = <strong>{fijo(gAve, 1)} g por ave</strong> para {avesActuales.toLocaleString('es-CO')} aves (kg × 1.000 ÷ aves)
+                  </p>
+                )}
+                {avesActuales <= 0 && <p className="text-xs text-gray-600">El galpón no tiene aves: no se puede pasar a g por ave.</p>}
+              </>
             )}
+            <MensajeGuia gAve={gAve} guia={gramosGuia} />
             <p className="text-xs text-gray-400">
               Es el total del galpón por día. En Horarios de alimentación decides cómo se raciona.
             </p>
           </div>
 
+          <div className="grid grid-cols-2 gap-3">
+            <div className="space-y-1">
+              <Label htmlFor="consumo-desde">Rige desde *</Label>
+              <Input id="consumo-desde" type="date" disabled={!!consumoExistente} value={form.fecha} onChange={e => set('fecha', e.target.value)} />
+            </div>
+            <div className="space-y-1">
+              <Label htmlFor="consumo-hasta">Rige hasta *</Label>
+              <Input id="consumo-hasta" type="date" min={form.fecha} value={form.consumo_hasta} onChange={e => set('consumo_hasta', e.target.value)} />
+            </div>
+          </div>
           {requerimientoProduccion && (
             <div className="p-3 bg-purple-50 border border-purple-200 rounded-lg space-y-1.5">
               <p className="text-xs font-semibold text-purple-800"><Ic n="huevo" /> Requerimiento con postura</p>

@@ -328,7 +328,7 @@ export default function TabAlimentoAves({ lotes, fincaId: fincaDada, loteInicial
       ...entradasFiltradas.map(e => ({
         fecha: e.fecha,
         concepto: 'Entrada',
-        detalle: [nombrePorTipo.get(e.tipo_alimento_id), e.proveedor].filter(Boolean).join(' · '),
+        detalle: [nombrePorTipo.get(e.tipo_alimento_id), e.proveedor, e.factura ? `Factura: ${e.factura}` : null].filter(Boolean).join(' · '),
         entran: Number(e.cantidad_bultos),
         salen: 0,
       })),
@@ -922,7 +922,7 @@ export default function TabAlimentoAves({ lotes, fincaId: fincaDada, loteInicial
                                 {precio > 0 ? cop(Number(e.cantidad_bultos) * precio) : '—'}
                               </TableCell>
                             )}
-                            <TableCell className="text-sm text-gray-500">{e.proveedor ?? '—'}</TableCell>
+                            <TableCell className="text-sm text-gray-500">{e.proveedor ?? '—'}{e.factura && <span className="block text-[11px] text-gray-400">Factura: {e.factura}</span>}</TableCell>
                             <TableCell className="text-sm text-gray-500">{e.fecha_vencimiento ? fmt(e.fecha_vencimiento) : '—'}</TableCell>
                             <TableCell>
                               <div className="flex items-center justify-end gap-1">

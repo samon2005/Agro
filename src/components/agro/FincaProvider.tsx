@@ -3,9 +3,9 @@
 import { createContext, useContext, useState, useEffect } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import type { Json } from '@/types/database'
-import { useEsAdmin, RolFincaContext, SeccionesCategoriaContext, NombreCategoriaContext } from './RolProvider'
+import { useEsAdmin, RolFincaContext, SeccionesCategoriaContext, NombreCategoriaContext, VistaDuenoContext } from './RolProvider'
 import { dbGenerico } from '@/lib/especiesConfig'
-import type { RolFinca, Seccion } from '@/lib/roles'
+import { SECCIONES_SOLO_RESULTADOS, type RolFinca, type Seccion } from '@/lib/roles'
 
 type Finca = {
   id: string
@@ -105,6 +105,8 @@ export default function FincaProvider({ children }: { children: React.ReactNode 
     if (!idActual) return
     let vigente = true
     const db = dbGenerico(createClient())
+    // CB-79: la primera vez que la persona abre esta finca (cuenta para el paso 4 del registro)
+    db.rpc('marcar_ingreso_finca', { p_finca: idActual }).then(() => {})
     Promise.all([
       db.rpc('rol_en_finca', { finca: idActual }),
       db.rpc('mi_categoria_en_finca', { finca: idActual }),
@@ -116,6 +118,27 @@ export default function FincaProvider({ children }: { children: React.ReactNode 
   }, [idActual])
   // undefined mientras llega el rol de la finca elegida; null sin finca
   const rolVigente = !idActual ? null : rolFinca && rolFinca.finca === idActual ? rolFinca.rol : undefined
+
+  // CB-75: el Dueño elige si solo ve resultados (se guarda en su membresía de esta finca)
+  const [miId, setMiId] = useState<string | null>(null)
+  useEffect(() => { createClient().auth.getUser().then(({ data }) => setMiId(data.user?.id ?? null)) }, [])
+  const esDueno = !!miId && fincaActual?.propietario_id === miId
+  const [solo, setSolo] = useState<{ finca: string; v: boolean } | null>(null)
+  useEffect(() => {
+    if (!idActual || !esDueno || !miId) return
+    let vigente = true
+    dbGenerico(createClient()).from('finca_miembros').select('solo_resultados').eq('finca_id', idActual).eq('perfil_id', miId).maybeSingle()
+      .then(({ data }) => { if (vigente) setSolo({ finca: idActual, v: (data as { solo_resultados?: boolean } | null)?.solo_resultados === true }) })
+    return () => { vigente = false }
+  }, [idActual, esDueno, miId])
+  const soloResultados = esDueno && solo?.finca === idActual && solo.v
+  async function cambiarVista(v: boolean) {
+    if (!idActual) return
+    const { error } = await dbGenerico(createClient()).rpc('cambiar_vista_dueno', { p_finca: idActual, p_solo: v })
+    if (error) throw error
+    setSolo({ finca: idActual, v })
+  }
+  const seccionesVigentes = soloResultados ? SECCIONES_SOLO_RESULTADOS : rolFinca && rolFinca.finca === idActual ? rolFinca.secciones : null
 
   function elegirFinca(f: Finca) {
     setFincaActual(f)
@@ -130,11 +153,13 @@ export default function FincaProvider({ children }: { children: React.ReactNode 
   return (
     <FincaContext.Provider value={{ fincas, fincaActual, setFincaActual: elegirFinca, salirDeFinca, loading, refetch: fetchFincas }}>
       <RolFincaContext.Provider value={rolVigente}>
-        <SeccionesCategoriaContext.Provider value={rolFinca && rolFinca.finca === idActual ? rolFinca.secciones : null}>
+        <VistaDuenoContext.Provider value={{ esDueno, soloResultados, cambiar: cambiarVista }}>
+        <SeccionesCategoriaContext.Provider value={seccionesVigentes}>
           <NombreCategoriaContext.Provider value={rolFinca && rolFinca.finca === idActual ? rolFinca.categoria : null}>
             {children}
           </NombreCategoriaContext.Provider>
         </SeccionesCategoriaContext.Provider>
+        </VistaDuenoContext.Provider>
       </RolFincaContext.Provider>
     </FincaContext.Provider>
   )

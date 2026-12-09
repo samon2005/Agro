@@ -26,9 +26,22 @@ export function useNombreCategoria(): string | null {
   return useContext(NombreCategoriaContext)
 }
 
+/**
+ * CB-75: la vista que eligió el Dueño en la finca que está viendo. soloResultados =
+ * solo ve resultados, sin botones de registrar ni el registro por pasos.
+ */
+export const VistaDuenoContext = createContext<{ esDueno: boolean; soloResultados: boolean; cambiar: (solo: boolean) => Promise<void> }>(
+  { esDueno: false, soloResultados: false, cambiar: async () => {} })
+export function useVistaDueno() {
+  return useContext(VistaDuenoContext)
+}
+
 /** Lo que puede hacer quien entra en la finca que está viendo (rol y categoría) */
 export function usePermisos() {
-  return permisos(useRolFinca(), useSeccionesCategoria())
+  const p = permisos(useRolFinca(), useSeccionesCategoria())
+  const { soloResultados } = useVistaDueno()
+  /** El Dueño solo está viendo resultados: no salen los botones de registrar */
+  return { ...p, soloVer: soloResultados }
 }
 
 /**

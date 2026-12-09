@@ -14,6 +14,7 @@ import EncargadoSelect from '@/components/agro/EncargadoSelect'
 import { useVerDinero } from '@/components/agro/RolProvider'
 import type { Database } from '@/types/database'
 import { hoyLocal } from '@/lib/fechas'
+import { useVacunasFinca } from '@/lib/vacunas'
 
 type Vacunacion = Database['public']['Tables']['vacunaciones_aves']['Row']
 
@@ -27,7 +28,6 @@ interface Props {
   onCreated: () => void
 }
 
-const VACUNAS_COMUNES = ['Newcastle', 'Bronquitis infecciosa', 'Marek', 'Gumboro', 'Viruela aviar', 'Laringotraqueítis', 'Salmonelosis', 'Encefalomielitis', 'Otra']
 const VIAS = ['Agua de bebida', 'Ocular', 'Spray', 'Inyectable SC', 'Inyectable IM', 'Ala-web', 'Intranasal']
 
 const UNIDAD_POR_VIA: Record<string, string> = {
@@ -40,8 +40,9 @@ const UNIDAD_POR_VIA: Record<string, string> = {
   'Intranasal': 'gota / ave',
 }
 
-function defaultForm(vac?: Vacunacion | null) {
-  const esComun = vac ? VACUNAS_COMUNES.includes(vac.vacuna) : true
+/** CB-74: el nombre sale de la lista de vacunas de la finca, para que coincida con el esquema; "Otra" queda sin clasificar */
+function defaultForm(vac?: Vacunacion | null, lista: string[] = []) {
+  const esComun = vac ? lista.includes(vac.vacuna) : true
   const [dosisValor, dosisUnidad] = vac?.dosis ? splitDosis(vac.dosis) : ['', '']
   return {
     fecha_aplicacion: vac?.fecha_aplicacion ?? hoyLocal(),
@@ -71,9 +72,12 @@ export default function RegistrarVacunacionModal({ open, onClose, loteId, fincaI
   const verDinero = useVerDinero()
   const supabase = createClient()
   const [loading, setLoading] = useState(false)
-  const [form, setForm] = useState(() => defaultForm(vacunacionExistente))
+  const { vacunas: listaFinca, cargando: cargandoLista } = useVacunasFinca(fincaId)
+  const nombresLista = listaFinca.map(v => v.nombre)
+  const [form, setForm] = useState(() => defaultForm(vacunacionExistente, nombresLista))
 
-  useEffect(() => { if (open) setForm(defaultForm(vacunacionExistente)) }, [open, vacunacionExistente])
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => { if (open) setForm(defaultForm(vacunacionExistente, nombresLista)) }, [open, vacunacionExistente, cargandoLista])
 
   function set(field: string, value: string | null) {
     setForm(prev => ({ ...prev, [field]: value ?? '' }))
@@ -149,7 +153,7 @@ export default function RegistrarVacunacionModal({ open, onClose, loteId, fincaI
               <Label>Vacuna *</Label>
               <Select value={form.vacuna} onValueChange={v => set('vacuna', v)}>
                 <SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger>
-                <SelectContent>{VACUNAS_COMUNES.map(v => <SelectItem key={v} value={v}>{v}</SelectItem>)}</SelectContent>
+                <SelectContent>{[...nombresLista, 'Otra'].map(v => <SelectItem key={v} value={v}>{v}</SelectItem>)}</SelectContent>
               </Select>
             </div>
             {form.vacuna === 'Otra' && (
