@@ -1,8 +1,8 @@
 # Contexto del software · En Granja
 
-Qué hace la app: pantallas, campos, roles y fórmulas. Describe la app con CB-01 a CB-36 y CB-61 a CB-79 publicados.
+Qué hace la app: pantallas, campos, roles y fórmulas. Describe la app con CB-01 a CB-36 y CB-61 a CB-81 publicados.
 
-**Publicado el:** 9 de diciembre de 2026
+**Publicado el:** 10 de diciembre de 2026
 
 **Cómo usar este archivo**
 - Cada sección empieza con `##` y su número. Cuando cambie una pantalla, se manda la sección completa con el mismo nombre para reemplazarla.
@@ -159,7 +159,7 @@ Registrar aves se abre desde un galpón vacío con el botón **Registrar aves**;
 | ¿En qué semana de vida empiezan a poner? | semana | No | |
 | Semana de vida en que se venden / Semana en que termina la producción | semana de vida | No | Por defecto 16 (venta de pollas) u 80 (fin de producción) |
 | Vacunas que traen | | No | Se tocan las de la lista de la finca (CB-74) o se escriben. Cuentan como aplicadas el día de la llegada |
-| Proveedor o incubadora, Factura o remisión, Peso promedio al llegar (g), Uniformidad al llegar (%), Machos en el lote (%), Observaciones | | No | |
+| Proveedor o incubadora (CB-80: sugiere los escritos en lotes anteriores de la finca, el más reciente primero), Factura o remisión, Peso promedio al llegar (g), Uniformidad al llegar (%), Machos en el lote (%), Observaciones | | No | |
 
 - Orden de los campos del alimento (CB-76): **Alimento → Consumo → Rige hasta**.
 - **Ya no pide las metas** (CB-78). El lote queda con las que propone la guía de su línea y la plantilla de la finca; **Aves a vender = aves vivas** y **Precio de venta** queda vacío. Se ajustan en Producción → **Metas** (abajo).
@@ -291,9 +291,9 @@ Una fila por semana. Las semanas se cuentan desde la entrada en levante y desde 
   - Si la persona tiene una tarea pendiente de esa misma labor en ese galpón, al finalizar queda hecha.
   - Lo demás (Mis tareas, avisos, correcciones y promedios) está en la sección 13.
 - **Sanitario:** vacunas, medicaciones con su período de retiro, eventos clínicos, desinfecciones y veterinarios.
-  - **Esquema de vacunación de la finca** (CB-74): arriba de Sanitario → Vacunaciones. **Definir esquema** (luego **Editar esquema**; Dueño, Administrador, Zootecnista y Asesor; los demás ven **Ver esquema**). Lista de vacunas de la finca: marca cuáles van en el esquema, semana de vida (opcional, 0 a 120), orden; se quitan o se agregan otras. Empieza con Marek, Newcastle + Bronquitis, Gumboro, Viruela aviar y Encefalomielitis aviar, sin marcar. Un esquema por finca.
+  - **Esquema de vacunación de la finca** (CB-74): arriba de Sanitario → Vacunaciones. **Definir esquema** (luego **Editar esquema**; Dueño, Administrador, Zootecnista y Asesor; los demás ven **Ver esquema**). Lista de vacunas de la finca: marca cuáles van en el esquema, semana de vida (opcional, 0 a 120), orden; se quitan o se suben y bajan. Al final, botón **+ Agregar vacuna** (CB-81): nombre y semana (opcional) y la casilla **Va en el esquema** (marcada); no deja un nombre repetido (sin importar mayúsculas ni tildes); queda guardada con **Guardar esquema**. Empieza con Marek, Newcastle + Bronquitis, Gumboro, Viruela aviar y Encefalomielitis aviar, sin marcar. Un esquema por finca.
   - **Resumen del lote:** "2 de 5 aplicadas · faltan 3: Gumboro, …". Cada una dice **Toca ahora** (su semana es la de hoy), **Atrasada** (ya pasó) o "semana N". Las "Vacunas que traen" al registrar las aves cuentan como aplicadas el día de la llegada. En lotes cerrados o galpones sin aves no se cuentan faltantes. Las vacunas escritas a mano que no están en la lista salen en "Sin clasificar"; se asignan editándolas.
-  - **Registrar vacuna:** el nombre se elige de la lista de la finca, o "Otra".
+  - **Registrar vacuna:** el nombre se elige de la lista de la finca. Quien define el esquema tiene **+ Agregar vacuna** (CB-81): la vacuna queda en la lista de la finca al momento, ya elegida, y no entra sola al esquema. El Operario y los demás no ven el +: siguen con "Otra", que queda sin clasificar. "Otra" también sale al editar una vacuna vieja escrita a mano.
   - **Desinfección** (CB-26): fecha, producto, dosis o dilución, responsable, costo (solo quien ve dinero) y observaciones. Ya no pide ni muestra "Qué previene" (lo ya guardado se conserva, no se ve).
   - **Veterinarios** (CB-28 y CB-29): nombre, teléfono, correo, tarjeta profesional, especialidad, **Frecuencia de visita** (opcional: cada N días, semanas o meses; 0 o negativo no guarda) y notas. La ficha dice "Visita cada 15 días · Última visita · Próxima".
   - **Programar próxima visita:** propone **última visita + frecuencia** (sin visitas, hoy + frecuencia; sin frecuencia, la fecha va a mano). No deja fechas pasadas. La visita sale en el Calendario y en la campana desde 2 días antes.
@@ -630,7 +630,7 @@ Pestañas: Producción, Ambiental, Sanitario, Ventas, Finanzas, Equipos y Estad�
 - **Espera a la información de la finca** (CB-62; solo aves ponedoras): si a la finca le falta la ubicación o un galpón, sale **"Completa la información de la finca primero"**, dice qué falta y trae el botón **Datos de la finca** (Dueño y Administrador). A los demás les dice que avisen al Dueño o al Administrador. Una finca que ya tiene alimento o lotes no se bloquea.
 - Bodega, tipos de alimento y consumo de cada galpón o corral. El consumo vigente se descuenta solo cada día.
 - **+ Tipo de alimento:** en aves se usa aunque la finca no tenga lotes, y solo lo ven Administrador, Zootecnista y Asesor (CB-63); el Operario ve la lista sin botones para crear, editar o borrar. Campos: nombre, marca, tipo, proteína, grasa, calcio, fósforo, **Energía metabolizable (kcal/kg)** (CB-34; opcional; 0 o negativo no guarda), precio por bulto (solo quien ve dinero) y peso del bulto. La lista de alimentos muestra los nutrientes: "Proteína 16,5 % · Calcio 4 % · … · EM 2.750 kcal/kg". La EM todavía no entra al balance nutricional.
-- **Registrar entrada** (Inventario de Alimento; CB-69 y CB-70): **Proveedor** se elige de la lista de la finca o se escribe uno nuevo, que queda en la lista. **Dejar como predeterminado**: ese proveedor sale lleno en las entradas nuevas (uno por finca; desmarcarlo lo quita). La lista empezó con los proveedores de las entradas viejas. **Número de factura** (opcional) sale debajo del proveedor en las entradas y en Movimiento de bultos.
+- **Registrar entrada** (Inventario de Alimento; CB-69 y CB-70): **Proveedor** (CB-80): la app recuerda los proveedores de la finca. La entrada nueva arranca con el último proveedor usado; al escribir sugiere los que coinciden y al tocar uno se llena; debajo, **Recientes** para elegir con un toque. Uno nuevo queda recordado ("Nuevo: queda recordado para las próximas veces"). Escrito casi igual a uno recordado (mayúsculas, tildes, espacios) se guarda como el recordado. Ya no está **Dejar como predeterminado**: la memoria lo reemplaza. La lista empezó con los proveedores de las entradas viejas. **Número de factura** (opcional) sale debajo del proveedor en las entradas y en Movimiento de bultos.
 - **+ Agregar consumo** (CB-35; Administrador, Zootecnista, Asesor): elige el galpón, el alimento y la cantidad (g por ave al día o kg) sin entrar al galpón. También pide **Rige desde** y **Rige hasta** (CB-64). Queda igual que si se pusiera dentro del galpón (sección 6.4). Avisa si el galpón no tiene aves.
 
 **Inventario** (CB-23 y CB-24)
@@ -775,7 +775,7 @@ Cada una se contesta con sí/no o con A/B. Entre paréntesis, lo que hace la app
 33. **CB-68 · Lista de municipios:** ¿sirve la del DANE? Sí / No, cuál (Hoy: DANE)
 34. **CB-68 · Bogotá D.C.:** ¿como departamento con su propio municipio? Sí / No (Hoy: sí)
 35. **CB-68 · Cerdos y pollo:** la pantalla es la misma; ¿está bien que también les pida departamento y municipio? Sí / No (Hoy: sí)
-36. **CB-69 · Proveedor predeterminado:** ¿A) uno por finca o B) uno por alimento? (Hoy: A)
+36. **CB-69 · Proveedor predeterminado:** ya no aplica; CB-80 lo reemplazó por la memoria de proveedores.
 37. **CB-70 · Factura repetida:** ¿avisa si el número ya se usó en otra entrada? Sí / No (Hoy: no)
 38. **CB-70 · Factura en Excel:** ¿se agrega a un Excel de entradas? Sí / No (Hoy: no hay Excel de entradas)
 39. **CB-71 · Barra del registro:** ¿se puede cerrar por esa sesión? Sí / No (Hoy: no)
@@ -787,3 +787,7 @@ Cada una se contesta con sí/no o con A/B. Entre paréntesis, lo que hace la app
 45. **CB-75 · Finca sin Administrador:** si el Dueño elige Solo ver resultados, ¿A) solo avisa o B) no lo deja? (Hoy: A)
 46. **CB-77 · Galpón en preparación:** ¿el botón Metas debe salir también ahí? Sí / No (Hoy: no)
 47. **CB-79 · Personas en varias fincas:** ¿está bien que cuenten para el paso 4 cuando vuelvan a abrir la finca? Sí / No (Hoy: sí)
+48. **CB-80 · Al elegir un proveedor:** ¿se llena algo más, como el último alimento que se le compró? Sí / No (Hoy: no, solo el nombre)
+49. **CB-80 · Entrada nueva:** ¿arranca con el último proveedor usado? Sí / No, vacía (Hoy: sí)
+50. **CB-81 · "Otra":** ¿A) el + la reemplaza para quien define el esquema y el Operario sigue con "Otra", o B) se quita para todos? (Hoy: A)
+51. **CB-81 · Desde el esquema:** ¿la vacuna nueva entra marcada en el esquema? Sí / No (Hoy: sí, se puede desmarcar antes de agregarla)
