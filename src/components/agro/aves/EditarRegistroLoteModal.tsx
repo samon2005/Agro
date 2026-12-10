@@ -7,6 +7,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import CampoConMemoria, { nombreRecordado, useOrigenesAves } from '@/components/agro/CampoConMemoria'
 import { CurrencyInput } from '@/components/ui/currency-input'
 import { Ic } from '@/components/ui/icon'
 import { cn } from '@/lib/utils'
@@ -35,6 +36,7 @@ export default function EditarRegistroLoteModal({ lote, verDinero, onClose, onGu
   const [guardando, setGuardando] = useState(false)
   // El costo de compra que se guardó al registrar (si lo hay)
   const [costo, setCosto] = useState<Costo | null>(null)
+  const origenes = useOrigenesAves(lote.finca_id)
   const [form, setForm] = useState({
     llegada: (lote.llegada ?? 'pollitas_dia') as Llegada,
     // Las contadas; los lotes de antes de CB-15 no las tienen y su aves_iniciales es lo contado
@@ -89,7 +91,7 @@ export default function EditarRegistroLoteModal({ lote, verDinero, onClose, onGu
       aves_actuales: lote.aves_actuales + delta,
       aves_facturadas: n(form.aves_facturadas),
       aves_muertas_llegada: n(form.aves_muertas_llegada),
-      origen_aves: form.origen_aves.trim() || null,
+      origen_aves: nombreRecordado(form.origen_aves, origenes) || null,
       factura_remision: form.factura_remision.trim() || null,
       peso_llegada_g: n(form.peso_llegada_g),
       uniformidad_llegada_pct: pct,
@@ -172,7 +174,7 @@ export default function EditarRegistroLoteModal({ lote, verDinero, onClose, onGu
             </div>
           )}
           <div className="col-span-2 border-t pt-3 text-sm font-medium text-gray-700">Datos de origen</div>
-          <div className="space-y-1"><Label>Proveedor o incubadora</Label><Input value={form.origen_aves} onChange={e => set('origen_aves', e.target.value)} /></div>
+          <div className="space-y-1"><Label>Proveedor o incubadora</Label><CampoConMemoria value={form.origen_aves} opciones={origenes} recientes={3} onChange={v => set('origen_aves', v)} /></div>
           <div className="space-y-1"><Label>Factura o remisión</Label><Input value={form.factura_remision} onChange={e => set('factura_remision', e.target.value)} /></div>
           <div className="space-y-1"><Label>Peso promedio al llegar (g)</Label><Input type="number" min="0" value={form.peso_llegada_g} onChange={e => set('peso_llegada_g', e.target.value)} /></div>
           <div className="space-y-1"><Label>Uniformidad al llegar (%)</Label><Input type="number" min="0" max="100" value={form.uniformidad_llegada_pct} onChange={e => set('uniformidad_llegada_pct', e.target.value)} /></div>

@@ -14,7 +14,8 @@ import EncargadoSelect from '@/components/agro/EncargadoSelect'
 import { useVerDinero } from '@/components/agro/RolProvider'
 import type { Database } from '@/types/database'
 import { hoyLocal } from '@/lib/fechas'
-import { useVacunasFinca } from '@/lib/vacunas'
+import { agregarVacunaFinca, useVacunasFinca } from '@/lib/vacunas'
+import { BotonMasVacuna, FormAgregarVacuna } from './AgregarVacuna'
 
 type Vacunacion = Database['public']['Tables']['vacunaciones_aves']['Row']
 
@@ -25,6 +26,8 @@ interface Props {
   fincaId: string
   avesActuales?: number
   vacunacionExistente?: Vacunacion | null
+  /** CB-81: quien define el esquema ve el + para agregar una vacuna a la lista; los demás usan "Otra" */
+  puedeAgregar?: boolean
   onCreated: () => void
 }
 
@@ -68,16 +71,28 @@ function splitDosis(dosis: string): [string, string] {
   return match ? [match[1], match[2]] : ['', dosis]
 }
 
-export default function RegistrarVacunacionModal({ open, onClose, loteId, fincaId, avesActuales, vacunacionExistente, onCreated }: Props) {
+export default function RegistrarVacunacionModal({ open, onClose, loteId, fincaId, avesActuales, vacunacionExistente, puedeAgregar = false, onCreated }: Props) {
   const verDinero = useVerDinero()
   const supabase = createClient()
   const [loading, setLoading] = useState(false)
-  const { vacunas: listaFinca, cargando: cargandoLista } = useVacunasFinca(fincaId)
+  const { vacunas: listaFinca, guardada, cargando: cargandoLista } = useVacunasFinca(fincaId)
   const nombresLista = listaFinca.map(v => v.nombre)
   const [form, setForm] = useState(() => defaultForm(vacunacionExistente, nombresLista))
+  const [agregando, setAgregando] = useState(false)
+  // "Otra" sigue para quien no puede agregar a la lista, y para una vacuna vieja escrita a mano
+  const conOtra = !puedeAgregar || form.vacuna === 'Otra'
 
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  useEffect(() => { if (open) setForm(defaultForm(vacunacionExistente, nombresLista)) }, [open, vacunacionExistente, cargandoLista])
+  useEffect(() => { if (open) { setForm(defaultForm(vacunacionExistente, nombresLista)); setAgregando(false) } }, [open, vacunacionExistente, cargandoLista])
+
+  async function agregarALista(nombre: string, semana: number | null): Promise<string | null> {
+    const error = await agregarVacunaFinca(fincaId, { vacunas: listaFinca, guardada }, nombre, semana, false)
+    if (error) return error
+    setForm(prev => ({ ...prev, vacuna: nombre.trim(), vacuna_otra: '' }))
+    setAgregando(false)
+    toast.success(`${nombre.trim()} quedó en la lista de vacunas de la finca`)
+    return null
+  }
 
   function set(field: string, value: string | null) {
     setForm(prev => ({ ...prev, [field]: value ?? '' }))
@@ -153,9 +168,16 @@ export default function RegistrarVacunacionModal({ open, onClose, loteId, fincaI
               <Label>Vacuna *</Label>
               <Select value={form.vacuna} onValueChange={v => set('vacuna', v)}>
                 <SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger>
-                <SelectContent>{[...nombresLista, 'Otra'].map(v => <SelectItem key={v} value={v}>{v}</SelectItem>)}</SelectContent>
+                <SelectContent>{[...nombresLista, ...(conOtra ? ['Otra'] : [])].map(v => <SelectItem key={v} value={v}>{v}</SelectItem>)}</SelectContent>
               </Select>
             </div>
+            {puedeAgregar && (
+              <div className="col-span-2">
+                {agregando
+                  ? <FormAgregarVacuna conEsquema={false} onAgregar={agregarALista} onCancelar={() => setAgregando(false)} />
+                  : <BotonMasVacuna abierto={false} onClick={() => setAgregando(true)} />}
+              </div>
+            )}
             {form.vacuna === 'Otra' && (
               <div className="col-span-2 space-y-1">
                 <Label>Nombre de la vacuna *</Label>

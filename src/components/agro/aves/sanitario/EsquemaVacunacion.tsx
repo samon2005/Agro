@@ -10,8 +10,9 @@ import { Input } from '@/components/ui/input'
 import { Ic } from '@/components/ui/icon'
 import { cn } from '@/lib/utils'
 import { hoyLocal } from '@/lib/fechas'
-import { compararEsquema, normalizarVacuna, useVacunasFinca, type VacunaFinca } from '@/lib/vacunas'
+import { avisarCambioVacunas, compararEsquema, normalizarVacuna, useVacunasFinca, type VacunaFinca } from '@/lib/vacunas'
 import type { Database } from '@/types/database'
+import { BotonMasVacuna, FormAgregarVacuna } from './AgregarVacuna'
 
 type LoteAves = Database['public']['Tables']['lotes_aves']['Row']
 
@@ -84,7 +85,7 @@ function EsquemaModal({ fincaId, vacunas, guardada, soloLectura, onClose, onGuar
 }) {
   const [lista, setLista] = useState<(VacunaFinca & { semana: string })[]>(() =>
     vacunas.map(v => ({ ...v, semana: v.semana_vida != null ? String(v.semana_vida) : '' })))
-  const [nueva, setNueva] = useState('')
+  const [agregando, setAgregando] = useState(false)
   const [guardando, setGuardando] = useState(false)
 
   const mover = (i: number, d: -1 | 1) => setLista(l => {
@@ -93,12 +94,14 @@ function EsquemaModal({ fincaId, vacunas, guardada, soloLectura, onClose, onGuar
     const c = [...l];[c[i], c[j]] = [c[j], c[i]]; return c
   })
   const cambiar = (i: number, cambio: Partial<VacunaFinca & { semana: string }>) => setLista(l => l.map((v, k) => k === i ? { ...v, ...cambio } : v))
-  function agregar() {
-    const n = nueva.trim()
-    if (!n) return
-    if (lista.some(v => normalizarVacuna(v.nombre) === normalizarVacuna(n))) { toast.error('Esa vacuna ya está en la lista'); return }
-    setLista(l => [...l, { nombre: n, orden: l.length, en_esquema: true, semana_vida: null, semana: '' }])
-    setNueva('')
+  // CB-81: la vacuna nueva queda al final de la lista; se guarda con "Guardar esquema"
+  function agregar(nombre: string, semana: number | null, enEsquema: boolean): string | null {
+    const n = nombre.trim()
+    if (!n) return 'Escribe el nombre de la vacuna'
+    if (lista.some(v => normalizarVacuna(v.nombre) === normalizarVacuna(n))) return 'Esa vacuna ya está en la lista'
+    setLista(l => [...l, { nombre: n, orden: l.length, en_esquema: enEsquema, semana_vida: semana, semana: semana != null ? String(semana) : '' }])
+    setAgregando(false)
+    return null
   }
 
   async function guardar() {
@@ -119,6 +122,7 @@ function EsquemaModal({ fincaId, vacunas, guardada, soloLectura, onClose, onGuar
     setGuardando(false)
     if (errores.length) { toast.error('No se pudo guardar el esquema'); return }
     toast.success('Esquema de vacunación guardado')
+    avisarCambioVacunas()
     onGuardado()
     onClose()
   }
@@ -154,13 +158,9 @@ function EsquemaModal({ fincaId, vacunas, guardada, soloLectura, onClose, onGuar
             </li>
           ))}
         </ol>
-        {!soloLectura && (
-          <div className="flex gap-2">
-            <Input placeholder="Otra vacuna (ej: Laringotraqueítis)" value={nueva} onChange={e => setNueva(e.target.value)}
-              onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); agregar() } }} />
-            <Button type="button" variant="outline" onClick={agregar}><Ic n="mas" /> Agregar</Button>
-          </div>
-        )}
+        {!soloLectura && (agregando
+          ? <FormAgregarVacuna conEsquema onAgregar={agregar} onCancelar={() => setAgregando(false)} />
+          : <div><BotonMasVacuna abierto={false} onClick={() => setAgregando(true)} /></div>)}
         <DialogFooter>
           <Button type="button" variant="outline" onClick={onClose}>{soloLectura ? 'Cerrar' : 'Cancelar'}</Button>
           {!soloLectura && <Button type="button" onClick={guardar} disabled={guardando} className="bg-green-700 text-white hover:bg-green-800">{guardando ? 'Guardando…' : 'Guardar esquema'}</Button>}

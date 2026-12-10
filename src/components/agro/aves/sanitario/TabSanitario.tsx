@@ -558,6 +558,7 @@ export default function TabSanitario({ loteActual, onChange }: Props) {
         fincaId={loteActual.finca_id}
         avesActuales={loteActual.aves_actuales}
         vacunacionExistente={vacunaEditar}
+        puedeAgregar={manejarLotes}
         onCreated={fetchAll}
       />
       <RegistrarMedicacionModal

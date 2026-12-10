@@ -7,6 +7,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import CampoConMemoria, { nombreRecordado, useOrigenesAves } from '@/components/agro/CampoConMemoria'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { CurrencyInput } from '@/components/ui/currency-input'
 import type { Database } from '@/types/database'
@@ -116,6 +117,7 @@ export default function CrearLoteModal({ open, onClose, fincaId, galpones, ocupa
   const { fincaActual } = useFinca()
   const cfg = leerConfigAves(fincaActual?.config_aves)
   const [loading, setLoading] = useState(false)
+  const origenes = useOrigenesAves(fincaId, open)
   const libres = galpones.filter(g => !ocupados.has(g.id))
   const galponPorDefecto = () => galponInicialId ?? (libres.find(g => !vacioSanitario[g.id]) ?? libres[0])?.id ?? ''
   const [form, setForm] = useState<Form>(() => defaultForm(galponPorDefecto()))
@@ -316,7 +318,7 @@ export default function CrearLoteModal({ open, onClose, fincaId, galpones, ocupa
       meta_postura_pct: enPostura ? (metasLote?.pico ?? null) : null,
       semanas_ciclo_postura: enPostura ? (metasLote?.semanasCiclo ?? semanasProduccion ?? null) : null,
       metas_lote: metasLote,
-      origen_aves: form.origen_aves.trim() || null,
+      origen_aves: nombreRecordado(form.origen_aves, origenes) || null,
       peso_llegada_g: n(form.peso_llegada_g),
       uniformidad_llegada_pct: n(form.uniformidad_llegada_pct),
       vacunas_llegada: form.vacunas_llegada.trim() || null,
@@ -628,7 +630,7 @@ export default function CrearLoteModal({ open, onClose, fincaId, galpones, ocupa
               </div>
               {masDatos && (
                 <>
-                  <div className="space-y-1"><Label>Proveedor o incubadora</Label><Input value={form.origen_aves} onChange={e => set('origen_aves', e.target.value)} /></div>
+                  <div className="space-y-1"><Label>Proveedor o incubadora</Label><CampoConMemoria value={form.origen_aves} opciones={origenes} recientes={3} onChange={v => set('origen_aves', v)} /></div>
                   <div className="space-y-1"><Label>Factura o remisión</Label><Input value={form.factura_remision} onChange={e => set('factura_remision', e.target.value)} /></div>
                   <div className="space-y-1"><Label>Peso promedio al llegar (g)</Label><Input type="number" min="0" value={form.peso_llegada_g} onChange={e => set('peso_llegada_g', e.target.value)} /></div>
                   <div className="space-y-1"><Label>Uniformidad al llegar (%)</Label><Input type="number" min="0" max="100" value={form.uniformidad_llegada_pct} onChange={e => set('uniformidad_llegada_pct', e.target.value)} /></div>
