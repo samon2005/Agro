@@ -10,12 +10,15 @@ import { Ic } from '@/components/ui/icon'
  * CB-81: el botón + al final de las vacunas. Pide el nombre y, si se quiere, la
  * semana de vida. Lo ven solo quienes definen el esquema.
  */
-export function BotonMasVacuna({ onClick, abierto }: { onClick: () => void; abierto: boolean }) {
+export function BotonMasVacuna({ onClick, chip = false }: { onClick: () => void; chip?: boolean }) {
+  // CB-85: con texto y en verde, para que se vea sin buscarlo
   return (
-    <Button type="button" variant="outline" size="sm" onClick={onClick} aria-label="Agregar vacuna" title="Agregar vacuna"
-      className={abierto ? 'border-green-300 bg-green-50 text-green-800' : ''}>
+    <button type="button" onClick={onClick}
+      className={chip
+        ? 'rounded-full border border-dashed border-green-600 bg-green-50 px-2 py-0.5 text-xs font-medium text-green-800 hover:bg-green-100'
+        : 'flex w-full items-center justify-center gap-1.5 rounded-lg border-2 border-dashed border-green-600 bg-green-50 px-3 py-2 text-sm font-medium text-green-800 hover:bg-green-100'}>
       <Ic n="mas" /> Agregar vacuna
-    </Button>
+    </button>
   )
 }
 

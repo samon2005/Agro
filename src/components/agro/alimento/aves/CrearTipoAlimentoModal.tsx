@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react'
 import { CATEGORIAS_ALIMENTO_AVES } from '@/lib/programaAlimento'
 import { toast } from 'sonner'
+import { avisarCambioRegistro } from '@/lib/registroFinca'
 import { createClient } from '@/lib/supabase/client'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
@@ -105,6 +106,7 @@ export default function CrearTipoAlimentoModal({ open, onClose, fincaId, tipoExi
     setLoading(false)
     if (error) { toast.error(tipoExistente ? 'Error al actualizar el alimento' : 'Error al registrar el alimento'); return }
     toast.success(tipoExistente ? 'Alimento actualizado' : `Alimento "${form.nombre}" registrado`)
+    avisarCambioRegistro()
     onCreated()
     onClose()
   }

@@ -90,7 +90,8 @@ export default function RegistrarConsumoAlimentoModal({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, loteDestino])
   const referencia = useReferencia(datosLote?.id === loteDestino ? datosLote.referencia_id : null)
-  const gramosGuia = gramosGuiaEnSemana(referencia, semanaDeVida(datosLote?.fecha_nacimiento ?? null, form.fecha))
+  const semanaGuia = semanaDeVida(datosLote?.fecha_nacimiento ?? null, form.fecha)
+  const gramosGuia = gramosGuiaEnSemana(referencia, semanaGuia)
 
   // kg del día = g por ave × aves actuales ÷ 1.000 (José, CB-36)
   const kgCalculado = form.modo === 'g_ave'
@@ -292,7 +293,7 @@ export default function RegistrarConsumoAlimentoModal({
                 {avesActuales <= 0 && <p className="text-xs text-gray-600">El galpón no tiene aves: no se puede pasar a g por ave.</p>}
               </>
             )}
-            <MensajeGuia gAve={gAve} guia={gramosGuia} />
+            <MensajeGuia gAve={gAve} guia={gramosGuia} semanaSinDato={referencia.size > 0 ? semanaGuia : null} />
             <p className="text-xs text-gray-400">
               Es el total del galpón por día. En Horarios de alimentación decides cómo se raciona.
             </p>

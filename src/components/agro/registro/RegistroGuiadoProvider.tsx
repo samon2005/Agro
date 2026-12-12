@@ -6,7 +6,7 @@ import { createClient } from '@/lib/supabase/client'
 import { dbGenerico } from '@/lib/especiesConfig'
 import { useFinca } from '@/components/agro/FincaProvider'
 import { usePermisos, useRolListo } from '@/components/agro/RolProvider'
-import { fincaConUbicacion } from '@/lib/registroFinca'
+import { alCambiarRegistro, fincaConUbicacion } from '@/lib/registroFinca'
 
 export type EstadoPaso = 'hecho' | 'siguiente' | 'bloqueado' | 'disponible'
 export type PasoRegistro = { t: string; d: string; href?: string; estado: EstadoPaso }
@@ -36,6 +36,9 @@ export default function RegistroGuiadoProvider({ children }: { children: React.R
   const { configurarFinca, soloVer } = usePermisos()
   const rolListo = useRolListo()
   const ruta = usePathname()
+  // CB-84: al crear un galpón, un alimento o un lote se vuelve a revisar, sin recargar
+  const [vuelta, setVuelta] = useState(0)
+  useEffect(() => alCambiarRegistro(() => setVuelta(v => v + 1)), [])
   const [hay, setHay] = useState<{ finca: string; galpones: boolean; alimento: boolean; lotes: boolean; equipo: boolean; invitados: boolean } | null>(null)
 
   const aplica = !!finca && rolListo && configurarFinca && !soloVer && !finca.registro_completo_en && (finca.tipo_produccion ?? []).includes('aves_ponedoras')
@@ -64,7 +67,7 @@ export default function RegistroGuiadoProvider({ children }: { children: React.R
     return () => { vigente = false }
     // refetch cambia la finca: al guardar sus datos se vuelve a revisar
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [aplica, finca, ruta])
+  }, [aplica, finca, ruta, vuelta])
 
   let valor: Registro = null
   if (aplica && finca && hay?.finca === finca.id) {

@@ -57,8 +57,8 @@ export default function RegistrarEntradaAlimentoModal({ open, onClose, loteId, f
   const [form, setForm] = useState(() => defaultForm(entradaExistente, tiposAlimento))
   // El precio viene del catálogo y queda bloqueado; "Cambiar" lo deja editar
   const [editandoPrecio, setEditandoPrecio] = useState(false)
-  // CB-80 (ajusta CB-69): la app recuerda los proveedores de la finca. Primero
-  // los usados hace menos; la entrada nueva arranca con el último que se usó.
+  // CB-83 (reemplaza CB-80 y el predeterminado de CB-69): el campo sale vacío y
+  // sugiere los proveedores de la finca, primero los usados hace menos.
   const [proveedores, setProveedores] = useState<string[]>([])
 
   useEffect(() => {
@@ -77,7 +77,6 @@ export default function RegistrarEntradaAlimentoModal({ open, onClose, loteId, f
       }
       const todos = [...orden, ...nombres.filter(x => !orden.includes(x))]
       setProveedores(todos)
-      if (!entradaExistente && orden[0]) setForm(f => ({ ...f, proveedor: f.proveedor || orden[0] }))
     })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, entradaExistente])

@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react'
 import { toast } from 'sonner'
+import { avisarCambioRegistro } from '@/lib/registroFinca'
 import { createClient } from '@/lib/supabase/client'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
@@ -22,13 +23,14 @@ import { useFinca } from '@/components/agro/FincaProvider'
 import { leerConfigAves } from '@/lib/configAves'
 import { resumenDeGuia } from '@/lib/lineas'
 import MensajeGuia from '@/components/agro/alimento/aves/MensajeGuia'
-import { normalizarVacuna, useVacunasFinca } from '@/lib/vacunas'
+import { agregarVacunaFinca, normalizarVacuna, useVacunasFinca } from '@/lib/vacunas'
+import { BotonMasVacuna, FormAgregarVacuna } from './sanitario/AgregarVacuna'
 import { PROPOSITOS, type Proposito } from '@/lib/lotesAves'
 import {
   LLEGADAS, EDAD_TIPICA, DESCRIPCION_PROPOSITO, metasParaGuardarLote, metasSugeridas, recordatoriosDelLote, type Llegada,
 } from '@/lib/registroAves'
 import SelectorReferencia from './referencias/SelectorReferencia'
-import { useVerDinero } from '@/components/agro/RolProvider'
+import { usePermisos, useVerDinero } from '@/components/agro/RolProvider'
 
 type LoteAves = Database['public']['Tables']['lotes_aves']['Row']
 type Instalacion = Database['public']['Tables']['instalaciones']['Row']
@@ -143,7 +145,18 @@ export default function CrearLoteModal({ open, onClose, fincaId, galpones, ocupa
   }, [open, galponInicialId, fincaId])
 
   const referencia = useReferencia(form.referencia_id)
-  const { vacunas: vacunasFinca } = useVacunasFinca(fincaId)
+  const { vacunas: vacunasFinca, guardada: listaGuardada } = useVacunasFinca(fincaId)
+  // CB-85: quien define el esquema agrega aquí mismo una vacuna que no está en la lista
+  const { manejarLotes: puedeAgregarVacuna } = usePermisos()
+  const [agregandoVacuna, setAgregandoVacuna] = useState(false)
+  async function agregarVacunaTraida(nombre: string, semana: number | null): Promise<string | null> {
+    const error = await agregarVacunaFinca(fincaId, { vacunas: vacunasFinca, guardada: listaGuardada }, nombre, semana, false)
+    if (error) return error
+    setForm(p => ({ ...p, vacunas_llegada: [...p.vacunas_llegada.split(',').map(x => x.trim()).filter(Boolean), nombre.trim()].join(', ') }))
+    setAgregandoVacuna(false)
+    toast.success(`${nombre.trim()} quedó en la lista de vacunas de la finca`)
+    return null
+  }
   const guia = referencia ? resumenDeGuia(referencia) : null
   const set = <K extends keyof Form>(k: K, v: Form[K]) => setForm(p => ({ ...p, [k]: v }))
   const setVacio = (k: keyof Form['vacio'], v: string | boolean) => setForm(p => ({ ...p, vacio: { ...p.vacio, [k]: v } }))
@@ -368,6 +381,7 @@ export default function CrearLoteModal({ open, onClose, fincaId, galpones, ocupa
     setLoading(false)
     if (error) { toast.error(error.code === '23505' ? `${galpon.nombre} ya tiene aves` : 'Error al registrar las aves'); return }
     toast.success(`${aves.toLocaleString('es-CO')} aves registradas en ${data.nombre}`)
+    avisarCambioRegistro()
     onCreated(data)
     onClose()
   }
@@ -577,7 +591,7 @@ export default function CrearLoteModal({ open, onClose, fincaId, galpones, ocupa
                   {form.consumo_modo === 'kg' && gAveConsumo != null && <>= <strong>{gAveConsumo.toLocaleString('es-CO', { maximumFractionDigits: 1 })} g por ave</strong> para {aves.toLocaleString('es-CO')} aves. </>}
                   {consumoGuia != null && !form.consumo && <>La guía dice {gramosGuia!.toLocaleString('es-CO', { maximumFractionDigits: 1 })} g por ave. <button type="button" className="font-medium text-green-800 hover:underline" onClick={() => set('consumo', String(consumoGuia))}>Usar</button></>}
                 </p>
-                <MensajeGuia gAve={gAveConsumo} guia={gramosGuia} />
+                <MensajeGuia gAve={gAveConsumo} guia={gramosGuia} semanaSinDato={referencia.size > 0 ? semanaLlegada : null} />
               </div>
               <div className="col-span-2 space-y-1 sm:col-span-1">
                 <Label htmlFor="lote-consumo-hasta">Rige hasta *</Label>
@@ -644,7 +658,9 @@ export default function CrearLoteModal({ open, onClose, fincaId, galpones, ocupa
                           onClick={() => set('vacunas_llegada', (on ? marcadas.filter(x => normalizarVacuna(x) !== normalizarVacuna(v.nombre)) : [...marcadas, v.nombre]).join(', '))}
                           className={cn('rounded-full border px-2 py-0.5 text-xs', on ? 'border-green-700 bg-green-50 text-green-800' : 'border-gray-200 text-gray-600')}>{on ? '✓ ' : ''}{v.nombre}</button>
                       })}
+                      {puedeAgregarVacuna && !agregandoVacuna && <BotonMasVacuna chip onClick={() => setAgregandoVacuna(true)} />}
                     </div>
+                    {agregandoVacuna && <FormAgregarVacuna conEsquema={false} onAgregar={agregarVacunaTraida} onCancelar={() => setAgregandoVacuna(false)} />}
                     <Input placeholder="Ej: Marek, Newcastle + Bronquitis" value={form.vacunas_llegada} onChange={e => set('vacunas_llegada', e.target.value)} />
                     <p className="text-xs text-gray-400">Cuentan como aplicadas el día de la llegada.</p></div>
                   <div className="space-y-1"><Label>Machos en el lote (%)</Label><Input type="number" min="0" max="100" step="0.1" placeholder="Error de sexaje" value={form.machos_pct} onChange={e => set('machos_pct', e.target.value)} /></div>

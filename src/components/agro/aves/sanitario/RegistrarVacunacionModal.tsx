@@ -175,7 +175,7 @@ export default function RegistrarVacunacionModal({ open, onClose, loteId, fincaI
               <div className="col-span-2">
                 {agregando
                   ? <FormAgregarVacuna conEsquema={false} onAgregar={agregarALista} onCancelar={() => setAgregando(false)} />
-                  : <BotonMasVacuna abierto={false} onClick={() => setAgregando(true)} />}
+                  : <BotonMasVacuna onClick={() => setAgregando(true)} />}
               </div>
             )}
             {form.vacuna === 'Otra' && (

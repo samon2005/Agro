@@ -11,6 +11,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { cn } from '@/lib/utils'
 import { toast } from 'sonner'
+import { avisarCambioRegistro } from '@/lib/registroFinca'
 import { avisoCostoVinculado } from '@/lib/eliminarConAviso'
 import CrearTipoAlimentoModal from './CrearTipoAlimentoModal'
 import ProgramaAlimentacion from './ProgramaAlimentacion'
@@ -216,6 +217,7 @@ export default function TabAlimentoAves({ lotes, fincaId: fincaDada, loteInicial
     const { error } = await supabase.from('tipos_alimento_aves').update({ activo: !tipo.activo }).eq('id', tipo.id)
     if (error) { toast.error('Error al actualizar el alimento'); return }
     toast.success(tipo.activo ? 'Alimento desactivado' : 'Alimento reactivado')
+    avisarCambioRegistro()
     fetchAll()
   }
 
@@ -230,6 +232,7 @@ export default function TabAlimentoAves({ lotes, fincaId: fincaDada, loteInicial
     const { error } = await supabase.from('tipos_alimento_aves').delete().eq('id', tipo.id)
     if (error) { toast.error('Error al eliminar el alimento'); return }
     toast.success(`Alimento "${tipo.nombre}" eliminado`)
+    avisarCambioRegistro()
     fetchAll()
   }
 
@@ -390,6 +393,22 @@ export default function TabAlimentoAves({ lotes, fincaId: fincaDada, loteInicial
 
   return (
     <div className="space-y-4">
+      {/* CB-82: sin alimento, el paso que sigue se ve en grande */}
+      {tiposActivos.length === 0 && (
+        <div className="superficie flex flex-col items-center gap-3 rounded-2xl border-2 border-dashed border-green-300 px-4 py-8 text-center">
+          <Ic n="alimento" />
+          {editaConsumo ? (
+            <>
+              <Button className="h-12 bg-green-700 px-8 text-base text-white hover:bg-green-800" onClick={() => { setTipoEditar(null); setModalTipo(true) }}>
+                <Ic n="mas" /> Registrar alimento
+              </Button>
+              <p className="text-sm text-gray-600">Registra el primer alimento para seguir con los lotes</p>
+            </>
+          ) : (
+            <p className="text-sm text-gray-700">Avisa al Administrador o Zootecnista para que registre el alimento</p>
+          )}
+        </div>
+      )}
       <div className="flex items-center justify-between flex-wrap gap-2">
         {/* En el general solo el balance se mira galpón por galpón */}
         {!enGalpon && subTab === 'balance' ? (

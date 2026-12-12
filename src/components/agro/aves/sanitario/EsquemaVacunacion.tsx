@@ -160,7 +160,7 @@ function EsquemaModal({ fincaId, vacunas, guardada, soloLectura, onClose, onGuar
         </ol>
         {!soloLectura && (agregando
           ? <FormAgregarVacuna conEsquema onAgregar={agregar} onCancelar={() => setAgregando(false)} />
-          : <div><BotonMasVacuna abierto={false} onClick={() => setAgregando(true)} /></div>)}
+          : <div><BotonMasVacuna onClick={() => setAgregando(true)} /></div>)}
         <DialogFooter>
           <Button type="button" variant="outline" onClick={onClose}>{soloLectura ? 'Cerrar' : 'Cancelar'}</Button>
           {!soloLectura && <Button type="button" onClick={guardar} disabled={guardando} className="bg-green-700 text-white hover:bg-green-800">{guardando ? 'Guardando…' : 'Guardar esquema'}</Button>}

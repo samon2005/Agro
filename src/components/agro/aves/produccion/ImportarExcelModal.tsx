@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
+import { avisarCambioRegistro } from '@/lib/registroFinca'
 import { createClient } from '@/lib/supabase/client'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
@@ -160,6 +161,7 @@ export default function ImportarExcelModal({ open, onClose, fincaId, lotes, galp
       }
     }
     setCargando(false)
+    avisarCambioRegistro()
     toast.success(`${mil(filas.length)} días cargados${destino === 'nuevo' ? ` en el lote nuevo "${nuevo.nombre.trim()}"` : ` en ${loteElegido?.nombre ?? 'el lote'}`}`)
     onImportado(destinoId)
     setArchivo(null); setLibro(null); setExistentes(null)

@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import { toast } from 'sonner'
+import { avisarCambioRegistro } from '@/lib/registroFinca'
 import { createClient } from '@/lib/supabase/client'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -80,6 +81,7 @@ export default function GalponesFinca({ fincaId, especie = 'aves_ponedoras', onC
     const { error } = await supabase.from('instalaciones').delete().eq('id', fila.id)
     if (error) { toast.error(`Error al quitar el ${lugar.singular}`); return }
     toast.success(`${fila.nombre} quitado de la finca`)
+    avisarCambioRegistro()
     await cargar()
     onCambio?.()
   }
@@ -131,6 +133,7 @@ export default function GalponesFinca({ fincaId, especie = 'aves_ponedoras', onC
     }
     setGuardando(false)
     toast.success(esCorral ? 'Corrales guardados' : 'Galpones guardados')
+    avisarCambioRegistro()
     await cargar()
     onCambio?.()
   }
