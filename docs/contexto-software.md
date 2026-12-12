@@ -1,8 +1,8 @@
 # Contexto del software · En Granja
 
-Qué hace la app: pantallas, campos, roles y fórmulas. Describe la app con CB-01 a CB-36 y CB-61 a CB-81 publicados.
+Qué hace la app: pantallas, campos, roles y fórmulas. Describe la app con CB-01 a CB-36 y CB-61 a CB-86 publicados.
 
-**Publicado el:** 10 de diciembre de 2026
+**Publicado el:** 12 de diciembre de 2026
 
 **Cómo usar este archivo**
 - Cada sección empieza con `##` y su número. Cuando cambie una pantalla, se manda la sección completa con el mismo nombre para reemplazarla.
@@ -110,6 +110,7 @@ Cada persona tiene un rol o una categoría propia en la finca. Solo el administr
 | 3. Lotes | Hay al menos un lote registrado | Pasos 1 y 2 | Galpones |
 | 4. Equipo de trabajo (las personas) | Hay al menos una persona, además del Dueño, que ya entró a **esta** finca (CB-79) | Nada: siempre está disponible | Equipo |
 
+- **Se pone al día solo** (CB-84): al crear o quitar un galpón, un alimento o un lote, la guía y la barra cambian en ese momento, sin recargar. Si otra persona lo hace, se ve al cambiar de pantalla.
 - Con los 4 hechos, desaparece y no vuelve a salir, aunque después se borre el alimento o se elimine a la persona. Las fincas que ya estaban completas no lo ven.
 - **Barra en las demás pantallas** (CB-71): fuera de Resumen sale una barra delgada arriba: "Registro de la finca · 2 de 4 · Información de la finca", con el enlace al paso siguiente. La flecha abre los 4 pasos. No se puede cerrar. En celular se ve más corta.
 - **Paso 4** (CB-67 y CB-79): registrar máquinas en Inventario no cuenta. Dice "Agrega a las personas de la finca, cuando quieras"; si ya hay alguien agregado que no ha entrado, "Falta que entre a la finca la persona que agregaste".
@@ -158,8 +159,8 @@ Registrar aves se abre desde un galpón vacío con el botón **Registrar aves**;
 | Rige hasta | fecha | Sí | Último día en que rige ese consumo (CB-64, sección 6.4). No puede ser antes de la entrada |
 | ¿En qué semana de vida empiezan a poner? | semana | No | |
 | Semana de vida en que se venden / Semana en que termina la producción | semana de vida | No | Por defecto 16 (venta de pollas) u 80 (fin de producción) |
-| Vacunas que traen | | No | Se tocan las de la lista de la finca (CB-74) o se escriben. Cuentan como aplicadas el día de la llegada |
-| Proveedor o incubadora (CB-80: sugiere los escritos en lotes anteriores de la finca, el más reciente primero), Factura o remisión, Peso promedio al llegar (g), Uniformidad al llegar (%), Machos en el lote (%), Observaciones | | No | |
+| Vacunas que traen | | No | En "Datos de origen del lote (opcional)". Se tocan las de la lista de la finca (CB-74) o se escriben. Al final, **+ Agregar vacuna** (CB-85; quien define el esquema): la vacuna queda en la lista de la finca y marcada como traída. Cuentan como aplicadas el día de la llegada |
+| Proveedor o incubadora (sale vacío; sugiere los escritos en lotes anteriores de la finca, el más reciente primero), Factura o remisión, Peso promedio al llegar (g), Uniformidad al llegar (%), Machos en el lote (%), Observaciones | | No | |
 
 - Orden de los campos del alimento (CB-76): **Alimento → Consumo → Rige hasta**.
 - **Ya no pide las metas** (CB-78). El lote queda con las que propone la guía de su línea y la plantilla de la finca; **Aves a vender = aves vivas** y **Precio de venta** queda vacío. Se ajustan en Producción → **Metas** (abajo).
@@ -274,7 +275,7 @@ Una fila por semana. Las semanas se cuentan desde la entrada en levante y desde 
 ### 6.4 Otras pestañas del galpón
 - **Alimento:** tipos de alimento, entradas a bodega, consumo diario y programa de alimentación por edad. "Ver o cambiar programa": si es la guía oficial, "Hacer el programa de la finca" crea una copia propia que se puede editar.
   - **Registrar consumo** (CB-36 y CB-73): se escribe en **g por ave al día** o en **kg del galpón**. **kg/día = g por ave × aves actuales ÷ 1.000** (990 aves × 115 g = 113,85 kg). En kg muestra los gramos: **g por ave = kg × 1.000 ÷ aves** (100 kg con 990 aves = 101,0 g). Los kg quedan fijos desde ese día hasta el próximo cambio (no se recalculan solos cuando mueren aves).
-  - **Comparación con la guía** (CB-73): con la guía de la línea en la semana de vida de "Rige desde" (promedio del mínimo y el máximo): "Faltan 8,5 g por ave frente a la guía (18,5 g)", "Sobran …" o "Igual a la guía (18,5 g por ave)" si la diferencia es menor de 2 g. No bloquea. Sin dato de guía no sale.
+  - **Comparación con la guía** (CB-73): con la guía de la línea en la semana de vida de "Rige desde" (promedio del mínimo y el máximo): "Faltan 8,5 g por ave frente a la guía (18,5 g)", "Sobran …" o "Igual a la guía (18,5 g por ave)" si la diferencia es menor de 2 g. No bloquea. Si el galpón tiene guía pero esa semana no trae consumo, dice "La guía de la línea no trae consumo para la semana N: no hay con qué comparar" (CB-86). La guía Lohmann Brown-Classic (manual oficial de jaula, edición 08/20) trae el peso desde la semana 1, pero no el consumo ni la mortalidad por semana en levante (semanas 1 a 18): ahí no hay comparación de consumo.
   - **Orden** (CB-76): Galpón → Alimento → Consumo → Rige desde y Rige hasta. Igual en Registrar aves y en Agregar consumo.
   - **Rige desde** y **Rige hasta** (CB-64): las dos son obligatorias. "Rige hasta" no puede ser antes de "Rige desde". Si se cambia el consumo a mitad de camino, manda la fecha del nuevo.
   - La pestaña muestra "Consumo vigente: 115 g/ave/día · hasta 14 dic". Vencido, dice "El consumo venció el 14 dic: 115 g/ave/día".
@@ -291,9 +292,9 @@ Una fila por semana. Las semanas se cuentan desde la entrada en levante y desde 
   - Si la persona tiene una tarea pendiente de esa misma labor en ese galpón, al finalizar queda hecha.
   - Lo demás (Mis tareas, avisos, correcciones y promedios) está en la sección 13.
 - **Sanitario:** vacunas, medicaciones con su período de retiro, eventos clínicos, desinfecciones y veterinarios.
-  - **Esquema de vacunación de la finca** (CB-74): arriba de Sanitario → Vacunaciones. **Definir esquema** (luego **Editar esquema**; Dueño, Administrador, Zootecnista y Asesor; los demás ven **Ver esquema**). Lista de vacunas de la finca: marca cuáles van en el esquema, semana de vida (opcional, 0 a 120), orden; se quitan o se suben y bajan. Al final, botón **+ Agregar vacuna** (CB-81): nombre y semana (opcional) y la casilla **Va en el esquema** (marcada); no deja un nombre repetido (sin importar mayúsculas ni tildes); queda guardada con **Guardar esquema**. Empieza con Marek, Newcastle + Bronquitis, Gumboro, Viruela aviar y Encefalomielitis aviar, sin marcar. Un esquema por finca.
+  - **Esquema de vacunación de la finca** (CB-74): arriba de Sanitario → Vacunaciones. **Definir esquema** (luego **Editar esquema**; Dueño, Administrador, Zootecnista y Asesor; los demás ven **Ver esquema**). Lista de vacunas de la finca: marca cuáles van en el esquema, semana de vida (opcional, 0 a 120), orden; se quitan o se suben y bajan. Al final, botón verde **+ Agregar vacuna** (CB-81 y CB-85): nombre y semana (opcional) y la casilla **Va en el esquema** (marcada); no deja un nombre repetido (sin importar mayúsculas ni tildes); queda guardada con **Guardar esquema**. Empieza con Marek, Newcastle + Bronquitis, Gumboro, Viruela aviar y Encefalomielitis aviar, sin marcar. Un esquema por finca.
   - **Resumen del lote:** "2 de 5 aplicadas · faltan 3: Gumboro, …". Cada una dice **Toca ahora** (su semana es la de hoy), **Atrasada** (ya pasó) o "semana N". Las "Vacunas que traen" al registrar las aves cuentan como aplicadas el día de la llegada. En lotes cerrados o galpones sin aves no se cuentan faltantes. Las vacunas escritas a mano que no están en la lista salen en "Sin clasificar"; se asignan editándolas.
-  - **Registrar vacuna:** el nombre se elige de la lista de la finca. Quien define el esquema tiene **+ Agregar vacuna** (CB-81): la vacuna queda en la lista de la finca al momento, ya elegida, y no entra sola al esquema. El Operario y los demás no ven el +: siguen con "Otra", que queda sin clasificar. "Otra" también sale al editar una vacuna vieja escrita a mano.
+  - **Registrar vacuna:** el nombre se elige de la lista de la finca. Quien define el esquema tiene, debajo de Vacuna, el botón verde **+ Agregar vacuna** (CB-81 y CB-85): la vacuna queda en la lista de la finca al momento, ya elegida, y no entra sola al esquema. El Operario y los demás no ven el +: siguen con "Otra", que queda sin clasificar. "Otra" también sale al editar una vacuna vieja escrita a mano.
   - **Desinfección** (CB-26): fecha, producto, dosis o dilución, responsable, costo (solo quien ve dinero) y observaciones. Ya no pide ni muestra "Qué previene" (lo ya guardado se conserva, no se ve).
   - **Veterinarios** (CB-28 y CB-29): nombre, teléfono, correo, tarjeta profesional, especialidad, **Frecuencia de visita** (opcional: cada N días, semanas o meses; 0 o negativo no guarda) y notas. La ficha dice "Visita cada 15 días · Última visita · Próxima".
   - **Programar próxima visita:** propone **última visita + frecuencia** (sin visitas, hoy + frecuencia; sin frecuencia, la fecha va a mano). No deja fechas pasadas. La visita sale en el Calendario y en la campana desde 2 días antes.
@@ -628,9 +629,10 @@ Pestañas: Producción, Ambiental, Sanitario, Ventas, Finanzas, Equipos y Estad�
 
 **Alimento (toda la finca)**
 - **Espera a la información de la finca** (CB-62; solo aves ponedoras): si a la finca le falta la ubicación o un galpón, sale **"Completa la información de la finca primero"**, dice qué falta y trae el botón **Datos de la finca** (Dueño y Administrador). A los demás les dice que avisen al Dueño o al Administrador. Una finca que ya tiene alimento o lotes no se bloquea.
+- **Sin alimento** (CB-82; aves): si la finca no tiene ningún alimento activo, arriba de la pestaña Alimento (de la finca y de cada galpón) sale en grande **Registrar alimento** con "Registra el primer alimento para seguir con los lotes". Abre la misma ventana de + Tipo de alimento. Quien no puede crear alimento lee "Avisa al Administrador o Zootecnista para que registre el alimento". Con un alimento activo desaparece.
 - Bodega, tipos de alimento y consumo de cada galpón o corral. El consumo vigente se descuenta solo cada día.
 - **+ Tipo de alimento:** en aves se usa aunque la finca no tenga lotes, y solo lo ven Administrador, Zootecnista y Asesor (CB-63); el Operario ve la lista sin botones para crear, editar o borrar. Campos: nombre, marca, tipo, proteína, grasa, calcio, fósforo, **Energía metabolizable (kcal/kg)** (CB-34; opcional; 0 o negativo no guarda), precio por bulto (solo quien ve dinero) y peso del bulto. La lista de alimentos muestra los nutrientes: "Proteína 16,5 % · Calcio 4 % · … · EM 2.750 kcal/kg". La EM todavía no entra al balance nutricional.
-- **Registrar entrada** (Inventario de Alimento; CB-69 y CB-70): **Proveedor** (CB-80): la app recuerda los proveedores de la finca. La entrada nueva arranca con el último proveedor usado; al escribir sugiere los que coinciden y al tocar uno se llena; debajo, **Recientes** para elegir con un toque. Uno nuevo queda recordado ("Nuevo: queda recordado para las próximas veces"). Escrito casi igual a uno recordado (mayúsculas, tildes, espacios) se guarda como el recordado. Ya no está **Dejar como predeterminado**: la memoria lo reemplaza. La lista empezó con los proveedores de las entradas viejas. **Número de factura** (opcional) sale debajo del proveedor en las entradas y en Movimiento de bultos.
+- **Registrar entrada** (Inventario de Alimento; CB-69 y CB-70): **Proveedor** (CB-83, reemplaza CB-80): sale **vacío**. Al tocarlo o escribir sugiere los proveedores de la finca que coinciden, el usado hace menos primero, y al tocar uno se pone; debajo, **Recientes** para elegir con un toque. Nada viene puesto. Uno nuevo queda recordado ("Nuevo: queda recordado para las próximas veces"). Escrito casi igual a uno recordado (mayúsculas, tildes, espacios) se guarda como el recordado. Ya no está **Dejar como predeterminado**. La lista empezó con los proveedores de las entradas viejas. **Número de factura** (opcional) sale debajo del proveedor en las entradas y en Movimiento de bultos.
 - **+ Agregar consumo** (CB-35; Administrador, Zootecnista, Asesor): elige el galpón, el alimento y la cantidad (g por ave al día o kg) sin entrar al galpón. También pide **Rige desde** y **Rige hasta** (CB-64). Queda igual que si se pusiera dentro del galpón (sección 6.4). Avisa si el galpón no tiene aves.
 
 **Inventario** (CB-23 y CB-24)
@@ -775,7 +777,7 @@ Cada una se contesta con sí/no o con A/B. Entre paréntesis, lo que hace la app
 33. **CB-68 · Lista de municipios:** ¿sirve la del DANE? Sí / No, cuál (Hoy: DANE)
 34. **CB-68 · Bogotá D.C.:** ¿como departamento con su propio municipio? Sí / No (Hoy: sí)
 35. **CB-68 · Cerdos y pollo:** la pantalla es la misma; ¿está bien que también les pida departamento y municipio? Sí / No (Hoy: sí)
-36. **CB-69 · Proveedor predeterminado:** ya no aplica; CB-80 lo reemplazó por la memoria de proveedores.
+36. **CB-69 · Proveedor predeterminado:** ya no aplica; lo reemplazó CB-83.
 37. **CB-70 · Factura repetida:** ¿avisa si el número ya se usó en otra entrada? Sí / No (Hoy: no)
 38. **CB-70 · Factura en Excel:** ¿se agrega a un Excel de entradas? Sí / No (Hoy: no hay Excel de entradas)
 39. **CB-71 · Barra del registro:** ¿se puede cerrar por esa sesión? Sí / No (Hoy: no)
@@ -788,6 +790,11 @@ Cada una se contesta con sí/no o con A/B. Entre paréntesis, lo que hace la app
 46. **CB-77 · Galpón en preparación:** ¿el botón Metas debe salir también ahí? Sí / No (Hoy: no)
 47. **CB-79 · Personas en varias fincas:** ¿está bien que cuenten para el paso 4 cuando vuelvan a abrir la finca? Sí / No (Hoy: sí)
 48. **CB-80 · Al elegir un proveedor:** ¿se llena algo más, como el último alimento que se le compró? Sí / No (Hoy: no, solo el nombre)
-49. **CB-80 · Entrada nueva:** ¿arranca con el último proveedor usado? Sí / No, vacía (Hoy: sí)
+49. **CB-80 · Entrada nueva:** ya no aplica; CB-83 la deja vacía.
 50. **CB-81 · "Otra":** ¿A) el + la reemplaza para quien define el esquema y el Operario sigue con "Otra", o B) se quita para todos? (Hoy: A)
 51. **CB-81 · Desde el esquema:** ¿la vacuna nueva entra marcada en el esquema? Sí / No (Hoy: sí, se puede desmarcar antes de agregarla)
+52. **CB-82 · Botón grande en el galpón:** ¿sale también en Alimento de cada galpón? Sí / No, solo en la finca (Hoy: sí, en los dos)
+53. **CB-83 · Listas de proveedores:** ¿A) separadas (alimento y Proveedor o incubadora) o B) una sola? (Hoy: A)
+54. **CB-84 · Paso 2:** ¿basta con crear el alimento, sin su primera entrada a bodega? Sí / No (Hoy: sí)
+55. **CB-85 · Vacunas que traen:** ¿se saca de "Datos de origen del lote (opcional)" para que se vea sin abrir nada? Sí / No (Hoy: no)
+56. **CB-86 · Guía Lohmann en levante:** el manual oficial no trae consumo, mortalidad ni uniformidad por semana de la 1 a la 18. ¿A) se deja así o B) mandas otro manual (PDF) con esos datos para cargarlos? (Hoy: A)
