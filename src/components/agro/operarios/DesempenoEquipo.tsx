@@ -9,7 +9,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { CurrencyInput } from '@/components/ui/currency-input'
-import { desempenoOperario, PERIODOS_PAGO, CONTRATOS, duracionContrato, type TareaD, type TurnoD } from '@/lib/desempeno'
+import { desempenoOperario, expandirTurnos, PERIODOS_PAGO, CONTRATOS, duracionContrato, type TareaD, type TurnoD } from '@/lib/desempeno'
 import { NOMBRE_ROL, type RolFinca } from '@/lib/roles'
 import { hoyLocal } from '@/lib/fechas'
 import { sumarDias, lunesDe } from '@/lib/cierreSemanal'
@@ -83,8 +83,9 @@ export default function DesempenoEquipo({ fincaId, fincaNombre, operarios }: { f
     Promise.all([
       supabase.from('tareas_operarios').select('operario_id, fecha, estado, completada_en')
         .eq('finca_id', fincaId).gte('fecha', desde).lte('fecha', hasta).limit(5000),
-      supabase.from('turnos_operarios').select('operario_id, fecha, hora_inicio, hora_fin')
-        .eq('finca_id', fincaId).gte('fecha', desde).lte('fecha', hasta).limit(5000),
+      // Los turnos por días de la semana (CB-90) empiezan antes del periodo: se traen todos hasta su fin
+      supabase.from('turnos_operarios').select('operario_id, fecha, hora_inicio, hora_fin, dias_semana')
+        .eq('finca_id', fincaId).lte('fecha', hasta).limit(5000),
     ]).then(([t, u]) => {
       if (vigente) setDatos({ clave: `${fincaId}|${desde}|${hasta}`, tareas: (t.data ?? []) as TareaD[], turnos: (u.data ?? []) as TurnoD[] })
     })
@@ -105,7 +106,8 @@ export default function DesempenoEquipo({ fincaId, fincaNombre, operarios }: { f
   const filas = useMemo(() => {
     if (!datos) return []
     return operarios.map(op => {
-      const d = desempenoOperario(op, datos.tareas, datos.turnos, desde, hasta, hoy)
+      const finDe = (id: string) => { const o = operarios.find(x => x.id === id); return o?.tipo_contrato === 'fijo' ? o.fecha_fin_contrato ?? null : null }
+      const d = desempenoOperario(op, datos.tareas, expandirTurnos(datos.turnos, desde, hasta, finDe), desde, hasta, hoy)
       const mios = pagos.filter(p => p.perfil_id === op.id)
       const pagado = mios.reduce((s, p) => s + p.monto, 0)
       const completo = mios.some(p => p.completo)
@@ -129,7 +131,8 @@ export default function DesempenoEquipo({ fincaId, fincaNombre, operarios }: { f
   // CB-61: "1 feb 2026 → 31 ene 2027 · 12 meses"; los contratos de antes no tienen inicio
   const fechasContrato = (op: Operario) => op.tipo_contrato === 'fijo' && op.fecha_inicio_contrato && op.fecha_fin_contrato
     ? `${fechaCorta(op.fecha_inicio_contrato)} → ${fechaCorta(op.fecha_fin_contrato)} · ${duracionContrato(op.fecha_inicio_contrato, op.fecha_fin_contrato)}`
-    : null
+    // CB-89: los demás contratos muestran desde cuándo trabaja
+    : op.fecha_inicio_contrato ? `Inicio del trabajo: ${fechaCorta(op.fecha_inicio_contrato)}` : null
   const columnas = verPago ? 6 : 5
 
   return (
@@ -267,7 +270,7 @@ export default function DesempenoEquipo({ fincaId, fincaNombre, operarios }: { f
             nombre: 'Pago',
             columnas: ['Persona', 'Rol', 'Contrato', 'Empieza', 'Termina', 'Forma de pago', 'Monto', 'Toca pagar', 'Cómo se calculó', 'Pagado', 'Saldo', 'Atrasado'],
             filas: filas.map(({ op, d, pagado, saldo, atrasado }) => [op.full_name ?? '', NOMBRE_ROL[op.rol], nombreContrato(op.tipo_contrato),
-              op.tipo_contrato === 'fijo' ? (op.fecha_inicio_contrato ?? '') : '', op.tipo_contrato === 'fijo' ? (op.fecha_fin_contrato ?? '') : '', nombrePeriodo(op.pago_periodo), op.pago_monto ?? '', d.pago ?? '', d.comoPago,
+              op.fecha_inicio_contrato ?? '', op.tipo_contrato === 'fijo' ? (op.fecha_fin_contrato ?? '') : '', nombrePeriodo(op.pago_periodo), op.pago_monto ?? '', d.pago ?? '', d.comoPago,
               pagado, saldo, atrasado ? 'Sí' : 'No']),
           } : {
             nombre: 'Desempeño',

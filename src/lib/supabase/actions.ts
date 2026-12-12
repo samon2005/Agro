@@ -180,8 +180,8 @@ export async function invitarOperario(formData: FormData, fincaId: string): Prom
   const tipoContrato = (formData.get('tipo_contrato') as string) || null
   // CB-22: el contrato a término fijo lleva la fecha en que termina
   const fechaFin = tipoContrato === 'fijo' ? ((formData.get('fecha_fin_contrato') as string) || null) : null
-  // CB-61: y la fecha en que empieza
-  const fechaInicio = tipoContrato === 'fijo' ? ((formData.get('fecha_inicio_contrato') as string) || null) : null
+  // CB-61 y CB-89: la fecha en que empieza a trabajar, en todos los contratos
+  const fechaInicio = (formData.get('fecha_inicio_contrato') as string) || null
   const errorFechas = errorFechasContrato(tipoContrato, fechaInicio, fechaFin)
   if (errorFechas) return { error: errorFechas }
   // CB-11: el rol o una categoría propia de la finca ("cat:<id>"), que es Operario
@@ -267,8 +267,8 @@ export async function actualizarOperario(fincaId: string, operarioId: string, da
       pago_periodo: datos.pagoPeriodo || null,
       ...(datos.tipoContrato !== undefined ? {
         tipo_contrato: datos.tipoContrato || null,
-        // CB-22 y CB-61: solo el término fijo guarda las fechas
-        fecha_inicio_contrato: datos.tipoContrato === 'fijo' ? (datos.fechaInicioContrato || null) : null,
+        // CB-89: el inicio del trabajo va en todos; CB-22: el fin, solo en término fijo
+        fecha_inicio_contrato: datos.fechaInicioContrato || null,
         fecha_fin_contrato: datos.tipoContrato === 'fijo' ? (datos.fechaFinContrato || null) : null,
       } : {}),
     })

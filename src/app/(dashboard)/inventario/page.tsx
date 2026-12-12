@@ -18,7 +18,8 @@ import { esDeInventario, normalizaCategoria, CATEGORIAS_FUERA_DE_INVENTARIO } fr
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { useVerDinero } from '@/components/agro/RolProvider'
+import { useVerDinero, usePermisos } from '@/components/agro/RolProvider'
+import PantallaVacia from '@/components/agro/comun/PantallaVacia'
 
 type Item = {
   id: string
@@ -67,6 +68,8 @@ function stockBajo(i: Item) {
 
 export default function InventarioPage() {
   const verDinero = useVerDinero()
+  // El Dueño en "Solo ver resultados" no agrega: ve a quién avisarle (CB-97)
+  const { soloVer } = usePermisos()
   const { fincaActual, loading: fincaLoading } = useFinca()
   const [items, setItems] = useState<Item[]>([])
   const [categoriasDb, setCategoriasDb] = useState<{ id: string; nombre: string }[]>([])
@@ -146,7 +149,11 @@ export default function InventarioPage() {
     { id: 'equipos', label: 'Equipos', icon: 'ajustes', cuantos: equipos.total },
   ]
 
-  const puedeAgregar = tab !== 'equipos'
+  const puedeAgregar = tab !== 'equipos' && !soloVer
+  // CB-97: sin ningún ítem ni equipo, el General es una pantalla vacía; una categoría vacía, su versión corta
+  const inventarioVacio = !loading && items.length === 0 && equipos.total === 0
+  const vistaVacia = !loading && tab !== 'equipos' && (tab === 'general' ? inventarioVacio : itemsVista.length === 0)
+  const avisoSinPermiso = 'Avisa al Administrador o Zootecnista para que agregue el inventario'
   const categoriaSugerida = cuadroActual ?? undefined
   const nombreCategoria = (i: Item) => cuadros.find(c => normalizaCategoria(c) === categoriaDe(i)) ?? 'Otros'
 
@@ -214,6 +221,18 @@ export default function InventarioPage() {
               onConteo={total => setEquipos(prev => ({ ...prev, total }))}
             />
           ) : null
+        ) : (
+        vistaVacia ? (
+          tab === 'general' ? (
+            <PantallaVacia icono="inventario" titulo="Aún no hay nada en el inventario"
+              frase={puedeAgregar ? 'Agrega tu primer ítem: fármacos, insumos, objetos o equipos' : avisoSinPermiso}
+              boton={puedeAgregar ? { texto: 'Agregar ítem', onClick: () => setModalOpen(true) } : undefined} />
+          ) : (
+            <PantallaVacia corta icono={ICONO_CATEGORIA[normalizaCategoria(cuadroActual ?? '')] ?? 'caja'}
+              titulo={`Aún no hay nada en ${cuadroActual ?? 'Otros'}`}
+              frase={puedeAgregar ? 'Agrega el primero' : avisoSinPermiso}
+              boton={puedeAgregar ? { texto: `Agregar ítem${cuadroActual ? ` a ${cuadroActual}` : ''}`, onClick: () => setModalOpen(true) } : undefined} />
+          )
         ) : (
         <>
         {tab === 'general' && (
@@ -339,6 +358,7 @@ export default function InventarioPage() {
           </CardContent>
         </Card>
         </>
+        )
         )}
       </div>
     </>

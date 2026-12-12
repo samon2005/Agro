@@ -48,15 +48,65 @@ export function duracionContrato(inicio: string, fin: string): string {
 
 /** Qué falta en las fechas de un contrato a término fijo (CB-61); null si están bien */
 export function errorFechasContrato(tipo: string | null, inicio: string | null, fin: string | null): string | null {
+  // CB-89: todos los contratos llevan la fecha en que la persona empezó a trabajar
+  if (!inicio) return 'Pon la fecha de inicio del trabajo'
   if (tipo !== 'fijo') return null
-  if (!inicio) return 'Pon la fecha de inicio del contrato a término fijo'
   if (!fin) return 'Pon la fecha de fin del contrato a término fijo'
   if (inicio > fin) return 'La fecha de inicio no puede ser después de la fecha de fin'
   return null
 }
 
 export interface TareaD { operario_id: string | null; fecha: string; estado: string; completada_en: string | null }
-export interface TurnoD { operario_id: string; fecha: string; hora_inicio: string; hora_fin: string | null }
+/**
+ * Un turno: de una sola fecha (los de antes) o, desde CB-90, repetido cada semana en
+ * dias_semana (1 = lunes … 7 = domingo) a partir de su fecha.
+ */
+export interface TurnoD { operario_id: string; fecha: string; hora_inicio: string; hora_fin: string | null; dias_semana?: number[] | null }
+
+/** Los días de la semana de los turnos (CB-90), de lunes a domingo */
+export const DIAS_SEMANA: { n: number; corto: string; largo: string }[] = [
+  { n: 1, corto: 'Lun', largo: 'Lunes' }, { n: 2, corto: 'Mar', largo: 'Martes' }, { n: 3, corto: 'Mié', largo: 'Miércoles' },
+  { n: 4, corto: 'Jue', largo: 'Jueves' }, { n: 5, corto: 'Vie', largo: 'Viernes' }, { n: 6, corto: 'Sáb', largo: 'Sábado' },
+  { n: 7, corto: 'Dom', largo: 'Domingo' },
+]
+
+/** 1 = lunes … 7 = domingo, de una fecha YYYY-MM-DD */
+export function diaSemana(fecha: string): number {
+  const d = new Date(fecha + 'T00:00:00').getDay()
+  return d === 0 ? 7 : d
+}
+
+/** "Lun, Mié y Vie"; "Todos los días" con los siete */
+export function textoDias(dias: number[]): string {
+  if (dias.length === 7) return 'Todos los días'
+  const n = DIAS_SEMANA.filter(d => dias.includes(d.n)).map(d => d.corto)
+  return n.length > 1 ? `${n.slice(0, -1).join(', ')} y ${n[n.length - 1]}` : n.join('')
+}
+
+/**
+ * Cada turno convertido en sus días de trabajo entre desde y hasta. El que se repite
+ * por días de la semana va desde su fecha y, si la persona tiene contrato a término
+ * fijo, hasta el fin del contrato (finDe).
+ */
+export function expandirTurnos(turnos: TurnoD[], desde: string, hasta: string, finDe: (operarioId: string) => string | null = () => null): TurnoD[] {
+  const out: TurnoD[] = []
+  for (const t of turnos) {
+    if (!t.dias_semana?.length) {
+      if (t.fecha >= desde && t.fecha <= hasta) out.push(t)
+      continue
+    }
+    const fin = finDe(t.operario_id)
+    const tope = fin && fin < hasta ? fin : hasta
+    const d = new Date((t.fecha > desde ? t.fecha : desde) + 'T00:00:00')
+    for (;;) {
+      const f = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+      if (f > tope) break
+      if (t.dias_semana.includes(diaSemana(f))) out.push({ ...t, fecha: f, dias_semana: null })
+      d.setDate(d.getDate() + 1)
+    }
+  }
+  return out
+}
 export interface OperarioD { id: string; pago_monto: number | null; pago_periodo: string | null }
 
 export interface Desempeno {

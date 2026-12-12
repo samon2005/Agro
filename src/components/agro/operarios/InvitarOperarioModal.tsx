@@ -132,10 +132,8 @@ export default function InvitarOperarioModal({ open, onClose, fincaId, onCreated
                   {CONTRATOS.map(c => <option key={c.v} value={c.v}>{c.t}</option>)}
                 </select>
               </div>
-              {form.tipo_contrato === 'fijo' && (
-                <FechasContrato inicio={form.fecha_inicio_contrato} fin={form.fecha_fin_contrato}
-                  onInicio={v => set('fecha_inicio_contrato', v)} onFin={v => set('fecha_fin_contrato', v)} />
-              )}
+              <FechasContrato inicio={form.fecha_inicio_contrato} fin={form.fecha_fin_contrato} conFin={form.tipo_contrato === 'fijo'}
+                onInicio={v => set('fecha_inicio_contrato', v)} onFin={v => set('fecha_fin_contrato', v)} />
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1">
                   <Label>Pago</Label>

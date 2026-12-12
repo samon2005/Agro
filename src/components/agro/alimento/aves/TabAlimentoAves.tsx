@@ -31,6 +31,7 @@ import { CATEGORIAS_ALIMENTO_AVES } from '@/lib/programaAlimento'
 import { fijo } from '@/lib/numeros'
 import { consumoDefinido, diaMes, leerVigencias, DIAS_AVISO_CONSUMO } from '@/lib/vigenciaConsumo'
 import { sumarDias } from '@/lib/cierreSemanal'
+import PantallaVacia from '@/components/agro/comun/PantallaVacia'
 
 type LoteAves = Database['public']['Tables']['lotes_aves']['Row']
 type ProduccionDiaria = Database['public']['Tables']['produccion_diaria_aves']['Row']
@@ -108,6 +109,8 @@ export default function TabAlimentoAves({ lotes, fincaId: fincaDada, loteInicial
   const [vigenteHasta, setVigenteHasta] = useState<string | null>(null)
   const [consumos, setConsumos] = useState<ProduccionDiaria[]>([])
   const [tipos, setTipos] = useState<TipoAlimento[]>([])
+  // Con todos los alimentos desactivados se puede pedir ver la lista para activarlos
+  const [verDesactivados, setVerDesactivados] = useState(false)
   const [requerimientosHistorial, setRequerimientosHistorial] = useState<Requerimientos[]>([])
   const [loading, setLoading] = useState(true)
   const [modalTipo, setModalTipo] = useState(false)
@@ -298,6 +301,7 @@ export default function TabAlimentoAves({ lotes, fincaId: fincaDada, loteInicial
   if (loading) return <div className="space-y-3">{[...Array(3)].map((_, i) => <Skeleton key={i} className="h-16 w-full rounded-lg" />)}</div>
 
   const tiposActivos = tipos.filter(t => t.activo)
+  const vacia = tiposActivos.length === 0 && !verDesactivados
   // El alimento que este galpón está consumiendo hoy, con su stock y sus entradas
   const stockActivo = stockAlimento.find(s => s.tipo_alimento_id === alimentoActivo?.alimento_activo_id) ?? null
   const venceActivo = stockActivo ? vencePorTipo[stockActivo.tipo_alimento_id] ?? null : null
@@ -393,22 +397,19 @@ export default function TabAlimentoAves({ lotes, fincaId: fincaDada, loteInicial
 
   return (
     <div className="space-y-4">
-      {/* CB-82: sin alimento, el paso que sigue se ve en grande */}
-      {tiposActivos.length === 0 && (
-        <div className="superficie flex flex-col items-center gap-3 rounded-2xl border-2 border-dashed border-green-300 px-4 py-8 text-center">
-          <Ic n="alimento" />
-          {editaConsumo ? (
-            <>
-              <Button className="h-12 bg-green-700 px-8 text-base text-white hover:bg-green-800" onClick={() => { setTipoEditar(null); setModalTipo(true) }}>
-                <Ic n="mas" /> Registrar alimento
-              </Button>
-              <p className="text-sm text-gray-600">Registra el primer alimento para seguir con los lotes</p>
-            </>
-          ) : (
-            <p className="text-sm text-gray-700">Avisa al Administrador o Zootecnista para que registre el alimento</p>
+      {/* CB-96: sin alimento activo, la pestaña es una pantalla completa, como Galpones sin alimento */}
+      {vacia && (
+        <PantallaVacia icono="alimento" titulo="Aún no hay alimento registrado"
+          frase={editaConsumo ? 'Registra el primer alimento para seguir con los lotes' : 'Avisa al Administrador o Zootecnista para que registre el alimento'}
+          boton={editaConsumo ? { texto: 'Registrar alimento', onClick: () => { setTipoEditar(null); setModalTipo(true) } } : undefined}>
+          {tipos.length > 0 && !enGalpon && (
+            <button type="button" onClick={() => setVerDesactivados(true)} className="mt-4 block w-full text-xs text-gray-500 hover:text-gray-800 hover:underline">
+              Ver {tipos.length === 1 ? 'el alimento desactivado' : `los ${tipos.length} alimentos desactivados`}
+            </button>
           )}
-        </div>
+        </PantallaVacia>
       )}
+      {!vacia && (<>
       <div className="flex items-center justify-between flex-wrap gap-2">
         {/* En el general solo el balance se mira galpón por galpón */}
         {!enGalpon && subTab === 'balance' ? (
@@ -1061,6 +1062,8 @@ export default function TabAlimentoAves({ lotes, fincaId: fincaDada, loteInicial
 
         </>
       )}
+
+      </>)}
 
       {fincaId && (
         <>

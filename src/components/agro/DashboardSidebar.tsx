@@ -19,7 +19,6 @@ import { ESPECIES_FINCA, nombreSeccion, type EspecieFinca } from '@/lib/especies
 interface Item { href: string; label: string; icon: NombreIcono }
 
 const BASE_NAV_ITEMS: Item[] = [
-  { href: '/dashboard', label: 'Resumen', icon: 'resumen' },
   { href: '/inventario', label: 'Inventario', icon: 'inventario' },
 ]
 
@@ -81,10 +80,12 @@ export default function DashboardSidebar({ user }: { user: User }) {
   // Cada rol ve solo las secciones de su trabajo (lib/roles). Mientras llega el
   // rol de la finca, solo el Resumen, para no mostrar de más.
   const ve = (sec: Parameters<typeof puede.ve>[0]) => rolListo && puede.ve(sec)
+  // CB-95: el cuadro con el nombre de la finca lleva al Resumen (el recolector no lo tiene, CB-12)
+  const veResumen = rolListo && puede.ve('resumen')
+  const enResumen = pathname === '/dashboard'
   const navItems: Item[] = esAdmin && !fincaActual ? [{ href: '/dashboard', label: 'Resumen de fincas', icon: 'admin' }] : [
-    // El recolector no tiene Resumen (CB-12)
-    ...(!rolListo || puede.ve('resumen') ? [BASE_NAV_ITEMS[0]] : []),
-    ...(ve('inventario') ? [BASE_NAV_ITEMS[1]] : []),
+    // CB-95: el Resumen se abre tocando el nombre de la finca, no desde el menú
+    ...(ve('inventario') ? [BASE_NAV_ITEMS[0]] : []),
     ...(ve('finanzas') ? [{ href: '/finanzas', label: 'Finanzas', icon: 'dinero' as const }] : []),
     ...(ve('reportes') && especiesFinca.length > 0 ? [{ href: '/reportes', label: fincaActual?.sin_registro_ventas ? 'Análisis de producción' : 'Reportes', icon: 'grafica' as const }] : []),
     ...(ve('alimento') && especiesFinca.length > 0 ? [{ href: '/alimento', label: 'Alimento', icon: 'alimento' as const }] : []),
@@ -142,7 +143,11 @@ export default function DashboardSidebar({ user }: { user: User }) {
           </span>
           <span className="font-heading text-lg font-medium tracking-tight text-gray-900">AgroGestión</span>
         </span>
-        <span className="ml-auto min-w-0 truncate text-xs text-gray-500">{fincaActual?.nombre}</span>
+        {fincaActual && veResumen ? (
+          <Link href="/dashboard" className="ml-auto min-w-0 truncate rounded-md px-1.5 py-1 text-xs font-medium text-gray-700 hover:bg-white">{fincaActual.nombre}</Link>
+        ) : (
+          <span className="ml-auto min-w-0 truncate text-xs text-gray-500">{fincaActual?.nombre}</span>
+        )}
         {/* La campana queda a la vista aunque el menú esté escondido (CB-65) */}
         <div className="shrink-0"><NotificacionesPanel /></div>
       </header>
@@ -191,28 +196,49 @@ export default function DashboardSidebar({ user }: { user: User }) {
 
       {/* Plegado: el nombre de la finca sigue a la vista */}
       {fincaActual && plegado && (
-        <p title={fincaActual.nombre} className={cn('mx-1.5 mb-3 hidden rounded-lg px-1 py-1 text-center text-[0.6875rem] leading-tight font-medium break-words text-gray-700 md:line-clamp-3', fincaAjena && 'ring-1 ring-amber-300')}>
-          {fincaActual.nombre}
-        </p>
+        veResumen ? (
+          <Link href="/dashboard" title={`${fincaActual.nombre}: ir al Resumen`}
+            className={cn('mx-1.5 mb-3 hidden rounded-lg px-1 py-1 text-center text-[0.6875rem] leading-tight font-medium break-words md:line-clamp-3',
+              enResumen ? 'bg-green-700 text-white' : 'text-gray-700 hover:bg-white', fincaAjena && 'ring-1 ring-amber-300')}>
+            {fincaActual.nombre}
+          </Link>
+        ) : (
+          <p title={fincaActual.nombre} className={cn('mx-1.5 mb-3 hidden rounded-lg px-1 py-1 text-center text-[0.6875rem] leading-tight font-medium break-words text-gray-700 md:line-clamp-3', fincaAjena && 'ring-1 ring-amber-300')}>
+            {fincaActual.nombre}
+          </p>
+        )
       )}
 
       {fincaActual && (
         <div className={cn('superficie mx-3 mb-4 rounded-xl px-3 py-2.5', fincaAjena && 'ring-1 ring-amber-300', plegado && 'md:hidden')}>
           <p className="text-[0.6875rem] font-medium text-gray-500">Finca</p>
-          {fincas.length > 1 ? (
-            <select
-              value={fincaActual.id}
-              onChange={e => {
-                const f = fincas.find(x => x.id === e.target.value)
-                if (f) { setFincaActual(f); setAbierto(false) }
-              }}
-              aria-label="Cambiar de finca"
-              className="-ml-1 w-full truncate rounded-md bg-transparent py-0.5 text-sm font-medium text-gray-800 outline-none hover:bg-white"
-            >
-              {fincas.map(f => <option key={f.id} value={f.id}>{f.nombre}</option>)}
-            </select>
+          {veResumen ? (
+            <Link href="/dashboard" onClick={() => setAbierto(false)} title="Ir al Resumen de la finca"
+              className={cn('-mx-1.5 flex items-center gap-1 rounded-md px-1.5 py-0.5 text-sm font-medium transition-colors',
+                enResumen ? 'bg-green-700 text-white' : 'text-gray-800 hover:bg-white hover:text-green-800')}>
+              <span className="min-w-0 flex-1 truncate">{fincaActual.nombre}</span>
+              <Ic n="flecha" className={cn('size-3.5 shrink-0', enResumen ? 'text-white' : 'text-gray-400')} />
+            </Link>
           ) : (
             <p className="truncate text-sm font-medium text-gray-800">{fincaActual.nombre}</p>
+          )}
+          {/* Cambiar de finca sigue aquí, aparte del nombre */}
+          {fincas.length > 1 && (
+            <label className="mt-1 flex items-center gap-1 text-[0.6875rem] text-gray-500">
+              <Ic n="repetir" className="size-3 shrink-0" />
+              <select
+                value={fincaActual.id}
+                onChange={e => {
+                  const f = fincas.find(x => x.id === e.target.value)
+                  if (f) { setFincaActual(f); setAbierto(false) }
+                }}
+                aria-label="Cambiar de finca"
+                className="min-w-0 flex-1 truncate rounded-md bg-transparent py-0.5 text-[0.6875rem] text-gray-600 outline-none hover:bg-white"
+              >
+                <option value={fincaActual.id} hidden>Cambiar de finca</option>
+                {fincas.filter(f => f.id !== fincaActual.id).map(f => <option key={f.id} value={f.id}>{f.nombre}</option>)}
+              </select>
+            </label>
           )}
           {fincaAjena && (
             <p className="mt-1 flex items-center gap-1 text-[0.6875rem] text-amber-700">

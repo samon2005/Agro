@@ -27,7 +27,6 @@ export type OperarioTarea = { id: string; full_name: string | null }
 
 type Filtro = 'hoy' | 'proximas' | 'hechas' | 'todas'
 const SIN = '__sin__' as const
-const NOMBRES_LABOR: Record<string, string> = { [SIN]: 'No, es otra tarea', ...Object.fromEntries(Object.entries(LABORES).map(([v, l]) => [v, l.t])) }
 const REPETIR = { no: 'No se repite', diaria: 'Todos los días', semanal: 'Cada semana' } as const
 const VACIO = { descripcion: '', operario_id: SIN as string, fecha: hoyLocal(), hora_inicio: '', instalacion_id: SIN as string, prioridad: 'normal' as Tarea['prioridad'], repetir: 'no' as Tarea['repetir'], notas: '', labor: SIN as TipoLabor | typeof SIN }
 
@@ -106,6 +105,7 @@ export default function TareasEquipo({ fincaId, operarios, soloDe, puedeEditar }
     const descripcion = form.descripcion.trim()
     if (!descripcion) { toast.error('Escribe qué hay que hacer'); return }
     if (!form.fecha) { toast.error('Indica el día'); return }
+    if (form.operario_id === SIN) { toast.error('Elige a quién se le asigna la tarea'); return }
     const payload = {
       descripcion,
       operario_id: form.operario_id === SIN ? null : form.operario_id,
@@ -130,7 +130,7 @@ export default function TareasEquipo({ fincaId, operarios, soloDe, puedeEditar }
 
   async function marcar(t: Tarea, hecha: boolean) {
     const { error } = await supabase.from('tareas_operarios').update({ estado: hecha ? 'completada' : 'pendiente' }).eq('id', t.id)
-    if (error) { toast.error('No se pudo cambiar la tarea'); return }
+    if (error) { toast.error(error.code === '42501' ? 'Solo la persona designada marca esta tarea como hecha' : 'No se pudo cambiar la tarea'); return }
     if (hecha && t.repetir !== 'no') toast.success(`Hecha. La siguiente quedó para ${t.repetir === 'diaria' ? 'mañana' : 'dentro de una semana'}.`)
     cargar()
   }
@@ -219,7 +219,13 @@ export default function TareasEquipo({ fincaId, operarios, soloDe, puedeEditar }
                       </p>
                     )}
                     <div className="flex items-start gap-3 px-4 py-2.5">
-                      {mide ? <Ic n="reloj" className={cn('mt-1 size-4 shrink-0', abierta ? 'text-amber-600' : 'text-green-700')} /> : (
+                      {mide ? <Ic n="reloj" className={cn('mt-1 size-4 shrink-0', abierta ? 'text-amber-600' : 'text-green-700')} /> : !esMia ? (
+                        // CB-93: la marca como hecha solo la persona designada; los demás ven su estado
+                        <span title={hecha ? 'Hecha' : 'Pendiente: la marca la persona designada'}
+                          className={cn('mt-1 flex size-4 shrink-0 items-center justify-center rounded-full border', hecha ? 'border-green-700 bg-green-700 text-white' : 'border-gray-300')}>
+                          {hecha && <Ic n="listo" className="size-3" />}
+                        </span>
+                      ) : (
                         <input
                           type="checkbox" className="mt-1 size-4 accent-green-700" checked={hecha}
                           onChange={e => marcar(t, e.target.checked)}
@@ -249,7 +255,7 @@ export default function TareasEquipo({ fincaId, operarios, soloDe, puedeEditar }
                               : abierta && corregirLabores && <Button size="sm" variant="outline" onClick={() => setCorrigiendo(abierta)}>Corregir la hora</Button>}
                             {abierta
                               ? abierta.operario_id === miId && <button type="button" onClick={() => cancelar(abierta)} className="text-xs text-gray-500 hover:text-gray-800 hover:underline">La inicié por error</button>
-                              : <button type="button" onClick={() => marcar(t, true)} className="text-xs text-gray-500 hover:text-gray-800 hover:underline">Ya se hizo, sin medir</button>}
+                              : esMia && <button type="button" onClick={() => marcar(t, true)} className="text-xs text-gray-500 hover:text-gray-800 hover:underline">Ya se hizo, sin medir</button>}
                           </div>
                         )}
                       </div>
@@ -277,24 +283,15 @@ export default function TareasEquipo({ fincaId, operarios, soloDe, puedeEditar }
           <div className="grid grid-cols-2 gap-3">
             <div className="col-span-2 space-y-1"><Label>Qué hay que hacer *</Label><Input placeholder="Ej: Lavar bebederos" value={form.descripcion}
               onChange={e => { const v = e.target.value; setForm(p => ({ ...p, descripcion: v, labor: laborElegida ? p.labor : sugerirLabor(v) ?? SIN })) }} /></div>
-            {/* CB-30: solo las labores con los animales miden inicio, fin y duración */}
-            <div className="col-span-2 space-y-1">
-              <Label>¿Es una labor con los animales?</Label>
-              <Select value={form.labor} onValueChange={v => { setLaborElegida(true); setForm(p => ({ ...p, labor: (v ?? SIN) as typeof p.labor })) }} items={NOMBRES_LABOR}>
-                <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
-                <SelectContent alignItemWithTrigger={false}>
-                  {Object.entries(NOMBRES_LABOR).map(([v, t]) => <SelectItem key={v} value={v}>{t}</SelectItem>)}
-                </SelectContent>
-              </Select>
-              {form.labor !== SIN && <p className="text-xs text-gray-500">La persona verá los botones Iniciar {LABORES[form.labor].b} y Finalizar {LABORES[form.labor].b}, y queda la duración.</p>}
-            </div>
+            {/* CB-92: ya no se pregunta si es una labor con los animales: la app la reconoce por lo
+                que dice la tarea ("Vacunar el galpón" → Vacunación) y la mide (CB-30) sin mostrar nada */}
             <div className="space-y-1">
-              <Label>Asignar a</Label>
+              <Label>Asignar a *</Label>
+              {/* CB-93: toda tarea tiene a quién la hace; solo esa persona la marca como hecha */}
               <Select value={form.operario_id} onValueChange={v => setForm(p => ({ ...p, operario_id: v ?? SIN }))}
-                items={{ [SIN]: 'Sin asignar', ...Object.fromEntries(operarios.map(o => [o.id, o.full_name ?? 'Operario'])) }}>
+                items={{ [SIN]: 'Elegir…', ...Object.fromEntries(operarios.map(o => [o.id, o.full_name ?? 'Operario'])) }}>
                 <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
                 <SelectContent alignItemWithTrigger={false}>
-                  <SelectItem value={SIN}>Sin asignar</SelectItem>
                   {operarios.map(o => <SelectItem key={o.id} value={o.id}>{o.full_name ?? 'Operario'}</SelectItem>)}
                 </SelectContent>
               </Select>

@@ -1,10 +1,10 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useContext, useEffect, useState } from 'react'
 import { toast } from 'sonner'
 import { createClient } from '@/lib/supabase/client'
 import { dbGenerico } from '@/lib/especiesConfig'
-import { useEsAdmin } from '@/components/agro/RolProvider'
+import { useEsAdmin, RolFincaContext } from '@/components/agro/RolProvider'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -12,16 +12,22 @@ import { Ic } from '@/components/ui/icon'
 
 type FincaBasica = { id: string; nombre: string; propietario_id?: string | null }
 
-/** CB-66: la eliminan su Dueño y la cuenta administradora de la plataforma (CB-07); nadie más */
+/**
+ * La eliminan su Dueño, su Administrador (CB-94, cambia CB-66) y la cuenta
+ * administradora de la plataforma (CB-07); nadie más. La base pone la misma regla
+ * (puede_eliminar_finca, migración 113).
+ */
 function usePuedeEliminarFinca(finca: FincaBasica) {
   const esAdminPlataforma = useEsAdmin()
+  // El rol real en la finca que se está viendo (undefined mientras llega)
+  const rolFinca = useContext(RolFincaContext)
   const [miId, setMiId] = useState<string | null>(null)
   useEffect(() => {
     let vigente = true
     createClient().auth.getUser().then(({ data: { user } }) => { if (vigente) setMiId(user?.id ?? null) })
     return () => { vigente = false }
   }, [])
-  return esAdminPlataforma || (miId != null && finca.propietario_id === miId)
+  return esAdminPlataforma || (miId != null && finca.propietario_id === miId) || rolFinca === 'administrador' || rolFinca === 'propietario'
 }
 
 /** La zona de peligro: lo que se pierde, escribir el nombre y eliminar. Vacía para quien no puede. */
