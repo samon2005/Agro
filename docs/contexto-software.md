@@ -1,6 +1,6 @@
 # Contexto del software · En Granja
 
-Qué hace la app: pantallas, campos, roles y fórmulas. Describe la app con CB-01 a CB-36 y CB-61 a CB-86 publicados.
+Qué hace la app: pantallas, campos, roles y fórmulas. Describe la app con CB-01 a CB-36, CB-61 a CB-86 y CB-88 a CB-97 publicados.
 
 **Publicado el:** 12 de diciembre de 2026
 
@@ -16,7 +16,9 @@ Qué hace la app: pantallas, campos, roles y fórmulas. Describe la app con CB-0
 - **No se registran fechas futuras.** Días pasados sí, pero nunca antes de la fecha de entrada del lote o grupo.
 - **Un día por lote.** Si el día ya existe, se edita; no se crea otro.
 - **La finca actual** se elige arriba, en el menú. Todo lo que se ve es de esa finca.
-- **Menú lateral** (CB-65; todas las especies y todos los perfiles):
+- **Menú lateral** (CB-65 y CB-95; todas las especies y todos los perfiles):
+  - **Ya no trae el botón Resumen** (CB-95). Al Resumen se llega tocando el **cuadro con el nombre de la finca**, arriba del menú (tiene una flecha y se pone verde cuando se está en el Resumen). También con el menú plegado y en celular (el nombre en la barra de arriba). El Recolector, que no tiene Resumen, ve el nombre sin enlace.
+  - **Cambiar de finca:** quien tiene varias fincas lo hace con **Cambiar de finca**, debajo del nombre.
   - **Computador:** el botón **Plegar menú** (abajo) lo deja solo con los íconos; el mismo botón lo despliega. Plegado se siguen viendo la campana y el nombre de la finca. Por defecto está desplegado.
   - **Celular:** está escondido detrás del botón de las tres rayas. Se abre encima de la pantalla y se cierra solo al elegir una sección. La campana y el nombre de la finca están en la barra de arriba.
   - La app recuerda cómo lo dejó cada persona en cada dispositivo. Plegarlo no cambia las secciones que ve cada perfil.
@@ -54,7 +56,8 @@ Cada persona tiene un rol o una categoría propia en la finca. Solo el administr
 - **Ver dinero** (costos, ventas, precios, utilidad, rentabilidad): Dueño, Administrador, Contador y Asesor. El Zootecnista y el Operario **no ven ni registran dinero** (CB-27): en vacunación, medicación, desinfección, equipos, entrada y tipo de alimento, registrar y cerrar lotes, lotes anteriores, configurar galpón, destete con venta e inventario no les sale ningún campo de costo o precio, y si el campo es obligatorio para los demás, a ellos no se les pide.
 - **Manejar lotes** (registrar aves, cerrar lotes, cambiar la salida, ajustar metas, importar Excel, crear, editar o borrar tipos de alimento de aves, poner o cambiar el consumo de alimento, programar pesajes): Administrador, Zootecnista y Asesor.
 - **Labores con los animales** (CB-30): cada persona inicia y finaliza las suyas. El Administrador y el Zootecnista corrigen las horas de todos.
-- **Dueño y Administrador** (CB-75): tienen los mismos permisos en todas las pantallas, botones y reglas de la base de datos. Solo del Dueño: eliminar personas del equipo, eliminar la finca, cambiar quién es el Dueño y elegir **Cómo usas la app**. En el menú, los dos ven "Tu rol: Dueño" o "Tu rol: Administrador de finca".
+- **Completar tareas** (CB-93): solo la persona designada marca su tarea como hecha (o la vuelve a pendiente). El Dueño y el Administrador las crean, editan, borran y ven su estado, pero no las completan por otros. La base de datos también lo bloquea.
+- **Dueño y Administrador** (CB-75): tienen los mismos permisos en todas las pantallas, botones y reglas de la base de datos. Solo del Dueño: eliminar personas del equipo, cambiar quién es el Dueño y elegir **Cómo usas la app**. Eliminar la finca es de los dos (CB-94). En el menú, los dos ven "Tu rol: Dueño" o "Tu rol: Administrador de finca".
 - **Cómo usas la app** (CB-75; solo el Dueño, en el menú, debajo del nombre de la finca): **Ver resultados y también registrar** (por defecto) o **Solo ver resultados**.
   - Con **Solo ver resultados** el menú muestra Resumen, Reportes, Finanzas, Ventas de la finca y Equipo. No salen los botones de registrar, editar ni borrar (ventas, encargos, precios, costos, clientes), ni el registro de la finca por pasos.
   - Equipo y la Zona de peligro siguen, porque son del Dueño. Resumen conserva el botón Datos de la finca.
@@ -62,10 +65,10 @@ Cada persona tiene un rol o una categoría propia en la finca. Solo el administr
   - Si la finca no tiene Administrador, al elegirla avisa que nadie más podrá registrar.
   - Es una vista, no quita permisos: vale solo para el Dueño, en esa finca, y vuelve a todo al cambiarla.
 - **Eliminar personas del equipo:** solo el Dueño (CB-08).
-- **Eliminar fincas** (CB-66): el Dueño, en su propia finca, y la cuenta administradora de la plataforma, en las fincas a su cargo. El Administrador y los demás perfiles no ven el botón.
+- **Eliminar fincas** (CB-66 y CB-94): el Dueño y el **Administrador** de la finca, y la cuenta administradora de la plataforma, en las fincas a su cargo. Los demás perfiles no ven el botón. La base de datos tiene la misma regla.
 - **Registro de la finca por pasos** (CB-62, CB-71 y CB-79, sección 4): lo ven el Dueño y el Administrador (el Dueño no, si eligió Solo ver resultados).
 - **Configurar la finca** (datos de la finca, galpones, naves, precios del huevo, parámetros): solo el Dueño y el Administrador.
-  - El Dueño y el Administrador guardan todo lo de esta lista. El Administrador no puede cambiar quién es el Dueño ni eliminar la finca.
+  - El Dueño y el Administrador guardan todo lo de esta lista. El Administrador no puede cambiar quién es el Dueño.
   - Al sacar las aves de un galpón, la casilla **Usar estos días para los próximos lotes** (vacío sanitario) solo les sale al Dueño y al Administrador.
 - **Parámetros de cerdos:** no los ve el Operario.
 - **Alertas de cerdos:** el Administrador y el Asesor ven todas. El Operario y el Zootecnista ven las de su trabajo diario (las marcadas para el encargado).
@@ -84,7 +87,7 @@ Cada persona tiene un rol o una categoría propia en la finca. Solo el administr
 
 **Orden del registro en una finca de aves ponedoras** (CB-62, CB-63 y CB-67): información de la finca → alimento → lotes. El equipo de trabajo (las personas) se agrega en cualquier momento, y los equipos (las máquinas) también, pero no son parte de la guía. La guía sale en Resumen (sección 4).
 
-**Eliminar finca** (CB-07 y CB-66; todas las especies): en Resumen, arriba a la derecha, botón **Eliminar finca**. También está en Resumen → Datos de la finca → **Zona de peligro**, al final de la ventana. Lo ven el Dueño, en su propia finca, y la cuenta administradora de la plataforma, en las fincas que tiene a cargo. Muestra lo que se pierde (lotes, registros diarios, ventas y personas) y pide escribir el nombre de la finca; si no coincide, no elimina. Se borra para siempre, con todo lo de la finca, y desaparece para todos. Si la persona tiene más fincas, la app pasa a otra.
+**Eliminar finca** (CB-07, CB-66 y CB-94; todas las especies): en Resumen, arriba a la derecha, botón **Eliminar finca**. También está en Resumen → Datos de la finca → **Zona de peligro**, al final de la ventana. Lo ven el Dueño y el Administrador de la finca, y la cuenta administradora de la plataforma, en las fincas que tiene a cargo. No se le avisa al Dueño cuando la elimina el Administrador. Muestra lo que se pierde (lotes, registros diarios, ventas y personas) y pide escribir el nombre de la finca; si no coincide, no elimina. Se borra para siempre, con todo lo de la finca, y desaparece para todos. Si la persona tiene más fincas, la app pasa a otra.
 
 **Galpones y finca / Naves y finca** (botón en la sección de cada especie; solo el Administrador)
 - **Aves:** galpones con su área en m².
@@ -118,7 +121,7 @@ Cada persona tiene un rol o una categoría propia en la finca. Solo el administr
   - Las personas que ya estaban en una sola finca cuentan como que ya entraron. Las que están en varias cuentan cuando vuelvan a abrir la finca.
 - **Lo que se bloquea:** Alimento espera al paso 1 (sección 12) y Galpones espera al alimento (sección 5). Equipo de trabajo no espera a nadie.
 
-La portada de la finca. De arriba abajo:
+La portada de la finca. Se abre tocando el nombre de la finca en el menú (CB-95). De arriba abajo:
 1. **Pendientes de la finca:** las alertas.
 2. **Cifras:** animales en la finca, huevos hoy (aves), alimento hoy, postura de hoy (aves), mortalidad y utilidad del mes (solo quien ve dinero).
 3. **Dinero:** ingresos y costos (solo quien ve dinero).
@@ -629,7 +632,8 @@ Pestañas: Producción, Ambiental, Sanitario, Ventas, Finanzas, Equipos y Estad�
 
 **Alimento (toda la finca)**
 - **Espera a la información de la finca** (CB-62; solo aves ponedoras): si a la finca le falta la ubicación o un galpón, sale **"Completa la información de la finca primero"**, dice qué falta y trae el botón **Datos de la finca** (Dueño y Administrador). A los demás les dice que avisen al Dueño o al Administrador. Una finca que ya tiene alimento o lotes no se bloquea.
-- **Sin alimento** (CB-82; aves): si la finca no tiene ningún alimento activo, arriba de la pestaña Alimento (de la finca y de cada galpón) sale en grande **Registrar alimento** con "Registra el primer alimento para seguir con los lotes". Abre la misma ventana de + Tipo de alimento. Quien no puede crear alimento lee "Avisa al Administrador o Zootecnista para que registre el alimento". Con un alimento activo desaparece.
+- **Sin alimento** (CB-82 y CB-96; aves): si la finca no tiene ningún alimento activo, la pestaña Alimento (de la finca y de cada galpón) es una **pantalla completa**, con el mismo estilo de Galpones sin alimento: ícono, **"Aún no hay alimento registrado"**, "Registra el primer alimento para seguir con los lotes" y el botón grande **Registrar alimento**, que abre la misma ventana de + Tipo de alimento. Quien no puede crear alimento lee "Avisa al Administrador o Zootecnista para que registre el alimento", sin botón. Con un alimento activo vuelve la pantalla normal.
+  - Si la finca tiene alimentos, pero todos desactivados, cuenta como sin alimento. En Alimento de la finca sale además **Ver los alimentos desactivados**, para volver a activarlos.
 - Bodega, tipos de alimento y consumo de cada galpón o corral. El consumo vigente se descuenta solo cada día.
 - **+ Tipo de alimento:** en aves se usa aunque la finca no tenga lotes, y solo lo ven Administrador, Zootecnista y Asesor (CB-63); el Operario ve la lista sin botones para crear, editar o borrar. Campos: nombre, marca, tipo, proteína, grasa, calcio, fósforo, **Energía metabolizable (kcal/kg)** (CB-34; opcional; 0 o negativo no guarda), precio por bulto (solo quien ve dinero) y peso del bulto. La lista de alimentos muestra los nutrientes: "Proteína 16,5 % · Calcio 4 % · … · EM 2.750 kcal/kg". La EM todavía no entra al balance nutricional.
 - **Registrar entrada** (Inventario de Alimento; CB-69 y CB-70): **Proveedor** (CB-83, reemplaza CB-80): sale **vacío**. Al tocarlo o escribir sugiere los proveedores de la finca que coinciden, el usado hace menos primero, y al tocar uno se pone; debajo, **Recientes** para elegir con un toque. Nada viene puesto. Uno nuevo queda recordado ("Nuevo: queda recordado para las próximas veces"). Escrito casi igual a uno recordado (mayúsculas, tildes, espacios) se guarda como el recordado. Ya no está **Dejar como predeterminado**. La lista empezó con los proveedores de las entradas viejas. **Número de factura** (opcional) sale debajo del proveedor en las entradas y en Movimiento de bultos.
@@ -641,6 +645,10 @@ Pestañas: Producción, Ambiental, Sanitario, Ventas, Finanzas, Equipos y Estad�
 - **Agregar categoría:** botón arriba. Pide el nombre; no deja repetir ni crear "Huevos" o "Alimento". Sale como un cuadro nuevo, vacío.
 - **+ Agregar ítem a [categoría]:** desde la pestaña de la categoría ya la trae elegida. El formulario ya no crea categorías.
 - Avisa stock bajo y lo que vence en 30 días.
+- **Sin nada registrado** (CB-97): si la finca no tiene ningún ítem ni ningún equipo, la pestaña General es una pantalla completa (como la de Alimento): **"Aún no hay nada en el inventario"**, "Agrega tu primer ítem: fármacos, insumos, objetos o equipos" y el botón grande **Agregar ítem**, que abre el formulario de siempre.
+  - Una categoría vacía (por ejemplo Fármacos) muestra lo mismo, más corto: "Aún no hay nada en Fármacos" y **Agregar ítem a Fármacos**.
+  - Con un ítem o un equipo, General vuelve a la vista normal.
+  - Todos los que ven Inventario agregan ítems. El Dueño en "Solo ver resultados" lee "Avisa al Administrador o Zootecnista para que agregue el inventario", sin botón.
 
 **Calendario** (CB-32; en el menú y en la pantalla dice "Calendario"; antes "Calendario sanitario"; sale en fincas con aves)
 - Todas las fechas de la finca, **programadas y hechas**: vacunas y siguientes dosis, tratamientos y retiros, dosis por aplicar, eventos clínicos, desinfecciones, **visitas del veterinario**, **pesajes** (hechos y programados), cambios de alimento, inicio de postura, entradas, salidas, vacío sanitario y **ventas** (de huevo y de aves, **sin valores**, para todo el equipo).
@@ -675,10 +683,21 @@ Pestañas: Producción, Ambiental, Sanitario, Ventas, Finanzas, Equipos y Estad�
 - **Primera entrada:** quien entra con la contraseña temporal va a **"Pon tu contraseña"** y no puede usar la app hasta poner una suya (mínimo 8 caracteres, repetida). Después entra directo.
 - **Código de la finca** (CB-20): ya no ocupa la pantalla; se abre con el botón **Código de la finca**. Cada código lleva rol o categoría, vence en (1, 7 o 30 días, o sin vencer) y cuántas personas. Cada código se puede Pausar o **Borrar**. Quien ya entró con un código sigue en la finca.
 - **Crear cuenta con código:** si el correo ya tiene cuenta, dice "Ya existe una cuenta con ese correo" y que entre por Iniciar sesión.
+- **Turnos** (CB-88 a CB-91; todas las especies): **+ Registrar turno** pide:
+  - **Persona \*:** la lista muestra el nombre (CB-88). Si dos se llaman igual, sale también su rol y su correo. Solo salen las personas activas.
+  - **Desde:** no se escribe (CB-90). Es la **fecha de inicio del trabajo** de la persona (ver Nómina → Contrato), de solo lectura. En término fijo dice además hasta cuándo (el fin del contrato). Si a la persona le falta esa fecha, dice "Falta su fecha de inicio del trabajo" con el enlace **Completarla**, y no guarda el turno.
+  - **Días del turno \*:** siete botones, de **Lunes** a **Domingo**, que se activan y desactivan al tocarlos. Sin ningún día marcado no guarda.
+  - **Entrada \*** y **Salida** (CB-91; antes "Hora inicio" y "Hora fin") y **Área**.
+  - El turno se repite cada semana en los días marcados, desde el inicio del trabajo. En término fijo llega hasta el fin del contrato; en los demás, no tiene fin. Una persona puede tener varios turnos (por ejemplo, uno de mañana entre semana y otro de tarde el sábado). Los festivos no se manejan aparte.
+  - La lista dice "Lun, Mié y Vie · desde el 14 dic 2026" y "Entrada 06:00 · Salida 14:00". Cada turno tiene un botón para borrarlo.
+  - Los turnos de antes, de una sola fecha, se conservan y dicen "Solo el 3 dic 2026".
+  - En Nómina, los días y las horas cuentan cada día de turno dentro del periodo elegido.
 - **Tareas:** con galpón o nave, hora, urgencia, repetición diaria o semanal (al completarla se crea la siguiente) y **Descripción** (CB-21; antes "Notas"), que la persona ve en Mis tareas. Filtros Hoy y atrasadas, Próximas, Hechas y Todas.
-  - **¿Es una labor con los animales?** (CB-30): Recolección, Vacunación, Pesaje, Desinfección, Tratamiento, Otra labor con los animales, o "No, es otra tarea". Se propone sola por lo que se escribe ("Vacunar el galpón" → Vacunación) y se puede cambiar. La tarea que se repite conserva su labor.
-  - Las tareas que son una labor no se chulean: tienen los botones **Iniciar …** y **Finalizar …**. Al finalizar, la tarea queda hecha. Las demás tareas siguen con su casilla.
-  - **Ya se hizo, sin medir:** marca la tarea hecha sin horas. No cuenta en los promedios.
+  - **Asignar a \*** (CB-93): obligatorio al crear o editar una tarea ("Elige a quién se le asigna la tarea"). Las tareas viejas sin designado las sigue completando cualquiera del equipo.
+  - **Quién la completa** (CB-93): solo la persona designada, desde Mis tareas (o desde Tareas si es ella misma, por ejemplo el Administrador con una tarea suya). El Dueño y el Administrador ven un círculo con el estado (vacío o con chulo), sin casilla.
+  - **Labor con los animales** (CB-30 y CB-92): ya no se pregunta "¿Es una labor con los animales?". La app la reconoce sola por lo que dice la tarea ("Vacunar el galpón" → Vacunación; también recolección, pesaje, desinfección y tratamiento), sin mostrar nada al crearla. La tarea que se repite y las tareas viejas conservan su labor.
+  - Las tareas que son una labor no se chulean: tienen los botones **Iniciar …** y **Finalizar …**, solo para la persona designada. Al finalizar, la tarea queda hecha. Las demás tareas tienen su casilla.
+  - **Ya se hizo, sin medir:** marca la tarea hecha sin horas. Solo la ve la persona designada (CB-93). No cuenta en los promedios.
   - **La inicié por error:** borra el inicio y la tarea vuelve a estar pendiente.
   - **Una labor a la vez por persona:** al iniciar otra sale "Ya tienes una labor en curso: finalízala antes de iniciar otra". La que quedó abierta otro día no bloquea las de hoy.
   - **Si olvida Finalizar:** la labor queda en curso y sale en rojo en Tareas y en la campana desde las 6:00 p. m. Si la finaliza otro día, la app le pregunta a qué hora terminó y queda marcada "hora de fin escrita después".
@@ -690,12 +709,15 @@ Pestañas: Producción, Ambiental, Sanitario, Ventas, Finanzas, Equipos y Estad�
     - Todavía no se cruza con la producción: cada labor guarda el lote de aves del galpón para hacerlo después.
   - **Pago** (solo quien ve dinero): Contrato y pago, Toca pagar, Pagado, Saldo y el botón **Pagar** (monto y "pago completo"; acepta pagos por partes y avisa si se paga de más). **Saldo = toca pagar − pagado** en el periodo elegido.
   - **Pago atrasado:** sale cuando el periodo ya terminó y queda saldo.
-  - **Contrato a término fijo** (CB-61; todas las especies): pide **Fecha de inicio** y **Fecha de fin**, las dos obligatorias (Agregar persona y Editar). Si el inicio es después del fin, no guarda: "La fecha de inicio no puede ser después de la fecha de fin". El mismo día sí se acepta (1 día).
+  - **Fecha de inicio del trabajo** (CB-89; todas las especies y **todos los tipos de contrato**, también "Sin anotar"): obligatoria en Agregar persona y en Editar ("Pon la fecha de inicio del trabajo"). Es el día en que la persona empezó o empieza a trabajar, distinto del día en que se registró en la app: se acepta una fecha pasada o futura. Es la misma fecha de inicio de CB-61, ahora para todos.
+    - Sale en Pago ("Inicio del trabajo: 14 dic 2026"), en el Excel de Pago (columna Empieza) y en el perfil de la persona (Mis tareas). Es la fecha desde la que corren sus turnos (CB-90).
+    - Las personas que ya estaban sin esa fecha la piden la próxima vez que se edite a la persona.
+  - **Contrato a término fijo** (CB-61): además pide **Fecha de fin**, obligatoria. Si el inicio es después del fin, no guarda: "La fecha de inicio no puede ser después de la fecha de fin". El mismo día sí se acepta (1 día).
     - En Pago sale "1 feb 2026 → 31 ene 2027 · 12 meses". La duración cuenta el primer y el último día, en meses y días.
-    - Los contratos viejos sin inicio siguen igual ("Termina: …" o "Vencido el …") y piden la fecha de inicio la próxima vez que se edite a la persona.
-    - El contrato indefinido no pide fechas. Las fechas las ve quien ve Pago.
+    - Los contratos viejos sin inicio siguen igual ("Termina: …" o "Vencido el …") hasta que se edite a la persona.
+    - Las fechas las ve quien ve Pago y la propia persona en su perfil.
   - Los pagos de nómina todavía no entran a Finanzas.
-- **Mis tareas** (Operario, Zootecnista, Recolector): su perfil, turnos y tareas, con los botones Iniciar y Finalizar (CB-30). El Zootecnista ve además **Labores del equipo, últimos 15 días**, para corregir las horas.
+- **Mis tareas** (Operario, Zootecnista, Recolector): su perfil (con su **Inicio del trabajo**), su calendario de turnos (los días de la semana, Entrada y Salida) y sus tareas, con la casilla y los botones Iniciar y Finalizar (CB-30). El Zootecnista ve además **Labores del equipo, últimos 15 días**, para corregir las horas.
 
 **Arrancar con datos viejos** (Administrador): asistente para cargar el historial de una finca (lotes, cerdas, partos) sin ventas.
 
@@ -750,7 +772,7 @@ Cada una se contesta con sí/no o con A/B. Entre paréntesis, lo que hace la app
 
 **Siguen abiertas, de CB-07 a CB-36**
 
-15. **CB-07 y CB-66 · Eliminar finca:** ahora que el Dueño también puede, ¿A) se borra para siempre o B) se archiva unos días y se puede recuperar? (Hoy: A)
+15. **CB-07, CB-66 y CB-94 · Eliminar finca:** ahora que el Dueño y el Administrador también pueden, ¿A) se borra para siempre o B) se archiva unos días y se puede recuperar? (Hoy: A)
 16. **CB-10 · Pestaña "Equipos" de las máquinas:** ¿le cambiamos el nombre para no confundirla con "Equipo" (las personas)? Sí / No (Hoy: no)
 17. **CB-11 · Cargo viejo:** ¿pasamos el cargo que ya tenía cada persona a una categoría propia? Sí / No (Hoy: no; se guarda pero no se ve)
 18. **CB-12 · Operario general:** ¿A) ve lo mismo que hoy (Resumen, Galpones/Naves, Huevos de la finca, Alimento, Inventario, Calendario, Historial, Mis tareas) o B) solo Galpones/Naves y Mis tareas? (Hoy: A)
@@ -798,3 +820,18 @@ Cada una se contesta con sí/no o con A/B. Entre paréntesis, lo que hace la app
 54. **CB-84 · Paso 2:** ¿basta con crear el alimento, sin su primera entrada a bodega? Sí / No (Hoy: sí)
 55. **CB-85 · Vacunas que traen:** ¿se saca de "Datos de origen del lote (opcional)" para que se vea sin abrir nada? Sí / No (Hoy: no)
 56. **CB-86 · Guía Lohmann en levante:** el manual oficial no trae consumo, mortalidad ni uniformidad por semana de la 1 a la 18. ¿A) se deja así o B) mandas otro manual (PDF) con esos datos para cargarlos? (Hoy: A)
+
+**De CB-88 a CB-97**
+
+57. **CB-89 · Contrato por obra o por días:** ¿necesita algo más que la fecha de inicio del trabajo? Sí, qué / No (Hoy: no)
+58. **CB-90 · Festivos:** ¿los turnos manejan los festivos aparte? Sí / No (Hoy: no)
+59. **CB-90 · Varios turnos por persona:** ¿está bien un turno por grupo de días (por ejemplo, mañana entre semana y tarde el sábado)? Sí / No (Hoy: sí)
+60. **CB-92 · Labor sin preguntar:** ¿está bien que la app reconozca la labor por el nombre de la tarea, sin mostrar nada? Sí / No, que se vea qué labor reconoció (Hoy: sí, sin mostrar)
+61. **CB-93 · Corregir las horas:** ¿el Administrador y el Zootecnista siguen corrigiendo las horas de las labores de otros? Sí / No (Hoy: sí, queda "corregida por …")
+62. **CB-93 · Tareas viejas sin designado:** ¿A) las completa cualquiera del equipo o B) hay que asignarlas primero? (Hoy: A; las nuevas ya piden a quién)
+63. **CB-94 · Eliminar personas del equipo:** ¿el Administrador también puede (CB-08)? Sí / No (Hoy: no, solo el Dueño)
+64. **CB-94 · Aviso al Dueño:** ¿se le avisa al Dueño cuando el Administrador elimina la finca? Sí / No (Hoy: no)
+65. **CB-95 · Otras especies:** ¿está bien quitar Resumen del menú también en cerdos y pollo? Sí / No (Hoy: sí, en todas)
+66. **CB-96 · Textos:** ¿están bien "Aún no hay alimento registrado" y "Registra el primer alimento para seguir con los lotes"? Sí / No, cuáles (Hoy: esos)
+67. **CB-97 · Inventario vacío:** ¿está bien que cuente como vacío solo si no hay ítems ni equipos? Sí / No (Hoy: sí)
+68. **CB-97 · Quién agrega ítems:** ¿A) todos los que ven Inventario o B) solo Dueño, Administrador y Zootecnista? (Hoy: A)
