@@ -1,8 +1,8 @@
 # Contexto del software · En Granja
 
-Qué hace la app: pantallas, campos, roles y fórmulas. Describe la app con CB-01 a CB-36, CB-61 a CB-86 y CB-88 a CB-97 publicados.
+Qué hace la app: pantallas, campos, roles y fórmulas. Describe la app con CB-01 a CB-36, CB-61 a CB-86 y CB-88 a CB-100 publicados.
 
-**Publicado el:** 12 de diciembre de 2026
+**Publicado el:** 13 de diciembre de 2026
 
 **Cómo usar este archivo**
 - Cada sección empieza con `##` y su número. Cuando cambie una pantalla, se manda la sección completa con el mismo nombre para reemplazarla.
@@ -278,7 +278,8 @@ Una fila por semana. Las semanas se cuentan desde la entrada en levante y desde 
 ### 6.4 Otras pestañas del galpón
 - **Alimento:** tipos de alimento, entradas a bodega, consumo diario y programa de alimentación por edad. "Ver o cambiar programa": si es la guía oficial, "Hacer el programa de la finca" crea una copia propia que se puede editar.
   - **Registrar consumo** (CB-36 y CB-73): se escribe en **g por ave al día** o en **kg del galpón**. **kg/día = g por ave × aves actuales ÷ 1.000** (990 aves × 115 g = 113,85 kg). En kg muestra los gramos: **g por ave = kg × 1.000 ÷ aves** (100 kg con 990 aves = 101,0 g). Los kg quedan fijos desde ese día hasta el próximo cambio (no se recalculan solos cuando mueren aves).
-  - **Comparación con la guía** (CB-73): con la guía de la línea en la semana de vida de "Rige desde" (promedio del mínimo y el máximo): "Faltan 8,5 g por ave frente a la guía (18,5 g)", "Sobran …" o "Igual a la guía (18,5 g por ave)" si la diferencia es menor de 2 g. No bloquea. Si el galpón tiene guía pero esa semana no trae consumo, dice "La guía de la línea no trae consumo para la semana N: no hay con qué comparar" (CB-86). La guía Lohmann Brown-Classic (manual oficial de jaula, edición 08/20) trae el peso desde la semana 1, pero no el consumo ni la mortalidad por semana en levante (semanas 1 a 18): ahí no hay comparación de consumo.
+  - **Comparación con la guía** (CB-73): con la guía de la línea en la semana de vida de "Rige desde" (promedio del mínimo y el máximo): "Faltan 8,5 g por ave frente a la guía (18,5 g)", "Sobran …" o "Igual a la guía (18,5 g por ave)" si la diferencia es menor de 2 g. No bloquea. Si el galpón tiene guía pero esa semana no trae consumo, dice "La guía de la línea no trae consumo para la semana N: no hay con qué comparar" (CB-86).
+  - **Guía Lohmann Brown-Classic completa** (CB-98, reemplaza lo de CB-86): trae **consumo y peso todas las semanas, de la 1 a la 100**. El consumo de levante (semanas 1 a 19) sale de la **Management Guide Alternative Systems de Lohmann Tierzucht (edición 04/18), tabla 9, columna LB-CLASSIC**: 11, 17, 22, 28, 35, 41, 47, 51, 55, 58, 60, 64, 65, 68, 70, 71, 72, 75 y 81 g/ave/día. Desde la semana 20, el rango de postura de la guía de jaula (Performance Data 08.21): 115–125 g/ave/día, porque esa guía no lo da por semana. El peso, la postura, el peso del huevo y la mortalidad siguen saliendo de la guía de jaula. Los lotes Lohmann nuevos y los que ya existían usan la guía completa; lo registrado no cambia. La guía anterior queda en la lista como **"Respaldo · Lohmann Brown-Classic (guía anterior, sin consumo en levante)"**; la app no la propone sola. Ejemplo: lote Lohmann en la semana 4 con 30 g → "Sobran 2,0 g por ave frente a la guía (28 g)".
   - **Orden** (CB-76): Galpón → Alimento → Consumo → Rige desde y Rige hasta. Igual en Registrar aves y en Agregar consumo.
   - **Rige desde** y **Rige hasta** (CB-64): las dos son obligatorias. "Rige hasta" no puede ser antes de "Rige desde". Si se cambia el consumo a mitad de camino, manda la fecha del nuevo.
   - La pestaña muestra "Consumo vigente: 115 g/ave/día · hasta 14 dic". Vencido, dice "El consumo venció el 14 dic: 115 g/ave/día".
@@ -683,13 +684,13 @@ Pestañas: Producción, Ambiental, Sanitario, Ventas, Finanzas, Equipos y Estad�
 - **Primera entrada:** quien entra con la contraseña temporal va a **"Pon tu contraseña"** y no puede usar la app hasta poner una suya (mínimo 8 caracteres, repetida). Después entra directo.
 - **Código de la finca** (CB-20): ya no ocupa la pantalla; se abre con el botón **Código de la finca**. Cada código lleva rol o categoría, vence en (1, 7 o 30 días, o sin vencer) y cuántas personas. Cada código se puede Pausar o **Borrar**. Quien ya entró con un código sigue en la finca.
 - **Crear cuenta con código:** si el correo ya tiene cuenta, dice "Ya existe una cuenta con ese correo" y que entre por Iniciar sesión.
-- **Turnos** (CB-88 a CB-91; todas las especies): **+ Registrar turno** pide:
+- **Turnos** (CB-88 a CB-91, CB-99 y CB-100; todas las especies): **+ Registrar turno** pide:
   - **Persona \*:** la lista muestra el nombre (CB-88). Si dos se llaman igual, sale también su rol y su correo. Solo salen las personas activas.
   - **Desde:** no se escribe (CB-90). Es la **fecha de inicio del trabajo** de la persona (ver Nómina → Contrato), de solo lectura. En término fijo dice además hasta cuándo (el fin del contrato). Si a la persona le falta esa fecha, dice "Falta su fecha de inicio del trabajo" con el enlace **Completarla**, y no guarda el turno.
   - **Días del turno \*:** siete botones, de **Lunes** a **Domingo**, que se activan y desactivan al tocarlos. Sin ningún día marcado no guarda.
-  - **Entrada \*** y **Salida** (CB-91; antes "Hora inicio" y "Hora fin") y **Área**.
+  - **Entrada \*** y **Salida** (CB-91; antes "Hora inicio" y "Hora fin"), por separado. Ya no pide **Área** (CB-100); lo que se había escrito se queda guardado, pero no se muestra.
   - El turno se repite cada semana en los días marcados, desde el inicio del trabajo. En término fijo llega hasta el fin del contrato; en los demás, no tiene fin. Una persona puede tener varios turnos (por ejemplo, uno de mañana entre semana y otro de tarde el sábado). Los festivos no se manejan aparte.
-  - La lista dice "Lun, Mié y Vie · desde el 14 dic 2026" y "Entrada 06:00 · Salida 14:00". Cada turno tiene un botón para borrarlo.
+  - La lista tiene las columnas **Persona**, **Días** y **Horario** (CB-99 y CB-100). **Días**: las siete letras **L M X J V S D** (X es miércoles), con las del turno resaltadas en verde y las demás apagadas; ya no sale la fecha "desde" (está en Nómina → Contrato). **Horario**: entrada y salida juntas, "4:00 am - 5:00 pm" o "6:30 am - 2:30 pm"; sin salida, solo la entrada ("10:00 pm"); si cruza la medianoche se ve igual ("10:00 pm - 6:00 am"). Ya no hay columna Área. Cada turno tiene un botón para borrarlo.
   - Los turnos de antes, de una sola fecha, se conservan y dicen "Solo el 3 dic 2026".
   - En Nómina, los días y las horas cuentan cada día de turno dentro del periodo elegido.
 - **Tareas:** con galpón o nave, hora, urgencia, repetición diaria o semanal (al completarla se crea la siguiente) y **Descripción** (CB-21; antes "Notas"), que la persona ve en Mis tareas. Filtros Hoy y atrasadas, Próximas, Hechas y Todas.
@@ -717,7 +718,7 @@ Pestañas: Producción, Ambiental, Sanitario, Ventas, Finanzas, Equipos y Estad�
     - Los contratos viejos sin inicio siguen igual ("Termina: …" o "Vencido el …") hasta que se edite a la persona.
     - Las fechas las ve quien ve Pago y la propia persona en su perfil.
   - Los pagos de nómina todavía no entran a Finanzas.
-- **Mis tareas** (Operario, Zootecnista, Recolector): su perfil (con su **Inicio del trabajo**), su calendario de turnos (los días de la semana, Entrada y Salida) y sus tareas, con la casilla y los botones Iniciar y Finalizar (CB-30). El Zootecnista ve además **Labores del equipo, últimos 15 días**, para corregir las horas.
+- **Mis tareas** (Operario, Zootecnista, Recolector): su perfil (con su **Inicio del trabajo**), su calendario de turnos (los días con su letra y el Horario, como en Turnos) y sus tareas, con la casilla y los botones Iniciar y Finalizar (CB-30). El Zootecnista ve además **Labores del equipo, últimos 15 días**, para corregir las horas.
 
 **Arrancar con datos viejos** (Administrador): asistente para cargar el historial de una finca (lotes, cerdas, partos) sin ventas.
 
@@ -819,7 +820,7 @@ Cada una se contesta con sí/no o con A/B. Entre paréntesis, lo que hace la app
 53. **CB-83 · Listas de proveedores:** ¿A) separadas (alimento y Proveedor o incubadora) o B) una sola? (Hoy: A)
 54. **CB-84 · Paso 2:** ¿basta con crear el alimento, sin su primera entrada a bodega? Sí / No (Hoy: sí)
 55. **CB-85 · Vacunas que traen:** ¿se saca de "Datos de origen del lote (opcional)" para que se vea sin abrir nada? Sí / No (Hoy: no)
-56. **CB-86 · Guía Lohmann en levante:** el manual oficial no trae consumo, mortalidad ni uniformidad por semana de la 1 a la 18. ¿A) se deja así o B) mandas otro manual (PDF) con esos datos para cargarlos? (Hoy: A)
+56. **CB-86 · Guía Lohmann en levante:** ya no aplica; CB-98 carga el consumo de la semana 1 a la 19.
 
 **De CB-88 a CB-97**
 
@@ -835,3 +836,11 @@ Cada una se contesta con sí/no o con A/B. Entre paréntesis, lo que hace la app
 66. **CB-96 · Textos:** ¿están bien "Aún no hay alimento registrado" y "Registra el primer alimento para seguir con los lotes"? Sí / No, cuáles (Hoy: esos)
 67. **CB-97 · Inventario vacío:** ¿está bien que cuente como vacío solo si no hay ítems ni equipos? Sí / No (Hoy: sí)
 68. **CB-97 · Quién agrega ítems:** ¿A) todos los que ven Inventario o B) solo Dueño, Administrador y Zootecnista? (Hoy: A)
+
+**De CB-98 a CB-100**
+69. **CB-98 · Variedad:** ¿tus aves son Lohmann Brown-Classic? Sí / No, son Brown-Lite (la misma tabla trae los valores de Lite) (Hoy: Classic)
+70. **CB-98 · Semana 19 a 20:** la guía pasa de 81 g (semana 19, levante) a 115–125 g (semana 20, postura). ¿Está bien así? Sí / No (Hoy: sí)
+71. **CB-98 · Respaldo:** ¿se deja la guía anterior en la lista como respaldo? Sí / No, quitarla (Hoy: sí)
+72. **CB-99 · Letras:** ¿te sirven L, M, X, J, V, S, D (X = miércoles)? Sí / No, cuáles (Hoy: sí)
+73. **CB-99 · Formulario:** ¿los botones para elegir los días también con una letra? Sí / No (Hoy: no, nombre completo)
+74. **CB-100 · Área:** ¿está bien quitarla también del formulario? Sí / No (Hoy: sí)
