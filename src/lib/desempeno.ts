@@ -64,11 +64,23 @@ export interface TareaD { operario_id: string | null; fecha: string; estado: str
 export interface TurnoD { operario_id: string; fecha: string; hora_inicio: string; hora_fin: string | null; dias_semana?: number[] | null }
 
 /** Los días de la semana de los turnos (CB-90), de lunes a domingo */
-export const DIAS_SEMANA: { n: number; corto: string; largo: string }[] = [
-  { n: 1, corto: 'Lun', largo: 'Lunes' }, { n: 2, corto: 'Mar', largo: 'Martes' }, { n: 3, corto: 'Mié', largo: 'Miércoles' },
-  { n: 4, corto: 'Jue', largo: 'Jueves' }, { n: 5, corto: 'Vie', largo: 'Viernes' }, { n: 6, corto: 'Sáb', largo: 'Sábado' },
-  { n: 7, corto: 'Dom', largo: 'Domingo' },
+export const DIAS_SEMANA: { n: number; letra: string; corto: string; largo: string }[] = [
+  { n: 1, letra: 'L', corto: 'Lun', largo: 'Lunes' }, { n: 2, letra: 'M', corto: 'Mar', largo: 'Martes' },
+  { n: 3, letra: 'X', corto: 'Mié', largo: 'Miércoles' }, { n: 4, letra: 'J', corto: 'Jue', largo: 'Jueves' },
+  { n: 5, letra: 'V', corto: 'Vie', largo: 'Viernes' }, { n: 6, letra: 'S', corto: 'Sáb', largo: 'Sábado' },
+  { n: 7, letra: 'D', corto: 'Dom', largo: 'Domingo' },
 ]
+
+/** "16:00" → "4:00 pm"; "06:30" → "6:30 am" (CB-100) */
+export function horaAmPm(hora: string): string {
+  const [h, m] = hora.split(':').map(Number)
+  return `${h % 12 === 0 ? 12 : h % 12}:${String(m ?? 0).padStart(2, '0')} ${h < 12 ? 'am' : 'pm'}`
+}
+
+/** El horario de un turno: "4:00 am - 5:00 pm"; sin salida, solo la entrada */
+export function textoHorario(inicio: string, fin: string | null): string {
+  return fin ? `${horaAmPm(inicio)} - ${horaAmPm(fin)}` : horaAmPm(inicio)
+}
 
 /** 1 = lunes … 7 = domingo, de una fecha YYYY-MM-DD */
 export function diaSemana(fecha: string): number {

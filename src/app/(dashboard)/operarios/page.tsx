@@ -24,7 +24,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { Skeleton } from '@/components/ui/skeleton'
 import { cn } from '@/lib/utils'
-import { DIAS_SEMANA, textoDias } from '@/lib/desempeno'
+import { DIAS_SEMANA, textoHorario } from '@/lib/desempeno'
+import DiasTurno from '@/components/agro/operarios/DiasTurno'
 import { Ic } from '@/components/ui/icon'
 
 type Operario = { id: string; full_name: string | null; cargo: string | null; activo: boolean; email: string | null; pago_monto: number | null; pago_periodo: string | null; rol: RolFinca; categoria_id?: string | null; tipo_contrato?: string | null; fecha_inicio_contrato?: string | null; fecha_fin_contrato?: string | null; contrasena_temporal?: string | null }
@@ -62,7 +63,7 @@ export default function OperariosPage() {
   const [verClave, setVerClave] = useState<Record<string, boolean>>({})
 
   // CB-90: el turno arranca en el inicio del trabajo de la persona y se repite en los días marcados
-  const TURNO_VACIO = { operario_id: '', dias: [] as number[], hora_inicio: '', hora_fin: '', area: '' }
+  const TURNO_VACIO = { operario_id: '', dias: [] as number[], hora_inicio: '', hora_fin: '' }
   const [formTurno, setFormTurno] = useState(TURNO_VACIO)
   const [showFormTurno, setShowFormTurno] = useState(false)
   const [saving, setSaving] = useState(false)
@@ -133,7 +134,6 @@ export default function OperariosPage() {
       dias_semana: [...formTurno.dias].sort(),
       hora_inicio: formTurno.hora_inicio,
       hora_fin: formTurno.hora_fin || null,
-      area: formTurno.area || null,
     })
     setSaving(false)
     if (error) { toast.error('No se pudo guardar el turno'); return }
@@ -150,12 +150,10 @@ export default function OperariosPage() {
     setTurnos(prev => prev.filter(x => x.id !== t.id))
   }
 
-  /** "Lun, Mié y Vie · desde 14 dic" (y hasta el fin del contrato a término fijo); los de antes, su fecha */
+  /** Los días con su letra (CB-99), sin la fecha de inicio; los turnos de antes, su fecha */
   function cuandoTurno(t: Turno) {
-    if (!t.dias_semana?.length) return `Solo el ${fmt(t.fecha)}`
-    const op = operarios.find(o => o.id === t.operario_id)
-    const fin = op?.tipo_contrato === 'fijo' ? op.fecha_fin_contrato : null
-    return `${textoDias(t.dias_semana)} · desde el ${fmt(t.fecha)}${fin ? ` hasta el ${fmt(fin)}` : ''}`
+    if (!t.dias_semana?.length) return <span className="text-gray-500">Solo el {fmt(t.fecha)}</span>
+    return <DiasTurno dias={t.dias_semana} />
   }
 
   function nombreOperario(id: string | null) {
@@ -379,10 +377,9 @@ export default function OperariosPage() {
                           })}
                         </div>
                       </div>
-                      <div className="grid grid-cols-3 gap-3 sm:col-span-2">
+                      <div className="grid grid-cols-2 gap-3 sm:col-span-2">
                         <div className="space-y-1"><Label className="text-xs">Entrada *</Label><Input type="time" value={formTurno.hora_inicio} onChange={e => setFormTurno(p => ({ ...p, hora_inicio: e.target.value }))} /></div>
                         <div className="space-y-1"><Label className="text-xs">Salida</Label><Input type="time" value={formTurno.hora_fin} onChange={e => setFormTurno(p => ({ ...p, hora_fin: e.target.value }))} /></div>
-                        <div className="space-y-1"><Label className="text-xs">Área</Label><Input placeholder="Ej: Aves" value={formTurno.area} onChange={e => setFormTurno(p => ({ ...p, area: e.target.value }))} /></div>
                       </div>
                     </div>
                   )
@@ -399,14 +396,13 @@ export default function OperariosPage() {
               <div className="py-10 text-center text-gray-400"><p className="text-3xl mb-2"><Ic n="reloj" /></p><p>Sin turnos registrados</p></div>
             ) : (
               <Table>
-                <TableHeader><TableRow><TableHead>Persona</TableHead><TableHead>Días</TableHead><TableHead>Entrada y salida</TableHead><TableHead>Área</TableHead><TableHead></TableHead></TableRow></TableHeader>
+                <TableHeader><TableRow><TableHead>Persona</TableHead><TableHead>Días</TableHead><TableHead>Horario</TableHead><TableHead></TableHead></TableRow></TableHeader>
                 <TableBody>
                   {turnos.map(t => (
                     <TableRow key={t.id}>
                       <TableCell className="text-sm font-medium">{nombreOperario(t.operario_id)}</TableCell>
                       <TableCell className="text-sm">{cuandoTurno(t)}</TableCell>
-                      <TableCell className="text-sm text-gray-500">Entrada {t.hora_inicio.slice(0, 5)}{t.hora_fin ? ` · Salida ${t.hora_fin.slice(0, 5)}` : ''}</TableCell>
-                      <TableCell className="text-sm text-gray-500">{t.area ?? '—'}</TableCell>
+                      <TableCell className="whitespace-nowrap text-sm text-gray-600">{textoHorario(t.hora_inicio, t.hora_fin)}</TableCell>
                       <TableCell>
                         <button onClick={() => borrarTurno(t)} className="rounded-md p-1.5 text-gray-400 hover:bg-red-50 hover:text-red-600" title="Borrar turno"><Ic n="borrar" className="size-4" /></button>
                       </TableCell>

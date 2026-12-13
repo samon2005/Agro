@@ -12,7 +12,8 @@ import { hoyLocal } from '@/lib/fechas'
 import { sumarDias } from '@/lib/cierreSemanal'
 import { useRolFinca, useNombreCategoria, usePermisos } from '@/components/agro/RolProvider'
 import { NOMBRE_ROL } from '@/lib/roles'
-import { textoDias } from '@/lib/desempeno'
+import { textoHorario } from '@/lib/desempeno'
+import DiasTurno from './DiasTurno'
 
 type Perfil = { full_name: string | null; cargo: string | null; pago_monto: number | null; pago_periodo: string | null; tipo_contrato: string | null; fecha_inicio_contrato: string | null; fecha_fin_contrato: string | null }
 type Turno = { id: string; fecha: string; hora_inicio: string; hora_fin: string | null; area: string | null; dias_semana: number[] | null }
@@ -95,18 +96,15 @@ export default function MiPerfilOperario({ fincaId }: Props) {
             <div className="py-10 text-center text-gray-400"><p className="text-3xl mb-2"><Ic n="reloj" /></p><p>Sin turnos asignados</p></div>
           ) : (
             <Table>
-              <TableHeader><TableRow><TableHead>Días</TableHead><TableHead>Entrada y salida</TableHead><TableHead>Área</TableHead></TableRow></TableHeader>
+              <TableHeader><TableRow><TableHead>Días</TableHead><TableHead>Horario</TableHead></TableRow></TableHeader>
               <TableBody>
                 {turnos.map(t => (
                   <TableRow key={t.id}>
                     <TableCell className="text-sm">
-                      {/* CB-90: el turno se repite cada semana en sus días */}
-                      {t.dias_semana?.length
-                        ? `${textoDias(t.dias_semana)} · desde el ${fmt(t.fecha)}${perfil?.tipo_contrato === 'fijo' && perfil.fecha_fin_contrato ? ` hasta el ${fmt(perfil.fecha_fin_contrato)}` : ''}`
-                        : `Solo el ${fmt(t.fecha)}`}
+                      {/* CB-99: los días con su letra; el inicio del trabajo va arriba, en su tarjeta */}
+                      {t.dias_semana?.length ? <DiasTurno dias={t.dias_semana} /> : `Solo el ${fmt(t.fecha)}`}
                     </TableCell>
-                    <TableCell className="text-sm text-gray-500">Entrada {t.hora_inicio.slice(0, 5)}{t.hora_fin ? ` · Salida ${t.hora_fin.slice(0, 5)}` : ''}</TableCell>
-                    <TableCell className="text-sm text-gray-500">{t.area ?? '—'}</TableCell>
+                    <TableCell className="whitespace-nowrap text-sm text-gray-600">{textoHorario(t.hora_inicio, t.hora_fin)}</TableCell>
                   </TableRow>
                 ))}
               </TableBody>
