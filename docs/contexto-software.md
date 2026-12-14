@@ -1,6 +1,6 @@
 # Contexto del software · En Granja
 
-Qué hace la app: pantallas, campos, roles y fórmulas. Describe la app con CB-01 a CB-36, CB-61 a CB-86 y CB-88 a CB-100 publicados.
+Qué hace la app: pantallas, campos, roles y fórmulas. Describe la app con CB-01 a CB-36, CB-61 a CB-86 y CB-88 a CB-105 publicados.
 
 **Publicado el:** 13 de diciembre de 2026
 
@@ -194,7 +194,7 @@ Registrar aves se abre desde un galpón vacío con el botón **Registrar aves**;
 - "Vender en postura" son gallinas que se venden a mitad de la postura. "Solo postura" es "¿Cómo llegan las aves? → Ya en postura".
 - Los lotes que ya existen conservan las metas que se pidieron al registrarlos.
 
-**Botón Metas** (CB-14 y CB-77; en Producción; no sale en un galpón en preparación). Dos partes y un solo **Guardar metas**:
+**Botón Metas** (CB-14, CB-77 y CB-102; arriba en Producción, con **cualquier lote**, también en levante). Antes no salía mientras el lote estaba en levante (estado "preparación"), que es el estado en que queda al registrar las aves: por eso no se veía. Lo editan quienes manejan lotes (Dueño, Administrador, Zootecnista, Asesor); los demás lo consultan. Si el lote aún no tiene inicio de postura, Postura por semana lo dice. Dos partes y un solo **Guardar metas**:
 - **Metas del lote:** las de la tabla de arriba según el propósito. Al lado, "Guía X" y **Usar** donde la guía tiene el dato (postura en el pico, huevos por ave alojada).
 - **Postura por semana:** la postura esperada de cada semana con la guía al lado ("Guía X %") y **Volver a la guía** por semana. Va de 0 a 100 %: fuera de eso no guarda.
 - Con el lote cerrado o sin permiso de manejar lotes, solo se ve.
@@ -278,7 +278,8 @@ Una fila por semana. Las semanas se cuentan desde la entrada en levante y desde 
 ### 6.4 Otras pestañas del galpón
 - **Alimento:** tipos de alimento, entradas a bodega, consumo diario y programa de alimentación por edad. "Ver o cambiar programa": si es la guía oficial, "Hacer el programa de la finca" crea una copia propia que se puede editar.
   - **Registrar consumo** (CB-36 y CB-73): se escribe en **g por ave al día** o en **kg del galpón**. **kg/día = g por ave × aves actuales ÷ 1.000** (990 aves × 115 g = 113,85 kg). En kg muestra los gramos: **g por ave = kg × 1.000 ÷ aves** (100 kg con 990 aves = 101,0 g). Los kg quedan fijos desde ese día hasta el próximo cambio (no se recalculan solos cuando mueren aves).
-  - **Comparación con la guía** (CB-73): con la guía de la línea en la semana de vida de "Rige desde" (promedio del mínimo y el máximo): "Faltan 8,5 g por ave frente a la guía (18,5 g)", "Sobran …" o "Igual a la guía (18,5 g por ave)" si la diferencia es menor de 2 g. No bloquea. Si el galpón tiene guía pero esa semana no trae consumo, dice "La guía de la línea no trae consumo para la semana N: no hay con qué comparar" (CB-86).
+  - **Semana de la guía** (CB-101, en toda la app: Registrar aves, Agregar consumo, Registrar día, Pesajes, Radar, metas, Programa de alimentación y Calendario): **semana = días de edad ÷ 7, redondeando hacia arriba, mínimo 1**. Días 0 a 7 = semana 1; 106 a 112 = semana 16; desde 113 = semana 17. Un lote que llega con **16 semanas** está en la **semana 16** (antes la app usaba la 17). Lo guardado no cambia; solo la comparación.
+  - **Comparación con la guía** (CB-73 y CB-101): con la guía de la línea en la semana de vida de "Rige desde" (promedio del mínimo y el máximo), y dice qué semana usó: "Faltan 8,5 g por ave frente a la guía (18,5 g, semana 3)", "Sobran …" o "Igual a la guía (18,5 g por ave)" si la diferencia es menor de 2 g. No bloquea. Si el galpón tiene guía pero esa semana no trae consumo, dice "La guía de la línea no trae consumo para la semana N: no hay con qué comparar" (CB-86).
   - **Guía Lohmann Brown-Classic completa** (CB-98, reemplaza lo de CB-86): trae **consumo y peso todas las semanas, de la 1 a la 100**. El consumo de levante (semanas 1 a 19) sale de la **Management Guide Alternative Systems de Lohmann Tierzucht (edición 04/18), tabla 9, columna LB-CLASSIC**: 11, 17, 22, 28, 35, 41, 47, 51, 55, 58, 60, 64, 65, 68, 70, 71, 72, 75 y 81 g/ave/día. Desde la semana 20, el rango de postura de la guía de jaula (Performance Data 08.21): 115–125 g/ave/día, porque esa guía no lo da por semana. El peso, la postura, el peso del huevo y la mortalidad siguen saliendo de la guía de jaula. Los lotes Lohmann nuevos y los que ya existían usan la guía completa; lo registrado no cambia. La guía anterior queda en la lista como **"Respaldo · Lohmann Brown-Classic (guía anterior, sin consumo en levante)"**; la app no la propone sola. Ejemplo: lote Lohmann en la semana 4 con 30 g → "Sobran 2,0 g por ave frente a la guía (28 g)".
   - **Orden** (CB-76): Galpón → Alimento → Consumo → Rige desde y Rige hasta. Igual en Registrar aves y en Agregar consumo.
   - **Rige desde** y **Rige hasta** (CB-64): las dos son obligatorias. "Rige hasta" no puede ser antes de "Rige desde". Si se cambia el consumo a mitad de camino, manda la fecha del nuevo.
@@ -687,10 +688,11 @@ Pestañas: Producción, Ambiental, Sanitario, Ventas, Finanzas, Equipos y Estad�
 - **Turnos** (CB-88 a CB-91, CB-99 y CB-100; todas las especies): **+ Registrar turno** pide:
   - **Persona \*:** la lista muestra el nombre (CB-88). Si dos se llaman igual, sale también su rol y su correo. Solo salen las personas activas.
   - **Desde:** no se escribe (CB-90). Es la **fecha de inicio del trabajo** de la persona (ver Nómina → Contrato), de solo lectura. En término fijo dice además hasta cuándo (el fin del contrato). Si a la persona le falta esa fecha, dice "Falta su fecha de inicio del trabajo" con el enlace **Completarla**, y no guarda el turno.
-  - **Días del turno \*:** siete botones, de **Lunes** a **Domingo**, que se activan y desactivan al tocarlos. Sin ningún día marcado no guarda.
-  - **Entrada \*** y **Salida** (CB-91; antes "Hora inicio" y "Hora fin"), por separado. Ya no pide **Área** (CB-100); lo que se había escrito se queda guardado, pero no se muestra.
+  - **Días del turno \*:** siete botones con la letra, **L M X J V S D** (CB-103), que se activan y desactivan al tocarlos; al pasar el mouse dicen el día completo. Sin ningún día marcado no guarda.
+  - **Entrada \*** y **Salida** (CB-91; antes "Hora inicio" y "Hora fin"), por separado. **Se escriben o se pegan** (CB-105): "20", "20:30", "2030", "8 pm" u "8:30 p. m."; al salir del campo queda "8:00 pm" y mientras se escribe muestra "= 8:00 pm". 0 = 12:00 am, 12 = 12:00 pm, 13 a 23 = 1:00 pm a 11:00 pm. Lo que no es hora (letras, 25, 99, minutos de 60 o más) dice "Escribe una hora válida, de 0 a 23" y no guarda. Antes era el campo de hora del navegador, que en 12 horas solo acepta de 1 a 12 y no deja pegar. Ya no pide **Área** (CB-100); lo que se había escrito se queda guardado, pero no se muestra.
   - El turno se repite cada semana en los días marcados, desde el inicio del trabajo. En término fijo llega hasta el fin del contrato; en los demás, no tiene fin. Una persona puede tener varios turnos (por ejemplo, uno de mañana entre semana y otro de tarde el sábado). Los festivos no se manejan aparte.
   - La lista tiene las columnas **Persona**, **Días** y **Horario** (CB-99 y CB-100). **Días**: las siete letras **L M X J V S D** (X es miércoles), con las del turno resaltadas en verde y las demás apagadas; ya no sale la fecha "desde" (está en Nómina → Contrato). **Horario**: entrada y salida juntas, "4:00 am - 5:00 pm" o "6:30 am - 2:30 pm"; sin salida, solo la entrada ("10:00 pm"); si cruza la medianoche se ve igual ("10:00 pm - 6:00 am"). Ya no hay columna Área. Cada turno tiene un botón para borrarlo.
+  - **Editar turno** (CB-104; quien ve Turnos: Dueño y Administrador): el lápiz de cada turno abre el mismo formulario con lo que tenía (la persona no se cambia). Se cambian los días, la entrada y la salida, con las mismas validaciones. **El cambio vale desde hoy**: si el turno ya venía corriendo, el de antes queda cerrado ayer (la Nómina de los días pasados no cambia) y sigue uno nuevo desde hoy; si aún no empezaba, se corrige tal cual. Dice "Turno actualizado". Los turnos viejos de una sola fecha y los de personas desactivadas no tienen lápiz.
   - Los turnos de antes, de una sola fecha, se conservan y dicen "Solo el 3 dic 2026".
   - En Nómina, los días y las horas cuentan cada día de turno dentro del periodo elegido.
 - **Tareas:** con galpón o nave, hora, urgencia, repetición diaria o semanal (al completarla se crea la siguiente) y **Descripción** (CB-21; antes "Notas"), que la persona ve en Mis tareas. Filtros Hoy y atrasadas, Próximas, Hechas y Todas.
@@ -810,7 +812,7 @@ Cada una se contesta con sí/no o con A/B. Entre paréntesis, lo que hace la app
 43. **CB-74 · Calendario:** ¿las vacunas con semana de vida salen programadas en el Calendario? Sí / No (Hoy: no; propuesta para una segunda entrega)
 44. **CB-74 · Lotes en levante:** ¿la comparación también sale en lotes de levante? Sí / No (Hoy: sí)
 45. **CB-75 · Finca sin Administrador:** si el Dueño elige Solo ver resultados, ¿A) solo avisa o B) no lo deja? (Hoy: A)
-46. **CB-77 · Galpón en preparación:** ¿el botón Metas debe salir también ahí? Sí / No (Hoy: no)
+46. **CB-77 · Galpón en preparación:** ya no aplica; con CB-102 el botón Metas sale con cualquier lote.
 47. **CB-79 · Personas en varias fincas:** ¿está bien que cuenten para el paso 4 cuando vuelvan a abrir la finca? Sí / No (Hoy: sí)
 48. **CB-80 · Al elegir un proveedor:** ¿se llena algo más, como el último alimento que se le compró? Sí / No (Hoy: no, solo el nombre)
 49. **CB-80 · Entrada nueva:** ya no aplica; CB-83 la deja vacía.
@@ -844,3 +846,10 @@ Cada una se contesta con sí/no o con A/B. Entre paréntesis, lo que hace la app
 72. **CB-99 · Letras:** ¿te sirven L, M, X, J, V, S, D (X = miércoles)? Sí / No, cuáles (Hoy: sí)
 73. **CB-99 · Formulario:** ¿los botones para elegir los días también con una letra? Sí / No (Hoy: no, nombre completo)
 74. **CB-100 · Área:** ¿está bien quitarla también del formulario? Sí / No (Hoy: sí)
+
+**De CB-101 a CB-105**
+75. **CB-101 · Regla de la semana:** ¿te sirve "semana = días ÷ 7, subiendo" (106 a 112 días = semana 16)? Sí / No (Hoy: sí)
+76. **CB-102 · Por qué no salía:** se escondía con el lote en levante. ¿Lo ves ahora en tu galpón? Sí / No, con qué perfil y en qué galpón
+77. **CB-104 · Desde cuándo vale el cambio:** ¿A) desde hoy, guardando el turno de antes para la Nómina pasada, o B) corrige todo el turno? (Hoy: A)
+78. **CB-104 · Turnos viejos de una sola fecha:** ¿también se editan? Sí / No (Hoy: no, solo se borran)
+79. **CB-105 · Formato:** ¿está bien que al salir del campo quede "8:00 pm" aunque se haya escrito "20"? Sí / No (Hoy: sí)
