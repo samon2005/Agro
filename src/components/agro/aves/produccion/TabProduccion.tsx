@@ -15,6 +15,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import RegistrarProduccionModal from './RegistrarProduccionModal'
 import ConfigurarGalponModal from './ConfigurarGalponModal'
 import MetasLoteModal from './MetasLoteModal'
+import { semanaDeVida } from '@/lib/referencias'
 import HorariosRecoleccion from './HorariosRecoleccion'
 import RevisionCalidadHuevo from './RevisionCalidadHuevo'
 import GraficasPostura from './GraficasPostura'
@@ -630,9 +631,8 @@ export default function TabProduccion({ loteActual, onLoteUpdated, onLoteDeleted
   const semanasCiclo = loteActual.semanas_ciclo_postura ?? null
   const semanasHastaPostura = semanasFaltantesPostura != null ? semanasEnGalpon + 1 + semanasFaltantesPostura : null
   // Levante y venta: el camino es hacia la venta de las pollas, no hacia la postura
-  const semanaVidaLevante = loteActual.fecha_nacimiento
-    ? Math.floor((new Date(fechaVista + 'T00:00:00').getTime() - new Date(loteActual.fecha_nacimiento + 'T00:00:00').getTime()) / (7 * MS_DIA)) + 1
-    : null
+  // CB-101: la misma semana de la guía que usa toda la app
+  const semanaVidaLevante = semanaDeVida(loteActual.fecha_nacimiento, fechaVista)
   const diasParaVenta = loteActual.fecha_salida_programada
     ? Math.round((new Date(loteActual.fecha_salida_programada + 'T00:00:00').getTime() - new Date(fechaVista + 'T00:00:00').getTime()) / MS_DIA)
     : null
@@ -675,12 +675,12 @@ export default function TabProduccion({ loteActual, onLoteUpdated, onLoteDeleted
           </p>
         </div>
         <div className="flex w-full flex-wrap gap-2 sm:w-auto">
-          {/* CB-14: las metas propias del lote, a la vista (en levante todavía no hay postura) */}
-          {loteActual.estado !== 'preparacion' && (
-            <Button onClick={() => setMetasOpen(true)} variant="outline">
-              <Ic n="meta" /> Metas
-            </Button>
-          )}
+          {/* CB-14 y CB-102: las metas propias del lote, a la vista. Antes se escondían
+              mientras el lote estaba en levante (estado "preparacion"), que es justo
+              cuando se registran las aves; ahora salen con cualquier lote. */}
+          <Button onClick={() => setMetasOpen(true)} variant="outline">
+            <Ic n="meta" /> Metas
+          </Button>
           {/* Configurar e importar: en celular, en "Más" */}
           {manejarLotes && (
             <AccionesResponsive>

@@ -260,7 +260,8 @@ export default function CrearLoteModal({ open, onClose, fincaId, galpones, ocupa
   const linea = form.linea_genetica === OTRA ? form.linea_otra.trim() : form.linea_genetica
   const facturadas = Number(form.aves_facturadas) || 0
   // Lo que la guía dice que come un ave a la edad con que llega, para todo el galpón
-  const semanaLlegada = fechaNacimiento ? Math.max(1, Math.floor(edadASemanas(Number(form.edad) || 0, form.edad_unidad)) + 1) : null
+  // CB-101: la misma regla de toda la app (16 semanas = semana 16; 113 días = semana 17)
+  const semanaLlegada = fechaNacimiento ? semanaDeVida(fechaNacimiento, form.fecha_inicio) : null
   const filaGuiaLlegada = semanaLlegada != null ? referencia.get(semanaLlegada) : undefined
   const gramosGuia = filaGuiaLlegada?.consumo_min_g != null && filaGuiaLlegada?.consumo_max_g != null
     ? (Number(filaGuiaLlegada.consumo_min_g) + Number(filaGuiaLlegada.consumo_max_g)) / 2
@@ -591,7 +592,7 @@ export default function CrearLoteModal({ open, onClose, fincaId, galpones, ocupa
                   {form.consumo_modo === 'kg' && gAveConsumo != null && <>= <strong>{gAveConsumo.toLocaleString('es-CO', { maximumFractionDigits: 1 })} g por ave</strong> para {aves.toLocaleString('es-CO')} aves. </>}
                   {consumoGuia != null && !form.consumo && <>La guía dice {gramosGuia!.toLocaleString('es-CO', { maximumFractionDigits: 1 })} g por ave. <button type="button" className="font-medium text-green-800 hover:underline" onClick={() => set('consumo', String(consumoGuia))}>Usar</button></>}
                 </p>
-                <MensajeGuia gAve={gAveConsumo} guia={gramosGuia} semanaSinDato={referencia.size > 0 ? semanaLlegada : null} />
+                <MensajeGuia gAve={gAveConsumo} guia={gramosGuia} semana={referencia.size > 0 ? semanaLlegada : null} />
               </div>
               <div className="col-span-2 space-y-1 sm:col-span-1">
                 <Label htmlFor="lote-consumo-hasta">Rige hasta *</Label>

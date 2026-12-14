@@ -293,7 +293,7 @@ export default function RegistrarConsumoAlimentoModal({
                 {avesActuales <= 0 && <p className="text-xs text-gray-600">El galpón no tiene aves: no se puede pasar a g por ave.</p>}
               </>
             )}
-            <MensajeGuia gAve={gAve} guia={gramosGuia} semanaSinDato={referencia.size > 0 ? semanaGuia : null} />
+            <MensajeGuia gAve={gAve} guia={gramosGuia} semana={referencia.size > 0 ? semanaGuia : null} />
             <p className="text-xs text-gray-400">
               Es el total del galpón por día. En Horarios de alimentación decides cómo se raciona.
             </p>

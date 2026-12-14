@@ -96,9 +96,9 @@ export interface Database {
         Relationships: []
       }
       turnos_operarios: {
-        Row: { id: string; finca_id: string; operario_id: string; fecha: string; hora_inicio: string; hora_fin: string | null; area: string | null; observaciones: string | null; dias_semana: number[] | null; created_at: string }
-        Insert: { id?: string; finca_id: string; operario_id: string; fecha?: string; hora_inicio: string; hora_fin?: string | null; area?: string | null; observaciones?: string | null; dias_semana?: number[] | null; created_at?: string }
-        Update: { id?: string; finca_id?: string; operario_id?: string; fecha?: string; hora_inicio?: string; hora_fin?: string | null; area?: string | null; observaciones?: string | null; dias_semana?: number[] | null; created_at?: string }
+        Row: { id: string; finca_id: string; operario_id: string; fecha: string; hora_inicio: string; hora_fin: string | null; area: string | null; observaciones: string | null; dias_semana: number[] | null; hasta: string | null; created_at: string }
+        Insert: { id?: string; finca_id: string; operario_id: string; fecha?: string; hora_inicio: string; hora_fin?: string | null; area?: string | null; observaciones?: string | null; dias_semana?: number[] | null; hasta?: string | null; created_at?: string }
+        Update: { id?: string; finca_id?: string; operario_id?: string; fecha?: string; hora_inicio?: string; hora_fin?: string | null; area?: string | null; observaciones?: string | null; dias_semana?: number[] | null; hasta?: string | null; created_at?: string }
         Relationships: []
       }
       tareas_operarios: {

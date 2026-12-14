@@ -11,20 +11,16 @@ const MS_DIA = 24 * 60 * 60 * 1000
 export const LINEAS_PONEDORAS = ['Lohmann Brown', 'Isa Brown', 'Hy-Line Brown', 'Bovans Brown', 'Babcock B-380', 'Otra']
 
 /**
- * Semana de vida de las aves en una fecha (1-indexada: los primeros 7 días son
- * la semana 1). Es la semana con que se leen las guías de cada línea.
+ * Semana de vida de las aves en una fecha, como la leen las guías de las líneas
+ * (CB-101): días de edad ÷ 7, redondeando hacia arriba, con mínimo 1. La semana 1
+ * son los días 0 a 7, la 16 los días 106 a 112 y la 17 desde el 113. Así, un
+ * lote que llega con 16 semanas (112 días) está en la semana 16 de la guía.
  */
 export function semanaDeVida(fechaNacimiento: string | null, fecha: string): number | null {
   if (!fechaNacimiento) return null
-  const dias = (new Date(fecha + 'T00:00:00').getTime() - new Date(fechaNacimiento + 'T00:00:00').getTime()) / MS_DIA
+  const dias = Math.round((new Date(fecha + 'T00:00:00').getTime() - new Date(fechaNacimiento + 'T00:00:00').getTime()) / MS_DIA)
   if (dias < 0) return null
-  return Math.floor(dias / 7) + 1
-}
-
-/** Semanas cumplidas de las aves en una fecha (0 = recién nacidas). */
-export function edadEnSemanas(fechaNacimiento: string | null, fecha: string): number | null {
-  const s = semanaDeVida(fechaNacimiento, fecha)
-  return s == null ? null : s - 1
+  return Math.max(1, Math.ceil(dias / 7))
 }
 
 /**
@@ -56,10 +52,10 @@ export function edadAlLlegar(fechaNacimiento: string | null, fechaEntrada: strin
   return dias % 7 === 0 ? { valor: String(dias / 7), unidad: 'semanas' } : { valor: String(dias), unidad: 'dias' }
 }
 
-/** Fecha en que las aves cumplen `semana` de vida (el primer día de esa semana). */
+/** El primer día de la `semana` de vida (CB-101: la semana s empieza en el día 7·(s−1) + 1). */
 export function fechaDeSemanaDeVida(fechaNacimiento: string, semana: number): string {
   const d = new Date(fechaNacimiento + 'T00:00:00')
-  d.setDate(d.getDate() + (semana - 1) * 7)
+  if (semana > 1) d.setDate(d.getDate() + (semana - 1) * 7 + 1)
   return aFechaLocal(d)
 }
 

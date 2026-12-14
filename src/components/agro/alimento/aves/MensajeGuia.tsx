@@ -5,12 +5,13 @@ import { cn } from '@/lib/utils'
  * CB-73: cuánto falta o sobra frente a la guía de la línea, debajo del consumo.
  * CB-86: si el galpón tiene guía pero esa semana no trae consumo (Lohmann en
  * levante), lo dice en vez de no mostrar nada.
+ * CB-101: `semana` es la semana de la guía que se usó; sale en el mensaje.
  */
-export default function MensajeGuia({ gAve, guia, semanaSinDato }: { gAve: number | null; guia: number | null; semanaSinDato?: number | null }) {
-  const m = compararConGuia(gAve, guia)
+export default function MensajeGuia({ gAve, guia, semana }: { gAve: number | null; guia: number | null; semana?: number | null }) {
+  const m = compararConGuia(gAve, guia, semana)
   if (!m) {
-    if (guia == null && semanaSinDato != null && gAve != null && gAve > 0)
-      return <p className="text-xs text-gray-500">La guía de la línea no trae consumo para la semana {semanaSinDato}: no hay con qué comparar.</p>
+    if (guia == null && semana != null && gAve != null && gAve > 0)
+      return <p className="text-xs text-gray-500">La guía de la línea no trae consumo para la semana {semana}: no hay con qué comparar.</p>
     return null
   }
   return (

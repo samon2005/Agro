@@ -61,7 +61,7 @@ export interface TareaD { operario_id: string | null; fecha: string; estado: str
  * Un turno: de una sola fecha (los de antes) o, desde CB-90, repetido cada semana en
  * dias_semana (1 = lunes … 7 = domingo) a partir de su fecha.
  */
-export interface TurnoD { operario_id: string; fecha: string; hora_inicio: string; hora_fin: string | null; dias_semana?: number[] | null }
+export interface TurnoD { operario_id: string; fecha: string; hora_inicio: string; hora_fin: string | null; dias_semana?: number[] | null; hasta?: string | null }
 
 /** Los días de la semana de los turnos (CB-90), de lunes a domingo */
 export const DIAS_SEMANA: { n: number; letra: string; corto: string; largo: string }[] = [
@@ -75,6 +75,28 @@ export const DIAS_SEMANA: { n: number; letra: string; corto: string; largo: stri
 export function horaAmPm(hora: string): string {
   const [h, m] = hora.split(':').map(Number)
   return `${h % 12 === 0 ? 12 : h % 12}:${String(m ?? 0).padStart(2, '0')} ${h < 12 ? 'am' : 'pm'}`
+}
+
+/**
+ * CB-105: lo que se escribe o se pega en una hora del turno, pasado a "HH:MM".
+ * Acepta 24 horas ("20", "20:30", "2030"), y am/pm ("8 pm", "8:30 p. m.").
+ * null si no es una hora (letras, 25, 99, minutos mayores de 59).
+ */
+export function leerHora(texto: string): string | null {
+  const t = texto.toLowerCase().replace(/\./g, '').replace(/\s+/g, '')
+  if (!t) return null
+  const m = t.match(/^(\d{1,2})(?::?(\d{2}))?(am|pm|a|p)?$/)
+  if (!m) return null
+  let h = Number(m[1])
+  const min = m[2] != null ? Number(m[2]) : 0
+  const sufijo = m[3]?.[0]
+  if (min > 59) return null
+  if (sufijo === 'a' || sufijo === 'p') {
+    if (h < 1 || h > 12) return null
+    if (sufijo === 'a') h = h === 12 ? 0 : h
+    else h = h === 12 ? 12 : h + 12
+  } else if (h > 23) return null
+  return `${String(h).padStart(2, '0')}:${String(min).padStart(2, '0')}`
 }
 
 /** El horario de un turno: "4:00 am - 5:00 pm"; sin salida, solo la entrada */
@@ -98,7 +120,8 @@ export function textoDias(dias: number[]): string {
 /**
  * Cada turno convertido en sus días de trabajo entre desde y hasta. El que se repite
  * por días de la semana va desde su fecha y, si la persona tiene contrato a término
- * fijo, hasta el fin del contrato (finDe).
+ * fijo, hasta el fin del contrato (finDe). Un turno editado (CB-104) termina en su
+ * fecha `hasta`.
  */
 export function expandirTurnos(turnos: TurnoD[], desde: string, hasta: string, finDe: (operarioId: string) => string | null = () => null): TurnoD[] {
   const out: TurnoD[] = []
@@ -108,7 +131,8 @@ export function expandirTurnos(turnos: TurnoD[], desde: string, hasta: string, f
       continue
     }
     const fin = finDe(t.operario_id)
-    const tope = fin && fin < hasta ? fin : hasta
+    let tope = fin && fin < hasta ? fin : hasta
+    if (t.hasta && t.hasta < tope) tope = t.hasta
     const d = new Date((t.fecha > desde ? t.fecha : desde) + 'T00:00:00')
     for (;;) {
       const f = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`

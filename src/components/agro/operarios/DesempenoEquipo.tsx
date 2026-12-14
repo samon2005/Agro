@@ -84,7 +84,7 @@ export default function DesempenoEquipo({ fincaId, fincaNombre, operarios }: { f
       supabase.from('tareas_operarios').select('operario_id, fecha, estado, completada_en')
         .eq('finca_id', fincaId).gte('fecha', desde).lte('fecha', hasta).limit(5000),
       // Los turnos por días de la semana (CB-90) empiezan antes del periodo: se traen todos hasta su fin
-      supabase.from('turnos_operarios').select('operario_id, fecha, hora_inicio, hora_fin, dias_semana')
+      supabase.from('turnos_operarios').select('operario_id, fecha, hora_inicio, hora_fin, dias_semana, hasta')
         .eq('finca_id', fincaId).lte('fecha', hasta).limit(5000),
     ]).then(([t, u]) => {
       if (vigente) setDatos({ clave: `${fincaId}|${desde}|${hasta}`, tareas: (t.data ?? []) as TareaD[], turnos: (u.data ?? []) as TurnoD[] })

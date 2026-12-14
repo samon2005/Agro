@@ -56,10 +56,11 @@ export default function MiPerfilOperario({ fincaId }: Props) {
     setUserId(user.id)
     const [perfilRes, turnosRes] = await Promise.all([
       supabase.from('profiles').select('full_name, cargo, pago_monto, pago_periodo, tipo_contrato, fecha_inicio_contrato, fecha_fin_contrato').eq('id', user.id).single(),
-      supabase.from('turnos_operarios').select('id, fecha, hora_inicio, hora_fin, area, dias_semana').eq('finca_id', fincaId).eq('operario_id', user.id).order('fecha', { ascending: false }).limit(30),
+      supabase.from('turnos_operarios').select('id, fecha, hora_inicio, hora_fin, area, dias_semana, hasta').eq('finca_id', fincaId).eq('operario_id', user.id).order('fecha', { ascending: false }).limit(30),
     ])
     setPerfil(perfilRes.data ?? null)
-    setTurnos(turnosRes.data ?? [])
+    // Los turnos que ya terminaron (se editaron, CB-104) no salen
+    setTurnos((turnosRes.data ?? []).filter(t => !t.hasta || t.hasta >= hoyLocal()))
     setLoading(false)
   }, [fincaId, supabase])
 

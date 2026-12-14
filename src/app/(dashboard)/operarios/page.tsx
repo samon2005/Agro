@@ -24,7 +24,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { Skeleton } from '@/components/ui/skeleton'
 import { cn } from '@/lib/utils'
-import { DIAS_SEMANA, textoHorario } from '@/lib/desempeno'
+import { DIAS_SEMANA, horaAmPm, leerHora, textoHorario } from '@/lib/desempeno'
+import { aFechaLocal, hoyLocal } from '@/lib/fechas'
+import HoraTurno from '@/components/agro/operarios/HoraTurno'
 import DiasTurno from '@/components/agro/operarios/DiasTurno'
 import { Ic } from '@/components/ui/icon'
 
@@ -37,7 +39,7 @@ const PERIODO_LABEL: Record<string, string> = {
 function cop(n: number) {
   return n.toLocaleString('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 })
 }
-type Turno = { id: string; operario_id: string; fecha: string; hora_inicio: string; hora_fin: string | null; area: string | null; dias_semana: number[] | null }
+type Turno = { id: string; operario_id: string; fecha: string; hora_inicio: string; hora_fin: string | null; area: string | null; dias_semana: number[] | null; hasta: string | null }
 
 type Tab = 'turnos' | 'tareas' | 'desempeno'
 
@@ -66,6 +68,8 @@ export default function OperariosPage() {
   const TURNO_VACIO = { operario_id: '', dias: [] as number[], hora_inicio: '', hora_fin: '' }
   const [formTurno, setFormTurno] = useState(TURNO_VACIO)
   const [showFormTurno, setShowFormTurno] = useState(false)
+  // CB-104: el turno que se está editando (null = uno nuevo)
+  const [turnoEditar, setTurnoEditar] = useState<Turno | null>(null)
   const [saving, setSaving] = useState(false)
 
   const fetchAll = useCallback(async () => {
@@ -118,28 +122,66 @@ export default function OperariosPage() {
     toast.success(r.tareasSinResponsable ? `Eliminada del equipo. ${r.tareasSinResponsable} tarea${r.tareasSinResponsable === 1 ? '' : 's'} quedó sin responsable: asígnala en Tareas.` : 'Eliminada del equipo')
   }
 
+  function cerrarFormTurno() {
+    setShowFormTurno(false)
+    setTurnoEditar(null)
+    setFormTurno(TURNO_VACIO)
+  }
+
+  function abrirEditarTurno(t: Turno) {
+    setTurnoEditar(t)
+    setFormTurno({
+      operario_id: t.operario_id,
+      dias: t.dias_semana ?? [],
+      hora_inicio: horaAmPm(t.hora_inicio),
+      hora_fin: t.hora_fin ? horaAmPm(t.hora_fin) : '',
+    })
+    setShowFormTurno(true)
+  }
+
   async function guardarTurno(e: React.FormEvent) {
     e.preventDefault()
     if (!fincaActual) return
     const op = operarios.find(o => o.id === formTurno.operario_id)
     if (!op) { toast.error('Elige a la persona'); return }
-    if (!op.fecha_inicio_contrato) { toast.error('Primero completa la fecha de inicio del trabajo de la persona'); return }
+    if (!turnoEditar && !op.fecha_inicio_contrato) { toast.error('Primero completa la fecha de inicio del trabajo de la persona'); return }
     if (formTurno.dias.length === 0) { toast.error('Marca al menos un día de la semana'); return }
-    if (!formTurno.hora_inicio) { toast.error('Pon la hora de entrada'); return }
+    if (!formTurno.hora_inicio.trim()) { toast.error('Pon la hora de entrada'); return }
+    // CB-105: lo escrito o pegado se pasa a HH:MM; lo que no es hora no se guarda
+    const entrada = leerHora(formTurno.hora_inicio)
+    const salida = formTurno.hora_fin.trim() ? leerHora(formTurno.hora_fin) : null
+    if (!entrada || (formTurno.hora_fin.trim() && !salida)) { toast.error('Escribe una hora válida, de 0 a 23'); return }
+    const datos = { dias_semana: [...formTurno.dias].sort(), hora_inicio: entrada, hora_fin: salida }
     setSaving(true)
-    const { error } = await supabase.from('turnos_operarios').insert({
-      finca_id: fincaActual.id,
-      operario_id: op.id,
-      fecha: op.fecha_inicio_contrato,
-      dias_semana: [...formTurno.dias].sort(),
-      hora_inicio: formTurno.hora_inicio,
-      hora_fin: formTurno.hora_fin || null,
-    })
+    let error: unknown = null
+    if (turnoEditar) {
+      // CB-104: si el turno ya venía corriendo, el cambio vale desde hoy: el de
+      // antes se cierra ayer y queda en la Nómina de esos días; si todavía no
+      // empezaba, se corrige tal cual.
+      const hoy = hoyLocal()
+      if (turnoEditar.fecha < hoy) {
+        const ayer = new Date(hoy + 'T00:00:00'); ayer.setDate(ayer.getDate() - 1)
+        const nuevo = await supabase.from('turnos_operarios').insert({
+          finca_id: fincaActual.id, operario_id: turnoEditar.operario_id, fecha: hoy, area: turnoEditar.area, ...datos,
+        }).select('id').single()
+        error = nuevo.error
+        if (!error) {
+          const cierre = await supabase.from('turnos_operarios').update({ hasta: aFechaLocal(ayer) }).eq('id', turnoEditar.id)
+          error = cierre.error
+          if (error && nuevo.data) await supabase.from('turnos_operarios').delete().eq('id', nuevo.data.id)
+        }
+      } else {
+        error = (await supabase.from('turnos_operarios').update(datos).eq('id', turnoEditar.id)).error
+      }
+    } else {
+      error = (await supabase.from('turnos_operarios').insert({
+        finca_id: fincaActual.id, operario_id: op.id, fecha: op.fecha_inicio_contrato!, ...datos,
+      })).error
+    }
     setSaving(false)
     if (error) { toast.error('No se pudo guardar el turno'); return }
-    toast.success('Turno guardado')
-    setShowFormTurno(false)
-    setFormTurno(TURNO_VACIO)
+    toast.success(turnoEditar ? 'Turno actualizado' : 'Turno guardado')
+    cerrarFormTurno()
     fetchAll()
   }
 
@@ -155,6 +197,9 @@ export default function OperariosPage() {
     if (!t.dias_semana?.length) return <span className="text-gray-500">Solo el {fmt(t.fecha)}</span>
     return <DiasTurno dias={t.dias_semana} />
   }
+
+  // Los turnos que ya terminaron (porque se editaron, CB-104) no salen en la lista
+  const turnosVigentes = turnos.filter(t => !t.hasta || t.hasta >= hoyLocal())
 
   function nombreOperario(id: string | null) {
     if (!id) return 'Sin asignar'
@@ -320,11 +365,12 @@ export default function OperariosPage() {
       ) : tab === 'turnos' ? (
         <div className="space-y-3">
           <div className="flex justify-end">
-            <Button variant="outline" className="text-sm" onClick={() => setShowFormTurno(v => !v)}>+ Registrar turno</Button>
+            <Button variant="outline" className="text-sm" onClick={() => { if (showFormTurno && !turnoEditar) cerrarFormTurno(); else { setTurnoEditar(null); setFormTurno(TURNO_VACIO); setShowFormTurno(true) } }}>+ Registrar turno</Button>
           </div>
           {showFormTurno && (
             <Card className="border-green-200"><CardContent className="p-4">
               <form onSubmit={guardarTurno} className="space-y-3">
+                {turnoEditar && <p className="text-sm font-semibold text-gray-900">Editar turno</p>}
                 {(() => {
                   const op = operarios.find(o => o.id === formTurno.operario_id)
                   const fin = op?.tipo_contrato === 'fijo' ? op.fecha_fin_contrato : null
@@ -333,7 +379,7 @@ export default function OperariosPage() {
                       <div className="space-y-1">
                         <Label className="text-xs">Persona *</Label>
                         {/* CB-88: la lista y el campo muestran el nombre, nunca el código */}
-                        <Select value={formTurno.operario_id} onValueChange={v => setFormTurno(p => ({ ...p, operario_id: v ?? '' }))}
+                        <Select disabled={!!turnoEditar} value={formTurno.operario_id} onValueChange={v => setFormTurno(p => ({ ...p, operario_id: v ?? '' }))}
                           items={Object.fromEntries(operarios.map(o => [o.id, o.full_name ?? 'Sin nombre']))}>
                           <SelectTrigger className="w-full"><SelectValue placeholder="Elegir…" /></SelectTrigger>
                           <SelectContent alignItemWithTrigger={false}>
@@ -348,7 +394,13 @@ export default function OperariosPage() {
                       </div>
                       <div className="space-y-1">
                         <Label className="text-xs">Desde</Label>
-                        {!op ? (
+                        {turnoEditar ? (
+                          <p className="py-2 text-sm text-gray-800">
+                            {turnoEditar.fecha < hoyLocal()
+                              ? <>Hoy, {fmt(hoyLocal())} <span className="text-xs text-gray-500">(el cambio vale desde hoy; los días pasados quedan como estaban)</span></>
+                              : fmt(turnoEditar.fecha)}
+                          </p>
+                        ) : !op ? (
                           <p className="py-2 text-sm text-gray-400">El inicio del trabajo de la persona</p>
                         ) : op.fecha_inicio_contrato ? (
                           <p className="py-2 text-sm text-gray-800">
@@ -367,43 +419,47 @@ export default function OperariosPage() {
                           {DIAS_SEMANA.map(d => {
                             const activo = formTurno.dias.includes(d.n)
                             return (
-                              <button key={d.n} type="button" aria-pressed={activo}
+                              <button key={d.n} type="button" aria-pressed={activo} title={d.largo} aria-label={d.largo}
                                 onClick={() => setFormTurno(p => ({ ...p, dias: activo ? p.dias.filter(x => x !== d.n) : [...p.dias, d.n] }))}
-                                className={cn('h-9 min-w-[4.5rem] rounded-lg border px-3 text-sm font-medium transition-colors',
+                                className={cn('size-10 rounded-lg border text-sm font-semibold transition-colors',
                                   activo ? 'border-green-700 bg-green-700 text-white' : 'border-gray-200 bg-white text-gray-600 hover:border-green-300')}>
-                                {d.largo}
+                                {d.letra}
                               </button>
                             )
                           })}
                         </div>
                       </div>
                       <div className="grid grid-cols-2 gap-3 sm:col-span-2">
-                        <div className="space-y-1"><Label className="text-xs">Entrada *</Label><Input type="time" value={formTurno.hora_inicio} onChange={e => setFormTurno(p => ({ ...p, hora_inicio: e.target.value }))} /></div>
-                        <div className="space-y-1"><Label className="text-xs">Salida</Label><Input type="time" value={formTurno.hora_fin} onChange={e => setFormTurno(p => ({ ...p, hora_fin: e.target.value }))} /></div>
+                        <div className="space-y-1"><Label className="text-xs">Entrada *</Label><HoraTurno value={formTurno.hora_inicio} onChange={v => setFormTurno(p => ({ ...p, hora_inicio: v }))} placeholder="Ej: 6:00 am" /></div>
+                        <div className="space-y-1"><Label className="text-xs">Salida</Label><HoraTurno value={formTurno.hora_fin} onChange={v => setFormTurno(p => ({ ...p, hora_fin: v }))} placeholder="Ej: 2:00 pm o 14" /></div>
                       </div>
                     </div>
                   )
                 })()}
                 <div className="flex justify-end gap-2">
-                  <Button type="button" variant="outline" onClick={() => { setShowFormTurno(false); setFormTurno(TURNO_VACIO) }}>Cancelar</Button>
-                  <Button type="submit" disabled={saving} className="bg-green-700 hover:bg-green-800 text-white">{saving ? 'Guardando...' : 'Guardar'}</Button>
+                  <Button type="button" variant="outline" onClick={cerrarFormTurno}>Cancelar</Button>
+                  <Button type="submit" disabled={saving} className="bg-green-700 hover:bg-green-800 text-white">{saving ? 'Guardando...' : turnoEditar ? 'Guardar cambios' : 'Guardar'}</Button>
                 </div>
               </form>
             </CardContent></Card>
           )}
           <Card><CardContent className="p-0">
-            {turnos.length === 0 ? (
+            {turnosVigentes.length === 0 ? (
               <div className="py-10 text-center text-gray-400"><p className="text-3xl mb-2"><Ic n="reloj" /></p><p>Sin turnos registrados</p></div>
             ) : (
               <Table>
                 <TableHeader><TableRow><TableHead>Persona</TableHead><TableHead>Días</TableHead><TableHead>Horario</TableHead><TableHead></TableHead></TableRow></TableHeader>
                 <TableBody>
-                  {turnos.map(t => (
+                  {turnosVigentes.map(t => (
                     <TableRow key={t.id}>
                       <TableCell className="text-sm font-medium">{nombreOperario(t.operario_id)}</TableCell>
                       <TableCell className="text-sm">{cuandoTurno(t)}</TableCell>
                       <TableCell className="whitespace-nowrap text-sm text-gray-600">{textoHorario(t.hora_inicio, t.hora_fin)}</TableCell>
-                      <TableCell>
+                      <TableCell className="whitespace-nowrap">
+                        {/* CB-104: se editan los turnos por días de una persona activa */}
+                        {!!t.dias_semana?.length && operarios.find(o => o.id === t.operario_id)?.activo && (
+                          <button onClick={() => abrirEditarTurno(t)} className="rounded-md p-1.5 text-gray-400 hover:bg-gray-100 hover:text-gray-700" title="Editar turno" aria-label="Editar turno"><Ic n="editar" className="size-4" /></button>
+                        )}
                         <button onClick={() => borrarTurno(t)} className="rounded-md p-1.5 text-gray-400 hover:bg-red-50 hover:text-red-600" title="Borrar turno"><Ic n="borrar" className="size-4" /></button>
                       </TableCell>
                     </TableRow>
