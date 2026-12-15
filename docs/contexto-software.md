@@ -1,8 +1,8 @@
 # Contexto del software · En Granja
 
-Qué hace la app: pantallas, campos, roles y fórmulas. Describe la app con CB-01 a CB-36, CB-61 a CB-86 y CB-88 a CB-105 publicados.
+Qué hace la app: pantallas, campos, roles y fórmulas. Describe la app con CB-01 a CB-36, CB-61 a CB-86 y CB-88 a CB-109 publicados.
 
-**Publicado el:** 13 de diciembre de 2026
+**Publicado el:** 14 de diciembre de 2026
 
 **Cómo usar este archivo**
 - Cada sección empieza con `##` y su número. Cuando cambie una pantalla, se manda la sección completa con el mismo nombre para reemplazarla.
@@ -641,13 +641,25 @@ Pestañas: Producción, Ambiental, Sanitario, Ventas, Finanzas, Equipos y Estad�
 - **Registrar entrada** (Inventario de Alimento; CB-69 y CB-70): **Proveedor** (CB-83, reemplaza CB-80): sale **vacío**. Al tocarlo o escribir sugiere los proveedores de la finca que coinciden, el usado hace menos primero, y al tocar uno se pone; debajo, **Recientes** para elegir con un toque. Nada viene puesto. Uno nuevo queda recordado ("Nuevo: queda recordado para las próximas veces"). Escrito casi igual a uno recordado (mayúsculas, tildes, espacios) se guarda como el recordado. Ya no está **Dejar como predeterminado**. La lista empezó con los proveedores de las entradas viejas. **Número de factura** (opcional) sale debajo del proveedor en las entradas y en Movimiento de bultos.
 - **+ Agregar consumo** (CB-35; Administrador, Zootecnista, Asesor): elige el galpón, el alimento y la cantidad (g por ave al día o kg) sin entrar al galpón. También pide **Rige desde** y **Rige hasta** (CB-64). Queda igual que si se pusiera dentro del galpón (sección 6.4). Avisa si el galpón no tiene aves.
 
-**Inventario** (CB-23 y CB-24)
+**Inventario** (CB-23, CB-24, CB-108 y CB-109)
 - Ya **no** lleva huevo ni alimento: el huevo está en Huevos de la finca y el alimento en Alimento. Tampoco salen sus avisos de stock bajo en la campana.
-- Pestañas: **General**, una por categoría (**Fármacos, Insumos, Objetos** salen siempre, más las que cree la finca), **Otros** (ítems sin categoría, si hay) y **Equipos** (las máquinas; si la finca tiene varias especies, las de la primera).
-- **Agregar categoría:** botón arriba. Pide el nombre; no deja repetir ni crear "Huevos" o "Alimento". Sale como un cuadro nuevo, vacío.
-- **+ Agregar ítem a [categoría]:** desde la pestaña de la categoría ya la trae elegida. El formulario ya no crea categorías.
-- Avisa stock bajo y lo que vence en 30 días.
-- **Sin nada registrado** (CB-97): si la finca no tiene ningún ítem ni ningún equipo, la pestaña General es una pantalla completa (como la de Alimento): **"Aún no hay nada en el inventario"**, "Agrega tu primer ítem: fármacos, insumos, objetos o equipos" y el botón grande **Agregar ítem**, que abre el formulario de siempre.
+- **Cinco categorías fijas** (CB-108), en este orden: **General**, **Fármacos**, **Desinfectantes**, **Empaque**, **Equipos** (las máquinas; si la finca tiene varias especies, las de la primera) e **Insumos generales**; después, las que cree la finca. Ya no están Insumos, Objetos ni Otros: lo que había ahí (y los ítems sin categoría) pasó a Insumos generales.
+- **Campos según la categoría** (CB-108). * = obligatorio; "opcional" sale y puede quedar vacío; "no" ni sale ni avisa:
+
+| Categoría | Ejemplos | Stock mínimo | Vencimiento | Fecha de compra |
+|---|---|---|---|---|
+| Fármacos | vacunas, antibióticos, vitaminas | sí | sí * | sí * |
+| Desinfectantes | desinfectantes, cal, insecticidas, rodenticidas | sí | sí * | opcional |
+| Empaque | bandejas, cubetas, cartones, cajas, bolsas, etiquetas | sí | no | opcional |
+| Equipos | criadoras, ventiladores, bebederos, comederos, nidos, jaulas, herramientas | no | no | con su formulario (fecha de compra y mantenimiento, CB-25) |
+| Insumos generales | cama, gas, dotación y EPP, aseo, repuestos | sí | opcional | opcional |
+
+  - El stock mínimo nunca es obligatorio: en 0 no avisa.
+  - En la pestaña de una categoría, la tabla solo muestra las columnas que usa (Mínimo, Vencimiento, Compra). La nueva columna **Compra** es la fecha de compra; no acepta fechas futuras.
+- **Agregar categoría:** botón arriba. Pide el nombre y **qué datos piden sus ítems** (CB-108): Stock mínimo, Fecha de vencimiento y Fecha de compra, para marcar; los marcados salen opcionales. Sin ninguno marcado, sus ítems solo piden nombre y cantidad. No deja repetir ni crear "Huevos", "Alimento" o "Equipos". Sale como un cuadro nuevo, vacío. Las categorías propias que ya existían siguen pidiendo los tres.
+- **+ Agregar ítem** (CB-109): desde **General**, el formulario empieza por **1. Categoría \*** y sigue con **2. Nombre del ítem \***; los demás campos salen al elegir la categoría y sin categoría no guarda. Debajo de la categoría salen sus ejemplos; sin elegir dice "Si no sabes dónde va, usa Insumos generales". Elegir **Equipos** cierra el formulario y lleva a la pestaña Equipos (+ Registrar equipo). Desde la pestaña de una categoría (**+ Agregar ítem a Fármacos**) ya viene elegida: el título dice "Agregar al Inventario · Fármacos" y empieza por el nombre. Al guardar: "Ítem registrado en Empaque".
+- Avisa stock bajo y lo que vence en 30 días, solo en las categorías que usan ese campo.
+- **Sin nada registrado** (CB-97): si la finca no tiene ningún ítem ni ningún equipo, la pestaña General es una pantalla completa (como la de Alimento): **"Aún no hay nada en el inventario"**, "Agrega tu primer ítem: fármacos, desinfectantes, empaque, equipos o insumos generales" y el botón grande **Agregar ítem**, que abre el formulario de siempre.
   - Una categoría vacía (por ejemplo Fármacos) muestra lo mismo, más corto: "Aún no hay nada en Fármacos" y **Agregar ítem a Fármacos**.
   - Con un ítem o un equipo, General vuelve a la vista normal.
   - Todos los que ven Inventario agregan ítems. El Dueño en "Solo ver resultados" lee "Avisa al Administrador o Zootecnista para que agregue el inventario", sin botón.
@@ -689,7 +701,7 @@ Pestañas: Producción, Ambiental, Sanitario, Ventas, Finanzas, Equipos y Estad�
   - **Persona \*:** la lista muestra el nombre (CB-88). Si dos se llaman igual, sale también su rol y su correo. Solo salen las personas activas.
   - **Desde:** no se escribe (CB-90). Es la **fecha de inicio del trabajo** de la persona (ver Nómina → Contrato), de solo lectura. En término fijo dice además hasta cuándo (el fin del contrato). Si a la persona le falta esa fecha, dice "Falta su fecha de inicio del trabajo" con el enlace **Completarla**, y no guarda el turno.
   - **Días del turno \*:** siete botones con la letra, **L M X J V S D** (CB-103), que se activan y desactivan al tocarlos; al pasar el mouse dicen el día completo. Sin ningún día marcado no guarda.
-  - **Entrada \*** y **Salida** (CB-91; antes "Hora inicio" y "Hora fin"), por separado. **Se escriben o se pegan** (CB-105): "20", "20:30", "2030", "8 pm" u "8:30 p. m."; al salir del campo queda "8:00 pm" y mientras se escribe muestra "= 8:00 pm". 0 = 12:00 am, 12 = 12:00 pm, 13 a 23 = 1:00 pm a 11:00 pm. Lo que no es hora (letras, 25, 99, minutos de 60 o más) dice "Escribe una hora válida, de 0 a 23" y no guarda. Antes era el campo de hora del navegador, que en 12 horas solo acepta de 1 a 12 y no deja pegar. Ya no pide **Área** (CB-100); lo que se había escrito se queda guardado, pero no se muestra.
+  - **Entrada \*** y **Salida** (CB-91; antes "Hora inicio" y "Hora fin"), por separado. Son **campos de hora** (CB-106, reemplaza lo de CB-105): al tocarlos se abre el selector de hora (en el celular, el reloj del teléfono) y debajo se ve la hora con am o pm, por ejemplo **4:00 am** o **5:00 pm**. Se elige o se escribe en el campo (hora, minutos y am/pm). Ya no se escriben números sueltos; al **pegar** una hora ("20", "8 pm", "20:30", con espacios o saltos de línea) la toma bien. Si quedó a medias: "Completa la hora, con minutos y am o pm". Un turno que cruza la medianoche (10:00 pm - 6:00 am) se acepta. Lo mismo al agregar y al editar. Los turnos guardados se ven igual. Ya no pide **Área** (CB-100); lo que se había escrito se queda guardado, pero no se muestra.
   - El turno se repite cada semana en los días marcados, desde el inicio del trabajo. En término fijo llega hasta el fin del contrato; en los demás, no tiene fin. Una persona puede tener varios turnos (por ejemplo, uno de mañana entre semana y otro de tarde el sábado). Los festivos no se manejan aparte.
   - La lista tiene las columnas **Persona**, **Días** y **Horario** (CB-99 y CB-100). **Días**: las siete letras **L M X J V S D** (X es miércoles), con las del turno resaltadas en verde y las demás apagadas; ya no sale la fecha "desde" (está en Nómina → Contrato). **Horario**: entrada y salida juntas, "4:00 am - 5:00 pm" o "6:30 am - 2:30 pm"; sin salida, solo la entrada ("10:00 pm"); si cruza la medianoche se ve igual ("10:00 pm - 6:00 am"). Ya no hay columna Área. Cada turno tiene un botón para borrarlo.
   - **Editar turno** (CB-104; quien ve Turnos: Dueño y Administrador): el lápiz de cada turno abre el mismo formulario con lo que tenía (la persona no se cambia). Se cambian los días, la entrada y la salida, con las mismas validaciones. **El cambio vale desde hoy**: si el turno ya venía corriendo, el de antes queda cerrado ayer (la Nómina de los días pasados no cambia) y sigue uno nuevo desde hoy; si aún no empezaba, se corrige tal cual. Dice "Turno actualizado". Los turnos viejos de una sola fecha y los de personas desactivadas no tienen lápiz.
@@ -711,6 +723,9 @@ Pestañas: Producción, Ambiental, Sanitario, Ventas, Finanzas, Equipos y Estad�
     - **Corregir** (Administrador y Zootecnista): cambia el día, la hora de inicio y la de fin, o la anula. Queda "corregida por …". No acepta horas futuras ni más de 24 horas. El Contador y el Asesor solo las ven.
     - Todavía no se cruza con la producción: cada labor guarda el lote de aves del galpón para hacerlo después.
   - **Pago** (solo quien ve dinero): Contrato y pago, Toca pagar, Pagado, Saldo y el botón **Pagar** (monto y "pago completo"; acepta pagos por partes y avisa si se paga de más). **Saldo = toca pagar − pagado** en el periodo elegido.
+  - **Fecha del pago** (CB-107): Pagar trae **Fecha del pago**, que sale con **hoy**, se cambia a un día pasado y el botón **Hoy** la vuelve a hoy. No acepta fechas futuras ("La fecha del pago no puede ser futura") ni antes del inicio del trabajo de la persona ("Es antes del inicio del trabajo (1 feb 2026)"); la base de datos también lo revisa. Debajo de **Pagado** salen las fechas: "el 10 dic" o "los días 10 dic, 14 dic". El Excel de Pago trae la columna **Fechas de pago**.
+  - El pago cuenta en el **periodo que se está pagando** (el que está elegido al tocar Pagar), aunque su fecha caiga después: así una quincena pagada el día 16 queda saldada.
+  - **Cada pago entra a Finanzas** (CB-107, decisión de José; antes no entraba, CB-22) como costo de **Mano de obra** de **toda la finca**, **en la fecha del pago**, con la descripción "Nómina · María Gómez · del 01/12/2026 al 14/12/2026". Un pago por partes entra parte por parte, cada una en su fecha. Si un pago se corrige o se borra en la base, Finanzas se ajusta solo. Hasta hoy no había pagos anotados, así que no hubo nada viejo que pasar.
   - **Pago atrasado:** sale cuando el periodo ya terminó y queda saldo.
   - **Fecha de inicio del trabajo** (CB-89; todas las especies y **todos los tipos de contrato**, también "Sin anotar"): obligatoria en Agregar persona y en Editar ("Pon la fecha de inicio del trabajo"). Es el día en que la persona empezó o empieza a trabajar, distinto del día en que se registró en la app: se acepta una fecha pasada o futura. Es la misma fecha de inicio de CB-61, ahora para todos.
     - Sale en Pago ("Inicio del trabajo: 14 dic 2026"), en el Excel de Pago (columna Empieza) y en el perfil de la persona (Mis tareas). Es la fecha desde la que corren sus turnos (CB-90).
@@ -853,3 +868,11 @@ Cada una se contesta con sí/no o con A/B. Entre paréntesis, lo que hace la app
 77. **CB-104 · Desde cuándo vale el cambio:** ¿A) desde hoy, guardando el turno de antes para la Nómina pasada, o B) corrige todo el turno? (Hoy: A)
 78. **CB-104 · Turnos viejos de una sola fecha:** ¿también se editan? Sí / No (Hoy: no, solo se borran)
 79. **CB-105 · Formato:** ¿está bien que al salir del campo quede "8:00 pm" aunque se haya escrito "20"? Sí / No (Hoy: sí)
+
+**De CB-106 a CB-109**
+80. **CB-106 · Pegar:** ¿dejamos que se pueda pegar una hora ("20", "8 pm") en el campo de hora? Sí / No (Hoy: sí)
+81. **CB-107 · Periodo del pago:** ¿A) el pago cuenta en el periodo que se está pagando o B) en el periodo de su fecha? (Hoy: A)
+82. **CB-107 · Fecha antes del inicio del trabajo:** ¿A) no deja guardar o B) avisa y deja guardar? (Hoy: A)
+83. **CB-108 · Obligatorios:** ¿está bien que en Fármacos el vencimiento y la fecha de compra sean obligatorios, y en Desinfectantes el vencimiento? Sí / No (Hoy: sí)
+84. **CB-108 · Stock mínimo:** ¿lo hacemos obligatorio en Fármacos, Desinfectantes, Empaque e Insumos generales? Sí / No (Hoy: no; en 0 no avisa)
+85. **CB-108 · Equipos desde General:** ¿está bien que elegir Equipos lleve a la pestaña Equipos con su propio formulario? Sí / No (Hoy: sí)
