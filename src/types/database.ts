@@ -72,15 +72,15 @@ export interface Database {
         Relationships: []
       }
       inventario_categorias: {
-        Row: { id: string; finca_id: string; nombre: string; color: string | null }
-        Insert: { id?: string; finca_id: string; nombre: string; color?: string | null }
-        Update: { id?: string; finca_id?: string; nombre?: string; color?: string | null }
+        Row: { id: string; finca_id: string; nombre: string; color: string | null; campos: string[] | null }
+        Insert: { id?: string; finca_id: string; nombre: string; color?: string | null; campos?: string[] | null }
+        Update: { id?: string; finca_id?: string; nombre?: string; color?: string | null; campos?: string[] | null }
         Relationships: []
       }
       inventario: {
-        Row: { id: string; finca_id: string; categoria_id: string | null; tipo_alimento_aves_id: string | null; instalacion_id: string | null; tipo_alimento_cerdos_id: string | null; tipo_alimento_pollo_id: string | null; nombre: string; descripcion: string | null; unidad_medida: string | null; cantidad_actual: number; cantidad_minima: number; precio_unitario: number | null; proveedor: string | null; fecha_vencimiento: string | null; created_at: string }
-        Insert: { id?: string; finca_id: string; categoria_id?: string | null; tipo_alimento_aves_id?: string | null; instalacion_id?: string | null; tipo_alimento_cerdos_id?: string | null; tipo_alimento_pollo_id?: string | null; nombre: string; descripcion?: string | null; unidad_medida?: string | null; cantidad_actual?: number; cantidad_minima?: number; precio_unitario?: number | null; proveedor?: string | null; fecha_vencimiento?: string | null; created_at?: string }
-        Update: { id?: string; finca_id?: string; categoria_id?: string | null; tipo_alimento_aves_id?: string | null; instalacion_id?: string | null; tipo_alimento_cerdos_id?: string | null; tipo_alimento_pollo_id?: string | null; nombre?: string; descripcion?: string | null; unidad_medida?: string | null; cantidad_actual?: number; cantidad_minima?: number; precio_unitario?: number | null; proveedor?: string | null; fecha_vencimiento?: string | null; created_at?: string }
+        Row: { id: string; finca_id: string; categoria_id: string | null; tipo_alimento_aves_id: string | null; instalacion_id: string | null; tipo_alimento_cerdos_id: string | null; tipo_alimento_pollo_id: string | null; nombre: string; descripcion: string | null; unidad_medida: string | null; cantidad_actual: number; cantidad_minima: number; precio_unitario: number | null; proveedor: string | null; fecha_vencimiento: string | null; fecha_compra: string | null; created_at: string }
+        Insert: { id?: string; finca_id: string; categoria_id?: string | null; tipo_alimento_aves_id?: string | null; instalacion_id?: string | null; tipo_alimento_cerdos_id?: string | null; tipo_alimento_pollo_id?: string | null; nombre: string; descripcion?: string | null; unidad_medida?: string | null; cantidad_actual?: number; cantidad_minima?: number; precio_unitario?: number | null; proveedor?: string | null; fecha_vencimiento?: string | null; fecha_compra?: string | null; created_at?: string }
+        Update: { id?: string; finca_id?: string; categoria_id?: string | null; tipo_alimento_aves_id?: string | null; instalacion_id?: string | null; tipo_alimento_cerdos_id?: string | null; tipo_alimento_pollo_id?: string | null; nombre?: string; descripcion?: string | null; unidad_medida?: string | null; cantidad_actual?: number; cantidad_minima?: number; precio_unitario?: number | null; proveedor?: string | null; fecha_vencimiento?: string | null; fecha_compra?: string | null; created_at?: string }
         Relationships: []
       }
       movimientos_inventario: {

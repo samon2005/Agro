@@ -8,6 +8,7 @@ import { useVerDinero } from '@/components/agro/RolProvider'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
+import { Input } from '@/components/ui/input'
 import { CurrencyInput } from '@/components/ui/currency-input'
 import { desempenoOperario, expandirTurnos, PERIODOS_PAGO, CONTRATOS, duracionContrato, type TareaD, type TurnoD } from '@/lib/desempeno'
 import { NOMBRE_ROL, type RolFinca } from '@/lib/roles'
@@ -31,10 +32,15 @@ type Operario = {
 }
 
 /** Un pago de nómina anotado con el botón Pagar (CB-22, migración 100) */
-type PagoNomina = { perfil_id: string; monto: number; completo: boolean }
+type PagoNomina = { perfil_id: string; monto: number; completo: boolean; fecha: string }
 
 function fechaCorta(f: string) {
   return new Date(f + 'T00:00:00').toLocaleDateString('es-CO', { day: 'numeric', month: 'short', year: 'numeric' }).replace(/ de /g, ' ')
+}
+
+/** "10 dic" */
+function fechaDiaMes(f: string) {
+  return new Date(f + 'T00:00:00').toLocaleDateString('es-CO', { day: 'numeric', month: 'short' }).replace(/ de /g, ' ').replace('.', '')
 }
 
 type Rango = 'semana' | 'quincena' | 'mes' | 'otro'
@@ -96,7 +102,7 @@ export default function DesempenoEquipo({ fincaId, fincaNombre, operarios }: { f
   useEffect(() => {
     if (!verDinero) return
     let vigente = true
-    dbGenerico(createClient()).from('pagos_nomina').select('perfil_id, monto, completo')
+    dbGenerico(createClient()).from('pagos_nomina').select('perfil_id, monto, completo, fecha')
       .eq('finca_id', fincaId).eq('desde', desde).eq('hasta', hasta)
       .then(({ data }) => { if (vigente) setPagos(((data ?? []) as PagoNomina[]).map(p => ({ ...p, monto: Number(p.monto) }))) })
     return () => { vigente = false }
@@ -111,10 +117,12 @@ export default function DesempenoEquipo({ fincaId, fincaNombre, operarios }: { f
       const mios = pagos.filter(p => p.perfil_id === op.id)
       const pagado = mios.reduce((s, p) => s + p.monto, 0)
       const completo = mios.some(p => p.completo)
+      // CB-107: cada pago con su fecha, del más viejo al más nuevo
+      const fechasPago = mios.map(p => p.fecha).sort()
       const saldo = completo || d.pago == null ? 0 : Math.max(0, d.pago - pagado)
       // Atrasado: el periodo ya terminó y quedó saldo sin pagar
       const atrasado = saldo > 0 && hasta < hoy
-      return { op, d, pagado, completo, saldo, atrasado }
+      return { op, d, pagado, completo, saldo, atrasado, fechasPago }
     })
   }, [datos, operarios, pagos, desde, hasta, hoy])
   const imprimir = useRef<HTMLDivElement>(null)
@@ -192,7 +200,7 @@ export default function DesempenoEquipo({ fincaId, fincaNombre, operarios }: { f
               <tr><td colSpan={columnas} className="px-3 py-6 text-center text-gray-400">Cargando…</td></tr>
             ) : filas.length === 0 ? (
               <tr><td colSpan={columnas} className="px-3 py-6 text-center text-gray-400">Sin personas en el equipo</td></tr>
-            ) : filas.map(({ op, d, pagado, completo, saldo, atrasado }) => (
+            ) : filas.map(({ op, d, pagado, completo, saldo, atrasado, fechasPago }) => (
               <tr key={op.id} className={cn('border-b border-gray-50', !op.activo && 'text-gray-400')}>
                 <td className="px-3 py-2.5">
                   <p className="font-medium text-gray-900">
@@ -212,7 +220,9 @@ export default function DesempenoEquipo({ fincaId, fincaNombre, operarios }: { f
                     <td className="px-3 py-2.5 text-right">
                       {d.pago != null ? <><p className="font-medium text-gray-900">{cop(d.pago)}</p><p className="text-xs text-gray-500">{d.comoPago}</p></> : <span className="text-gray-400">—</span>}
                     </td>
-                    <td className="px-3 py-2.5 text-right">{pagado ? cop(pagado) : <span className="text-gray-400">—</span>}</td>
+                    <td className="px-3 py-2.5 text-right">
+                      {pagado ? <><p>{cop(pagado)}</p><p className="text-xs text-gray-500">{fechasPago.length === 1 ? 'el ' : 'los días '}{fechasPago.map(fechaDiaMes).join(', ')}</p></> : <span className="text-gray-400">—</span>}
+                    </td>
                     <td className={cn('px-3 py-2.5 text-right', saldo > 0 && 'font-medium', atrasado && 'text-red-700')}>
                       {completo ? <span className="text-green-700">Pagado</span> : d.pago == null ? <span className="text-gray-400">—</span> : cop(saldo)}
                     </td>
@@ -257,7 +267,7 @@ export default function DesempenoEquipo({ fincaId, fincaNombre, operarios }: { f
           Es un estimado por lo trabajado del {desde} al {hasta}: los sueldos fijos van por los días del periodo, el jornal por los días con turno,
           el pago por hora con las horas de los turnos y el pago por tarea con las tareas hechas. No incluye prestaciones, aportes a salud y
           pensión, horas extra ni recargos: eso lo liquida el contador con los valores de ley del año. Los pagos se anotan para este mismo periodo;
-          sale &quot;Pago atrasado&quot; cuando el periodo ya terminó y quedó saldo.
+          sale &quot;Pago atrasado&quot; cuando el periodo ya terminó y quedó saldo. Cada pago lleva el día en que se hizo y entra a Finanzas como Mano de obra en esa fecha.
         </p>
       )}
 
@@ -268,10 +278,10 @@ export default function DesempenoEquipo({ fincaId, fincaNombre, operarios }: { f
           imprimir={imprimir}
           hojas={() => [verPago ? {
             nombre: 'Pago',
-            columnas: ['Persona', 'Rol', 'Contrato', 'Empieza', 'Termina', 'Forma de pago', 'Monto', 'Toca pagar', 'Cómo se calculó', 'Pagado', 'Saldo', 'Atrasado'],
-            filas: filas.map(({ op, d, pagado, saldo, atrasado }) => [op.full_name ?? '', NOMBRE_ROL[op.rol], nombreContrato(op.tipo_contrato),
+            columnas: ['Persona', 'Rol', 'Contrato', 'Empieza', 'Termina', 'Forma de pago', 'Monto', 'Toca pagar', 'Cómo se calculó', 'Pagado', 'Fechas de pago', 'Saldo', 'Atrasado'],
+            filas: filas.map(({ op, d, pagado, saldo, atrasado, fechasPago }) => [op.full_name ?? '', NOMBRE_ROL[op.rol], nombreContrato(op.tipo_contrato),
               op.fecha_inicio_contrato ?? '', op.tipo_contrato === 'fijo' ? (op.fecha_fin_contrato ?? '') : '', nombrePeriodo(op.pago_periodo), op.pago_monto ?? '', d.pago ?? '', d.comoPago,
-              pagado, saldo, atrasado ? 'Sí' : 'No']),
+              pagado, fechasPago.join(', '), saldo, atrasado ? 'Sí' : 'No']),
           } : {
             nombre: 'Desempeño',
             columnas: ['Persona', 'Rol', 'Tareas asignadas', 'Hechas', 'A tiempo', 'Atrasadas', 'Días', 'Horas'],
@@ -304,14 +314,22 @@ function PagarModal({ fincaId, desde, hasta, op, saldo, onClose, onPagado }: {
   const [monto, setMonto] = useState(String(saldo))
   const [completo, setCompleto] = useState(true)
   const [guardando, setGuardando] = useState(false)
+  // CB-107: el día en que se pagó; sale hoy y se cambia a un día pasado
+  const hoy = hoyLocal()
+  const [fecha, setFecha] = useState(hoy)
   const valor = Number(monto) || 0
+  const inicio = op.fecha_inicio_contrato ?? null
+  const errorFecha = !fecha ? 'Pon la fecha del pago'
+    : fecha > hoy ? 'La fecha del pago no puede ser futura'
+    : inicio && fecha < inicio ? `Es antes del inicio del trabajo (${fechaCorta(inicio)})` : null
 
   async function guardar() {
     if (valor <= 0) { toast.error('Escribe cuánto se pagó'); return }
+    if (errorFecha) { toast.error(errorFecha); return }
     if (valor > saldo && !confirm(`Vas a pagar ${cop(valor)} y el saldo es ${cop(saldo)}. ¿Seguro?`)) return
     setGuardando(true)
     const { error } = await dbGenerico(createClient()).from('pagos_nomina')
-      .insert({ finca_id: fincaId, perfil_id: op.id, desde, hasta, monto: valor, completo: completo || valor >= saldo })
+      .insert({ finca_id: fincaId, perfil_id: op.id, desde, hasta, fecha, monto: valor, completo: completo || valor >= saldo })
     setGuardando(false)
     if (error) { toast.error('No se pudo anotar el pago'); return }
     const queda = Math.max(0, saldo - valor)
@@ -330,6 +348,16 @@ function PagarModal({ fincaId, desde, hasta, op, saldo, onClose, onPagado }: {
           <div className="space-y-1">
             <Label>Cuánto se pagó</Label>
             <CurrencyInput value={monto} onValueChange={v => { setMonto(v); setCompleto((Number(v) || 0) >= saldo) }} />
+          </div>
+          <div className="space-y-1">
+            <Label htmlFor="fecha-pago">Fecha del pago</Label>
+            <div className="flex gap-2">
+              <Input id="fecha-pago" type="date" max={hoy} min={inicio ?? undefined} value={fecha} onChange={e => setFecha(e.target.value)} className="flex-1" aria-invalid={!!errorFecha || undefined} />
+              <Button type="button" size="sm" variant={fecha === hoy ? 'default' : 'outline'} className={cn('shrink-0', fecha === hoy && 'bg-green-700 text-white hover:bg-green-800')} onClick={() => setFecha(hoy)}>Hoy</Button>
+            </div>
+            {errorFecha
+              ? <p className="text-xs text-red-600">{errorFecha}</p>
+              : <p className="text-xs text-gray-500">Entra a Finanzas como Mano de obra en esta fecha.</p>}
           </div>
           <label className="flex cursor-pointer items-center gap-2 text-sm">
             <input type="checkbox" className="size-4 accent-green-700" checked={completo} onChange={e => setCompleto(e.target.checked)} />

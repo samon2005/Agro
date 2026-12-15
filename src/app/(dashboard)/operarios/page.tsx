@@ -18,13 +18,12 @@ import TareasEquipo from '@/components/agro/operarios/TareasEquipo'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
-import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { Skeleton } from '@/components/ui/skeleton'
 import { cn } from '@/lib/utils'
-import { DIAS_SEMANA, horaAmPm, leerHora, textoHorario } from '@/lib/desempeno'
+import { DIAS_SEMANA, leerHora, textoHorario } from '@/lib/desempeno'
 import { aFechaLocal, hoyLocal } from '@/lib/fechas'
 import HoraTurno from '@/components/agro/operarios/HoraTurno'
 import DiasTurno from '@/components/agro/operarios/DiasTurno'
@@ -133,8 +132,8 @@ export default function OperariosPage() {
     setFormTurno({
       operario_id: t.operario_id,
       dias: t.dias_semana ?? [],
-      hora_inicio: horaAmPm(t.hora_inicio),
-      hora_fin: t.hora_fin ? horaAmPm(t.hora_fin) : '',
+      hora_inicio: t.hora_inicio.slice(0, 5),
+      hora_fin: t.hora_fin ? t.hora_fin.slice(0, 5) : '',
     })
     setShowFormTurno(true)
   }
@@ -147,10 +146,10 @@ export default function OperariosPage() {
     if (!turnoEditar && !op.fecha_inicio_contrato) { toast.error('Primero completa la fecha de inicio del trabajo de la persona'); return }
     if (formTurno.dias.length === 0) { toast.error('Marca al menos un día de la semana'); return }
     if (!formTurno.hora_inicio.trim()) { toast.error('Pon la hora de entrada'); return }
-    // CB-105: lo escrito o pegado se pasa a HH:MM; lo que no es hora no se guarda
+    // CB-106: los campos de hora dan HH:MM; se revisa por si el navegador deja algo a medias
     const entrada = leerHora(formTurno.hora_inicio)
     const salida = formTurno.hora_fin.trim() ? leerHora(formTurno.hora_fin) : null
-    if (!entrada || (formTurno.hora_fin.trim() && !salida)) { toast.error('Escribe una hora válida, de 0 a 23'); return }
+    if (!entrada || (formTurno.hora_fin.trim() && !salida)) { toast.error('Completa la hora, con minutos y am o pm'); return }
     const datos = { dias_semana: [...formTurno.dias].sort(), hora_inicio: entrada, hora_fin: salida }
     setSaving(true)
     let error: unknown = null
@@ -430,8 +429,8 @@ export default function OperariosPage() {
                         </div>
                       </div>
                       <div className="grid grid-cols-2 gap-3 sm:col-span-2">
-                        <div className="space-y-1"><Label className="text-xs">Entrada *</Label><HoraTurno value={formTurno.hora_inicio} onChange={v => setFormTurno(p => ({ ...p, hora_inicio: v }))} placeholder="Ej: 6:00 am" /></div>
-                        <div className="space-y-1"><Label className="text-xs">Salida</Label><HoraTurno value={formTurno.hora_fin} onChange={v => setFormTurno(p => ({ ...p, hora_fin: v }))} placeholder="Ej: 2:00 pm o 14" /></div>
+                        <div className="space-y-1"><Label className="text-xs">Entrada *</Label><HoraTurno value={formTurno.hora_inicio} onChange={v => setFormTurno(p => ({ ...p, hora_inicio: v }))} /></div>
+                        <div className="space-y-1"><Label className="text-xs">Salida</Label><HoraTurno value={formTurno.hora_fin} onChange={v => setFormTurno(p => ({ ...p, hora_fin: v }))} /></div>
                       </div>
                     </div>
                   )

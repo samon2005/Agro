@@ -14,7 +14,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { cn } from '@/lib/utils'
 import type { EspecieFinca } from '@/lib/especies'
 import { Ic, type NombreIcono } from '@/components/ui/icon'
-import { esDeInventario, normalizaCategoria, CATEGORIAS_FUERA_DE_INVENTARIO } from '@/lib/inventario'
+import { esDeInventario, normalizaCategoria, CATEGORIAS_FUERA_DE_INVENTARIO, CATEGORIAS_FIJAS, camposDeCategoria, NOMBRES_CAMPO, type CampoInventario } from '@/lib/inventario'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -31,13 +31,14 @@ type Item = {
   precio_unitario: number | null
   proveedor: string | null
   fecha_vencimiento: string | null
+  fecha_compra: string | null
   tipo_alimento_aves_id: string | null
   tipo_alimento_cerdos_id: string | null
   tipo_alimento_pollo_id: string | null
-  inventario_categorias: { nombre: string; color: string } | null
+  inventario_categorias: { nombre: string; color: string; campos: string[] | null } | null
 }
 
-/** Pestaña: General, Equipos, Otros (sin categoría) o "cat:<nombre>" */
+/** Pestaña: General, Equipos o "cat:<nombre>" */
 type Tab = string
 
 const TABLA_EQUIPOS: Record<EspecieFinca, 'equipos_aves' | 'equipos_cerdos' | 'equipos_pollo'> = {
@@ -46,9 +47,9 @@ const TABLA_EQUIPOS: Record<EspecieFinca, 'equipos_aves' | 'equipos_cerdos' | 'e
   pollo_engorde: 'equipos_pollo',
 }
 
-/** CB-24: lo que lleva el Inventario además de los equipos; cada finca agrega sus categorías (CB-23) */
-const CATEGORIAS_BASE = ['Fármacos', 'Insumos', 'Objetos']
-const ICONO_CATEGORIA: Record<string, NombreIcono> = { farmacos: 'medicamento', insumos: 'caja', objetos: 'inventario' }
+/** CB-108: las fijas además de Equipos (que va en su tabla); cada finca agrega sus categorías (CB-23) */
+const CATEGORIAS_BASE = CATEGORIAS_FIJAS.map(c => c.nombre)
+const ICONO_CATEGORIA: Record<string, NombreIcono> = { farmacos: 'medicamento', desinfectantes: 'desinfeccion', empaque: 'huevo', 'insumos generales': 'caja' }
 
 /** El nombre de la categoría de un ítem, normalizado ("medicamentos" cuenta como fármacos); '' si no tiene */
 function categoriaDe(i: Item): string {
@@ -56,14 +57,19 @@ function categoriaDe(i: Item): string {
   return cat === 'medicamentos' ? 'farmacos' : cat
 }
 
+/** Los campos que usa la categoría del ítem (CB-108); lo que no aplica no avisa */
+function camposDe(i: Item) {
+  return camposDeCategoria(i.inventario_categorias?.nombre, i.inventario_categorias?.campos)
+}
+
 function venceEn30(i: Item) {
-  if (!i.fecha_vencimiento) return false
+  if (!i.fecha_vencimiento || camposDe(i).vencimiento === 'no') return false
   const diff = (new Date(i.fecha_vencimiento + 'T00:00:00').getTime() - Date.now()) / (1000 * 60 * 60 * 24)
   return diff <= 30 && diff >= 0
 }
 
 function stockBajo(i: Item) {
-  return i.cantidad_minima > 0 && i.cantidad_actual <= i.cantidad_minima
+  return camposDe(i).stock_minimo !== 'no' && i.cantidad_minima > 0 && i.cantidad_actual <= i.cantidad_minima
 }
 
 export default function InventarioPage() {
@@ -72,7 +78,7 @@ export default function InventarioPage() {
   const { soloVer } = usePermisos()
   const { fincaActual, loading: fincaLoading } = useFinca()
   const [items, setItems] = useState<Item[]>([])
-  const [categoriasDb, setCategoriasDb] = useState<{ id: string; nombre: string }[]>([])
+  const [categoriasDb, setCategoriasDb] = useState<{ id: string; nombre: string; campos: string[] | null }[]>([])
   const [equipos, setEquipos] = useState<{ total: number; falla: number }>({ total: 0, falla: 0 })
   const [loading, setLoading] = useState(false)
   const [modalOpen, setModalOpen] = useState(false)
@@ -91,10 +97,10 @@ export default function InventarioPage() {
     const [{ data }, { data: cats }, eq] = await Promise.all([
       supabase
         .from('inventario')
-        .select('*, inventario_categorias(nombre, color)')
+        .select('*, inventario_categorias(nombre, color, campos)')
         .eq('finca_id', fincaActual.id)
         .order('nombre'),
-      supabase.from('inventario_categorias').select('id, nombre').eq('finca_id', fincaActual.id).order('nombre'),
+      supabase.from('inventario_categorias').select('id, nombre, campos').eq('finca_id', fincaActual.id).order('nombre'),
       especie
         ? supabase.from(TABLA_EQUIPOS[especie]).select('estado').eq('finca_id', fincaActual.id)
         : Promise.resolve({ data: [] as { estado: string }[] }),
@@ -131,22 +137,26 @@ export default function InventarioPage() {
   // Los cuadros: las tres de siempre (aunque estén vacías) y las que haya creado la finca
   const cuadros = [
     ...CATEGORIAS_BASE.map(b => categoriasDb.find(c => normalizaCategoria(c.nombre) === normalizaCategoria(b))?.nombre ?? b),
-    ...categoriasDb.filter(c => !CATEGORIAS_BASE.some(b => normalizaCategoria(b) === normalizaCategoria(c.nombre))).map(c => c.nombre),
+    ...categoriasDb.filter(c => normalizaCategoria(c.nombre) !== 'medicamentos' && !CATEGORIAS_BASE.some(b => normalizaCategoria(b) === normalizaCategoria(c.nombre))).map(c => c.nombre),
   ]
   const claveDe = (nombre: string) => `cat:${normalizaCategoria(nombre)}`
   const porCuadro = (nombre: string) => items.filter(i => categoriaDe(i) === normalizaCategoria(nombre))
-  const sinCategoria = items.filter(i => !categoriaDe(i) || !cuadros.some(c => normalizaCategoria(c) === categoriaDe(i)))
   const cuadroActual = tab.startsWith('cat:') ? cuadros.find(c => claveDe(c) === tab) ?? null : null
 
-  const itemsVista = tab === 'general' ? items : tab === 'otros' ? sinCategoria : cuadroActual ? porCuadro(cuadroActual) : []
+  const itemsVista = tab === 'general' ? items : cuadroActual ? porCuadro(cuadroActual) : []
+  // En una categoría solo salen las columnas de los campos que usa (CB-108)
+  const camposVista = cuadroActual ? camposDeCategoria(cuadroActual, categoriasDb.find(c => normalizaCategoria(c.nombre) === normalizaCategoria(cuadroActual))?.campos) : null
+  const ver = (c: CampoInventario) => !camposVista || camposVista[c] !== 'no'
   const bajos = itemsVista.filter(stockBajo)
   const porVencer = itemsVista.filter(venceEn30)
 
+  // CB-108: Fármacos, Desinfectantes, Empaque, Equipos, Insumos generales y luego las de la finca. Ya no hay Otros.
+  const tabCuadro = (c: string) => ({ id: claveDe(c), label: c, icon: ICONO_CATEGORIA[normalizaCategoria(c)] ?? 'caja' as NombreIcono, cuantos: porCuadro(c).length })
   const TABS: { id: Tab; label: string; icon: NombreIcono; cuantos: number }[] = [
     { id: 'general', label: 'General', icon: 'inventario', cuantos: items.length + equipos.total },
-    ...cuadros.map(c => ({ id: claveDe(c), label: c, icon: ICONO_CATEGORIA[normalizaCategoria(c)] ?? 'caja' as NombreIcono, cuantos: porCuadro(c).length })),
-    ...(sinCategoria.length > 0 ? [{ id: 'otros', label: 'Otros', icon: 'caja' as NombreIcono, cuantos: sinCategoria.length }] : []),
+    ...cuadros.slice(0, 3).map(tabCuadro),
     { id: 'equipos', label: 'Equipos', icon: 'ajustes', cuantos: equipos.total },
+    ...cuadros.slice(3).map(tabCuadro),
   ]
 
   const puedeAgregar = tab !== 'equipos' && !soloVer
@@ -155,7 +165,7 @@ export default function InventarioPage() {
   const vistaVacia = !loading && tab !== 'equipos' && (tab === 'general' ? inventarioVacio : itemsVista.length === 0)
   const avisoSinPermiso = 'Avisa al Administrador o Zootecnista para que agregue el inventario'
   const categoriaSugerida = cuadroActual ?? undefined
-  const nombreCategoria = (i: Item) => cuadros.find(c => normalizaCategoria(c) === categoriaDe(i)) ?? 'Otros'
+  const nombreCategoria = (i: Item) => cuadros.find(c => normalizaCategoria(c) === categoriaDe(i)) ?? 'Sin categoría'
 
   if (fincaLoading) return <PageSkeleton />
 
@@ -166,12 +176,12 @@ export default function InventarioPage() {
         onClose={() => setModalOpen(false)}
         fincaId={fincaActual?.id ?? ''}
         categoriaSugerida={categoriaSugerida}
-        categoriasBase={CATEGORIAS_BASE}
+        onIrAEquipos={() => setTab('equipos')}
         onCreated={fetchInventario}
       />
       {fincaActual && (
         <NuevaCategoriaInventarioModal open={nuevaCategoria} onClose={() => setNuevaCategoria(false)} fincaId={fincaActual.id}
-          existentes={cuadros} onCreada={nombre => { setNuevaCategoria(false); fetchInventario(); setTab(claveDe(nombre)) }} />
+          existentes={[...cuadros, 'Equipos']} onCreada={nombre => { setNuevaCategoria(false); fetchInventario(); setTab(claveDe(nombre)) }} />
       )}
 
       <div className="p-4 md:p-8">
@@ -179,7 +189,7 @@ export default function InventarioPage() {
           <div>
             <h2 className="font-heading text-2xl md:text-3xl font-medium text-gray-900">Gestión de Inventario</h2>
             <p className="mt-1 text-gray-500">
-              {fincaActual ? `Finca: ${fincaActual.nombre} · equipos, objetos, fármacos e insumos` : 'Selecciona una finca'}
+              {fincaActual ? `Finca: ${fincaActual.nombre} · fármacos, desinfectantes, empaque, equipos e insumos generales` : 'Selecciona una finca'}
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
@@ -225,11 +235,11 @@ export default function InventarioPage() {
         vistaVacia ? (
           tab === 'general' ? (
             <PantallaVacia icono="inventario" titulo="Aún no hay nada en el inventario"
-              frase={puedeAgregar ? 'Agrega tu primer ítem: fármacos, insumos, objetos o equipos' : avisoSinPermiso}
+              frase={puedeAgregar ? 'Agrega tu primer ítem: fármacos, desinfectantes, empaque, equipos o insumos generales' : avisoSinPermiso}
               boton={puedeAgregar ? { texto: 'Agregar ítem', onClick: () => setModalOpen(true) } : undefined} />
           ) : (
             <PantallaVacia corta icono={ICONO_CATEGORIA[normalizaCategoria(cuadroActual ?? '')] ?? 'caja'}
-              titulo={`Aún no hay nada en ${cuadroActual ?? 'Otros'}`}
+              titulo={`Aún no hay nada en ${cuadroActual ?? 'esta categoría'}`}
               frase={puedeAgregar ? 'Agrega el primero' : avisoSinPermiso}
               boton={puedeAgregar ? { texto: `Agregar ítem${cuadroActual ? ` a ${cuadroActual}` : ''}`, onClick: () => setModalOpen(true) } : undefined} />
           )
@@ -265,7 +275,7 @@ export default function InventarioPage() {
         <Card>
           <CardHeader>
             <CardTitle className="text-base">
-              {tab === 'general' ? 'Todo el inventario' : tab === 'otros' ? 'Sin categoría' : `${cuadroActual} en inventario`}
+              {tab === 'general' ? 'Todo el inventario' : `${cuadroActual} en inventario`}
             </CardTitle>
           </CardHeader>
           <CardContent>
@@ -289,9 +299,10 @@ export default function InventarioPage() {
                     <TableHead>Nombre</TableHead>
                     {tab === 'general' && <TableHead>Categoría</TableHead>}
                     <TableHead>Cantidad</TableHead>
-                    <TableHead>Mínimo</TableHead>
+                    {ver('stock_minimo') && <TableHead>Mínimo</TableHead>}
                     {verDinero && <TableHead>Precio unit.</TableHead>}
-                    <TableHead>Vencimiento</TableHead>
+                    {ver('vencimiento') && <TableHead>Vencimiento</TableHead>}
+                    {ver('fecha_compra') && <TableHead>Compra</TableHead>}
                     <TableHead>Estado</TableHead>
                     <TableHead></TableHead>
                   </TableRow>
@@ -312,17 +323,20 @@ export default function InventarioPage() {
                         <TableCell className={`font-semibold tabular-nums ${bajo || item.cantidad_actual < 0 ? 'text-red-600' : 'text-gray-900'}`}>
                           {Number(item.cantidad_actual).toLocaleString('es-CO', { maximumFractionDigits: 2 })} {item.unidad_medida ?? ''}
                         </TableCell>
-                        <TableCell className="text-sm text-gray-500">
-                          {item.cantidad_minima > 0 ? `${Number(item.cantidad_minima).toLocaleString('es-CO')} ${item.unidad_medida ?? ''}` : '—'}
-                        </TableCell>
+                        {ver('stock_minimo') && <TableCell className="text-sm text-gray-500">
+                          {camposDe(item).stock_minimo !== 'no' && item.cantidad_minima > 0 ? `${Number(item.cantidad_minima).toLocaleString('es-CO')} ${item.unidad_medida ?? ''}` : '—'}
+                        </TableCell>}
                         {verDinero && (
                           <TableCell className="text-sm">
                             {item.precio_unitario ? `$${item.precio_unitario.toLocaleString('es-CO')}` : '—'}
                           </TableCell>
                         )}
-                        <TableCell className={`text-sm ${vence ? 'font-medium text-orange-600' : 'text-gray-600'}`}>
-                          {item.fecha_vencimiento ? new Date(item.fecha_vencimiento + 'T00:00:00').toLocaleDateString('es-CO') : '—'}
-                        </TableCell>
+                        {ver('vencimiento') && <TableCell className={`text-sm ${vence ? 'font-medium text-orange-600' : 'text-gray-600'}`}>
+                          {item.fecha_vencimiento && camposDe(item).vencimiento !== 'no' ? new Date(item.fecha_vencimiento + 'T00:00:00').toLocaleDateString('es-CO') : '—'}
+                        </TableCell>}
+                        {ver('fecha_compra') && <TableCell className="text-sm text-gray-600">
+                          {item.fecha_compra ? new Date(item.fecha_compra + 'T00:00:00').toLocaleDateString('es-CO') : '—'}
+                        </TableCell>}
                         <TableCell>
                           {bajo ? (
                             <Badge className="bg-red-100 text-red-700">Stock bajo</Badge>
@@ -370,6 +384,8 @@ function NuevaCategoriaInventarioModal({ open, onClose, fincaId, existentes, onC
   open: boolean; onClose: () => void; fincaId: string; existentes: string[]; onCreada: (nombre: string) => void
 }) {
   const [nombre, setNombre] = useState('')
+  // CB-108: qué campos usa la categoría nueva; sin ninguno, solo nombre y cantidad
+  const [campos, setCampos] = useState<CampoInventario[]>([])
   const [guardando, setGuardando] = useState(false)
   async function crear() {
     const n = nombre.trim()
@@ -378,11 +394,12 @@ function NuevaCategoriaInventarioModal({ open, onClose, fincaId, existentes, onC
     if (CATEGORIAS_FUERA_DE_INVENTARIO.includes(clave)) { toast.error(`${n} no va en Inventario: se lleva en su propia pantalla`); return }
     if (existentes.some(e => normalizaCategoria(e) === clave)) { toast.error(`Ya hay una categoría que se llama ${n}`); return }
     setGuardando(true)
-    const { error } = await createClient().from('inventario_categorias').insert({ finca_id: fincaId, nombre: n })
+    const { error } = await createClient().from('inventario_categorias').insert({ finca_id: fincaId, nombre: n, campos })
     setGuardando(false)
     if (error) { toast.error('No se pudo crear la categoría'); return }
     toast.success(`Categoría ${n} creada`)
     setNombre('')
+    setCampos([])
     onCreada(n)
   }
   return (
@@ -391,9 +408,20 @@ function NuevaCategoriaInventarioModal({ open, onClose, fincaId, existentes, onC
         <DialogHeader><DialogTitle>Agregar categoría</DialogTitle></DialogHeader>
         <div className="space-y-1">
           <Label htmlFor="nombre-cat-inv">Nombre</Label>
-          <Input id="nombre-cat-inv" placeholder="Ej: Desinfectantes" maxLength={40} value={nombre} onChange={e => setNombre(e.target.value)}
+          <Input id="nombre-cat-inv" placeholder="Ej: Calefacción" maxLength={40} value={nombre} onChange={e => setNombre(e.target.value)}
             onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); crear() } }} />
           <p className="text-xs text-gray-500">Sale como un cuadro nuevo, vacío, para agregarle sus ítems.</p>
+        </div>
+        <div className="space-y-2">
+          <Label>¿Qué datos piden sus ítems?</Label>
+          {(Object.keys(NOMBRES_CAMPO) as CampoInventario[]).map(c => (
+            <label key={c} className="flex cursor-pointer items-center gap-2 text-sm">
+              <input type="checkbox" className="size-4 accent-green-700" checked={campos.includes(c)}
+                onChange={e => setCampos(prev => e.target.checked ? [...prev, c] : prev.filter(x => x !== c))} />
+              {NOMBRES_CAMPO[c]}
+            </label>
+          ))}
+          <p className="text-xs text-gray-500">Sin ninguno marcado, sus ítems solo piden nombre y cantidad.</p>
         </div>
         <DialogFooter>
           <Button type="button" variant="outline" onClick={onClose}>Cancelar</Button>

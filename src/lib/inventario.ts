@@ -176,3 +176,38 @@ export function esDeInventario(fila: object): boolean {
   const cat = c?.nombre ? normalizaCategoria(c.nombre) : ''
   return !CATEGORIAS_FUERA_DE_INVENTARIO.includes(cat)
 }
+
+/**
+ * CB-108: las categorías fijas del Inventario y los campos que pide cada una.
+ * Equipos se lleva aparte, con su propio formulario (CB-25).
+ * - 'si': se pide; 'opcional': sale y puede quedar vacío; 'no': no sale ni avisa.
+ */
+export type ModoCampo = 'si' | 'opcional' | 'no'
+export type CampoInventario = 'stock_minimo' | 'vencimiento' | 'fecha_compra'
+export type CamposCategoria = Record<CampoInventario, ModoCampo>
+
+export const CATEGORIAS_FIJAS: { nombre: string; ejemplos: string; campos: CamposCategoria }[] = [
+  { nombre: 'Fármacos', ejemplos: 'vacunas, antibióticos, vitaminas', campos: { stock_minimo: 'opcional', vencimiento: 'si', fecha_compra: 'si' } },
+  { nombre: 'Desinfectantes', ejemplos: 'desinfectantes, cal, insecticidas, rodenticidas', campos: { stock_minimo: 'opcional', vencimiento: 'si', fecha_compra: 'opcional' } },
+  { nombre: 'Empaque', ejemplos: 'bandejas, cubetas, cartones, cajas, bolsas, etiquetas', campos: { stock_minimo: 'opcional', vencimiento: 'no', fecha_compra: 'opcional' } },
+  { nombre: 'Insumos generales', ejemplos: 'cama, gas, dotación y EPP, aseo, repuestos', campos: { stock_minimo: 'opcional', vencimiento: 'opcional', fecha_compra: 'opcional' } },
+]
+
+export const NOMBRES_CAMPO: Record<CampoInventario, string> = {
+  stock_minimo: 'Stock mínimo',
+  vencimiento: 'Fecha de vencimiento',
+  fecha_compra: 'Fecha de compra',
+}
+
+/**
+ * Los campos de una categoría: las fijas, según la lista de arriba; las propias de
+ * la finca, los que se marcaron al crearlas (todos opcionales). Sin categoría, nada.
+ */
+export function camposDeCategoria(nombre: string | null | undefined, campos?: string[] | null): CamposCategoria {
+  const clave = nombre ? normalizaCategoria(nombre) : ''
+  const fija = CATEGORIAS_FIJAS.find(c => normalizaCategoria(c.nombre) === (clave === 'medicamentos' ? 'farmacos' : clave))
+  if (fija) return fija.campos
+  const marcados = new Set(campos ?? [])
+  const modo = (c: CampoInventario): ModoCampo => (marcados.has(c) ? 'opcional' : 'no')
+  return { stock_minimo: modo('stock_minimo'), vencimiento: modo('vencimiento'), fecha_compra: modo('fecha_compra') }
+}
