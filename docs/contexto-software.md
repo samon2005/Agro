@@ -1,8 +1,8 @@
 # Contexto del software · En Granja
 
-Qué hace la app: pantallas, campos, roles y fórmulas. Describe la app con CB-01 a CB-36, CB-61 a CB-86 y CB-88 a CB-109 publicados.
+Qué hace la app: pantallas, campos, roles y fórmulas. Describe la app con CB-01 a CB-36, CB-61 a CB-86 y CB-88 a CB-117 publicados.
 
-**Publicado el:** 14 de diciembre de 2026
+**Publicado el:** 15 de diciembre de 2026
 
 **Cómo usar este archivo**
 - Cada sección empieza con `##` y su número. Cuando cambie una pantalla, se manda la sección completa con el mismo nombre para reemplazarla.
@@ -194,7 +194,7 @@ Registrar aves se abre desde un galpón vacío con el botón **Registrar aves**;
 - "Vender en postura" son gallinas que se venden a mitad de la postura. "Solo postura" es "¿Cómo llegan las aves? → Ya en postura".
 - Los lotes que ya existen conservan las metas que se pidieron al registrarlos.
 
-**Botón Metas** (CB-14, CB-77 y CB-102; arriba en Producción, con **cualquier lote**, también en levante). Antes no salía mientras el lote estaba en levante (estado "preparación"), que es el estado en que queda al registrar las aves: por eso no se veía. Lo editan quienes manejan lotes (Dueño, Administrador, Zootecnista, Asesor); los demás lo consultan. Si el lote aún no tiene inicio de postura, Postura por semana lo dice. Dos partes y un solo **Guardar metas**:
+**Botón Metas** (CB-14, CB-77 y CB-102; arriba en Producción, con **cualquier lote**, también en levante). Antes no salía mientras el lote estaba en levante (estado "preparación"), que es el estado en que queda al registrar las aves: por eso no se veía. Lo editan quienes manejan lotes (Dueño, Administrador, Zootecnista, Asesor); los demás lo consultan. Mientras el galpón no tenga el inicio de postura marcado (CB-112), **Postura por semana** solo muestra el aviso «Marca el inicio de postura para definir las metas por semana»: no salen cuadros, ni guía, ni Volver a la guía. Al marcar el inicio de postura aparecen las semanas sin recargar. Metas del lote no cambia. Dos partes y un solo **Guardar metas**:
 - **Metas del lote:** las de la tabla de arriba según el propósito. Al lado, "Guía X" y **Usar** donde la guía tiene el dato (postura en el pico, huevos por ave alojada).
 - **Postura por semana:** la postura esperada de cada semana con la guía al lado ("Guía X %") y **Volver a la guía** por semana. Va de 0 a 100 %: fuera de eso no guarda.
 - Con el lote cerrado o sin permiso de manejar lotes, solo se ve.
@@ -310,7 +310,8 @@ Una fila por semana. Las semanas se cuentan desde la entrada en levante y desde 
   - Con un solo peso no calcula la uniformidad. Un peso en cero, negativo o con letras no guarda. No hay muestra mínima.
   - Los pesajes viejos, anotados solo con el promedio, se quedan así; si se les escriben los pesos, se recalculan.
   - **Programar pesaje** (CB-33; Administrador, Zootecnista, Asesor): **una fecha** o **cada cuánto** (N días o semanas). Con frecuencia, el próximo = último pesaje + frecuencia (sin pesajes, hoy + frecuencia), y al registrar cada pesaje se programa el siguiente. Al registrar un pesaje, los programados hasta ese día quedan hechos. No deja fechas pasadas ni programa en lotes cerrados o vendidos. Sale arriba "Próximo pesaje: …", en el Calendario y en la campana desde 2 días antes.
-- **Equipos:** equipos con su estado, bitácora y mantenimientos.
+  - **¿Quién hace el pesaje?** (CB-115, obligatorio): una persona del equipo de trabajo. Sin elegirla no guarda. El pesaje le sale en **Mis tareas** de esa persona ("Pesaje · galpón") el día programado y en el Calendario. Arriba, junto al próximo pesaje, se cambia la persona y la tarea pasa a la nueva. Al registrar el pesaje, la tarea queda completada. El siguiente pesaje (con frecuencia) queda con la misma persona. Si la persona sale del equipo, el pesaje queda sin responsable y la tarea desaparece de Mis tareas.
+- **Equipos:** equipos con su estado, bitácora y mantenimientos. **Editar** (CB-117): botón en cada equipo de Inventario → Equipos (y el lápiz en el galpón) que abre el mismo formulario con los datos puestos; se cambia todo (tipo, nombre, marca, cantidad, lugar, estado, serie, fechas, observaciones). La bitácora se conserva. El **costo** solo lo ve y lo cambia quien ve dinero, y al cambiarlo se corrige también en Finanzas. Si cambia el lugar a otro galpón, el equipo pasa a ese galpón y los conteos se actualizan.
   - **Registrar equipo** (CB-25). Obligatorios: **Tipo, Equipo** (nombre), **Marca, Cantidad** (entero desde 1), **Galpón o lugar de la finca, Estado** y **Costo** (solo para quien ve dinero; a los demás no se les muestra ni se les pide). Opcionales: N.° de serie, Fecha de compra, Próximo mantenimiento y Observaciones.
   - También se registra en **Inventario → Equipos → + Registrar equipo** (aves ponedoras), aunque la finca no tenga alimento ni lotes (CB-62). Si el lugar escrito es un galpón con aves, el equipo queda en ese galpón.
   - Un registro puede ser de varios equipos iguales: sale "Ventilador norte ×4" y los conteos de la categoría suman la cantidad.
@@ -664,10 +665,23 @@ Pestañas: Producción, Ambiental, Sanitario, Ventas, Finanzas, Equipos y Estad�
   - Con un ítem o un equipo, General vuelve a la vista normal.
   - Todos los que ven Inventario agregan ítems. El Dueño en "Solo ver resultados" lee "Avisa al Administrador o Zootecnista para que agregue el inventario", sin botón.
 
+**Inventario conectado con Finanzas, vacunas y números** (CB-110, CB-111, CB-113 y CB-114)
+- **Miles con punto** (CB-110): Cantidad, Stock mínimo, Precio y Total muestran 5.000 mientras se escribe, en todos los formularios de Inventario y en Registrar animal (peso). Al borrar, el punto nunca se vuelve decimal.
+- **Compras** (CB-111): al registrar un ítem con cantidad, y con el botón **Compra** de cada fila, la compra guarda **Cantidad comprada**, **Precio por unidad** y **Total** (cantidad × precio; se escribe uno y sale el otro), **Fecha** (no futura) y **Proveedor**. El total entra a **Finanzas → Costos** en la fecha de la compra: **Sanitario** si es fármaco o desinfectante, **Otro** en las demás categorías. Una compra a crédito cuenta en la fecha de compra.
+  - **Presentaciones:** fármacos y desinfectantes se compran en frascos, tarros o galones (unidades nuevas) y un campo opcional **Presentación** (ej. "frasco de 1.000 dosis").
+  - **Quien no ve dinero** (Zootecnista, Operario): solo registra la cantidad. La fila queda con **Falta el costo**, Finanzas no la cuenta, y el Administrador toca esa etiqueta para completar el precio o el total; ahí entra a Finanzas.
+  - Corregir o borrar una compra ajusta el stock y el costo en Finanzas. Los ítems que ya existían no se tocan.
+- **Es una vacuna** (CB-113): en Fármacos, casilla **Es una vacuna** con **Dosis que trae cada unidad** (un frasco de 1.000 dosis). Un fármaco ya registrado se marca con **Marcar vacuna** en su fila. Registrar una vacunación (Sanitario → Vacunaciones) descuenta una dosis por ave del stock (aves ÷ dosis por unidad); corregir o borrar la vacunación devuelve el stock. Si no alcanza, avisa pero deja registrar. Si la vacuna está en Inventario, la vacunación no pide costo (ya se pagó en la compra).
+- **Una sola vacuna** (CB-114): la vacuna del esquema, la del Inventario y la de la vacunación son la misma (se unen por el nombre). Al agregarla desde Inventario queda en la lista de vacunas de la finca. El botón **Vacunar** de la fila de una vacuna abre el registro con el galpón a elegir y la vacuna puesta.
+
 **Calendario** (CB-32; en el menú y en la pantalla dice "Calendario"; antes "Calendario sanitario"; sale en fincas con aves)
 - Todas las fechas de la finca, **programadas y hechas**: vacunas y siguientes dosis, tratamientos y retiros, dosis por aplicar, eventos clínicos, desinfecciones, **visitas del veterinario**, **pesajes** (hechos y programados), cambios de alimento, inicio de postura, entradas, salidas, vacío sanitario y **ventas** (de huevo y de aves, **sin valores**, para todo el equipo).
 - Cada actividad dice **programado** o **hecho**.
 - No salen las labores diarias (recolección, lavado de bebederos): esas están en Tareas.
+- **Qué ve cada perfil** (CB-116): todos ven sus **tareas** y sus **turnos** (los de quien maneja los galpones: los de todos). Quien maneja los galpones (Dueño, Administrador, Zootecnista, Asesor) ve además vacunas, pesajes (con su responsable), visitas, ventas, entradas y salidas, vacío sanitario, **mantenimiento de equipos** y **vencimientos del inventario**. Quien ve dinero ve las **ventas** y los **pagos de nómina** (el Contador entra al Calendario y ve esto). El Operario y el Recolector solo ven lo suyo.
+  - Las **vacunas del esquema** con semana de vida salen programadas por galpón (con la fecha por semana de vida) hasta que se pone la vacuna; las atrasadas dicen "atrasada".
+  - Si el mes no tiene nada dice **Sin actividades este mes** y un botón **Ir a la próxima**; el calendario abre en el mes más cercano con actividades. Si falla la carga, lo dice (antes quedaba en blanco).
+  - Lo hecho y lo pendiente se distinguen (hecho / programado). Solo salen los filtros de tipos que existen.
 - **Filtro por tipo de actividad:** se eligen uno o varios; "Todas" quita el filtro. Además, el filtro por galpón. Por mes o en lista ("Lo que viene").
 
 ---
@@ -824,7 +838,7 @@ Cada una se contesta con sí/no o con A/B. Entre paréntesis, lo que hace la app
 40. **CB-73 · "Kilogramo por ave":** ¿era kg del galpón? Sí / No (Hoy: kg del galpón)
 41. **CB-73 · "Igual a la guía":** ¿desde menos de 2 g por ave? Sí / No, otro número (Hoy: 2 g)
 42. **CB-74 · Esquema:** ¿A) uno por finca o B) uno por lote? (Hoy: A)
-43. **CB-74 · Calendario:** ¿las vacunas con semana de vida salen programadas en el Calendario? Sí / No (Hoy: no; propuesta para una segunda entrega)
+43. **CB-74 · Calendario:** ya no aplica; con CB-114 las vacunas del esquema con semana de vida salen programadas en el Calendario.
 44. **CB-74 · Lotes en levante:** ¿la comparación también sale en lotes de levante? Sí / No (Hoy: sí)
 45. **CB-75 · Finca sin Administrador:** si el Dueño elige Solo ver resultados, ¿A) solo avisa o B) no lo deja? (Hoy: A)
 46. **CB-77 · Galpón en preparación:** ya no aplica; con CB-102 el botón Metas sale con cualquier lote.
@@ -876,3 +890,15 @@ Cada una se contesta con sí/no o con A/B. Entre paréntesis, lo que hace la app
 83. **CB-108 · Obligatorios:** ¿está bien que en Fármacos el vencimiento y la fecha de compra sean obligatorios, y en Desinfectantes el vencimiento? Sí / No (Hoy: sí)
 84. **CB-108 · Stock mínimo:** ¿lo hacemos obligatorio en Fármacos, Desinfectantes, Empaque e Insumos generales? Sí / No (Hoy: no; en 0 no avisa)
 85. **CB-108 · Equipos desde General:** ¿está bien que elegir Equipos lleve a la pestaña Equipos con su propio formulario? Sí / No (Hoy: sí)
+
+**De CB-110 a CB-117**
+86. **CB-111 · Compras a crédito:** ¿cuentan en Finanzas desde la fecha de compra? Sí / No, desde que se pagan (Hoy: sí)
+87. **CB-111 · Ítems que ya existían:** ¿se dejan sin costo? Sí / No, ayudamos a completarlos (Hoy: sí, no se tocan)
+88. **CB-111 · Presentaciones:** ¿basta con comprar en frascos, tarros o galones y una nota opcional de presentación? Sí / No, hace falta algo más (Hoy: sí)
+89. **CB-111 · Quien no ve dinero:** ¿el Administrador completa el costo desde "Falta el costo"? Sí / No (Hoy: sí)
+90. **CB-113 · Una dosis por ave:** ¿está bien descontar una dosis por ave (o la presentación: frasco de 1.000 dosis)? Sí / No (Hoy: sí)
+91. **CB-113 · Stock que no alcanza:** ¿A) avisa y deja registrar o B) no deja? (Hoy: A)
+92. **CB-114 · Quién recibe la vacuna programada:** hoy sale en el Calendario de quien maneja los galpones. ¿También en Mis tareas de alguien? Sí, de quién / No (Hoy: no)
+93. **CB-115 · Operario y pesajes:** ¿el Operario puede registrar el pesaje que le tocó? Sí / No (Hoy: sí)
+94. **CB-116 · Contador y Recolector:** ¿está bien que vean el Calendario con solo lo suyo (nómina y ventas / sus tareas y turnos)? Sí / No (Hoy: sí)
+95. **CB-117 · Editar equipos:** ¿quién puede editar un equipo? Sí, todos los que ven Inventario / No, solo quienes manejan los galpones (Hoy: todos menos "Solo ver resultados")
