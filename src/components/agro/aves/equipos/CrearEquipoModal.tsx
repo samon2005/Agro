@@ -108,15 +108,31 @@ export default function CrearEquipoModal({ open, onClose, loteId, fincaId, equip
       fecha_compra: form.fecha_compra || null,
       observaciones: form.observaciones || null,
     }
-    // Desde Inventario: si el lugar es un galpón con aves, el equipo queda en su pestaña Equipos
-    let lote = loteId
-    if (!lote && !equipoExistente) {
+    // Si el lugar es un galpón con aves, el equipo queda en su pestaña Equipos. Al editar, un equipo
+    // que pasa de un galpón a otro queda en el nuevo; si el lugar no es un galpón, sigue donde estaba (CB-117)
+    let lote = equipoExistente ? equipoExistente.lote_id : loteId
+    if (!loteId || equipoExistente) {
       const { data: lotes } = await supabase.from('lotes_aves').select('id, nombre').eq('finca_id', fincaId).in('estado', ['activo', 'preparacion'])
-      lote = (lotes ?? []).find(l => l.nombre.trim().toLowerCase() === payload.ubicacion.toLowerCase())?.id ?? null
+      const coincide = (lotes ?? []).find(l => l.nombre.trim().toLowerCase() === payload.ubicacion.toLowerCase())?.id
+      if (coincide) lote = coincide
+      else if (!equipoExistente) lote = null
     }
     const { data: equipo, error } = equipoExistente
-      ? await supabase.from('equipos_aves').update(payload).eq('id', equipoExistente.id).select().single()
+      ? await supabase.from('equipos_aves').update({ ...payload, lote_id: lote }).eq('id', equipoExistente.id).select().single()
       : await supabase.from('equipos_aves').insert({ ...payload, lote_id: lote, finca_id: fincaId }).select().single()
+
+    // Corregir el costo o la fecha de compra corrige también lo que ya cuenta en Finanzas
+    if (!error && equipo && equipoExistente && verDinero && Number(form.costo_compra) > 0) {
+      const { data: actualizados } = await supabase.from('costos_lote_aves')
+        .update({ monto: Number(form.costo_compra), fecha: form.fecha_compra || equipoExistente.fecha_compra || hoyLocal(), lote_id: lote, descripcion: `Equipo: ${equipo.nombre}` })
+        .eq('equipo_id', equipo.id).select('id')
+      if (!actualizados?.length) {
+        await supabase.from('costos_lote_aves').insert({
+          lote_id: lote, finca_id: fincaId, fecha: form.fecha_compra || hoyLocal(), categoria: 'equipos',
+          descripcion: `Equipo: ${equipo.nombre}`, monto: Number(form.costo_compra), equipo_id: equipo.id,
+        })
+      }
+    }
 
     if (!error && equipo && !equipoExistente && form.costo_compra && Number(form.costo_compra) > 0) {
       await supabase.from('costos_lote_aves').insert({

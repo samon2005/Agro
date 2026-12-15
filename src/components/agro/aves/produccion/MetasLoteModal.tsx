@@ -42,7 +42,10 @@ export default function MetasLoteModal({ open, onClose, lote, soloLectura, onUpd
   const [guardando, setGuardando] = useState(false)
   const guia = useReferencia(lote.referencia_id)
   const base = useBaseFinca()
-  const semanas = semanasDelCiclo(lote.fecha_nacimiento, lote.fecha_inicio_postura, lote.semanas_ciclo_postura)
+  // CB-112: en levante (todavía sin marcar el inicio de postura) no hay semanas de postura ni espacios para sus metas,
+  // aunque el galpón tenga una fecha de inicio esperada
+  const sinInicioDePostura = lote.estado === 'preparacion' || !lote.fecha_inicio_postura
+  const semanas = sinInicioDePostura ? [] : semanasDelCiclo(lote.fecha_nacimiento, lote.fecha_inicio_postura, lote.semanas_ciclo_postura)
   const [parte, setParte] = useState<'lote' | 'postura'>('lote')
   const { fincaActual } = useFinca()
   const cfg = leerConfigAves(fincaActual?.config_aves)
@@ -65,7 +68,8 @@ export default function MetasLoteModal({ open, onClose, lote, soloLectura, onUpd
     if (nuevasLote && nuevasLote.semanaVenta != null && nuevasLote.semanaVenta !== guardadas.semanaVenta) nuevasLote.semanaVentaManual = 1
     else if (nuevasLote && guardadas.semanaVentaManual) nuevasLote.semanaVentaManual = guardadas.semanaVentaManual
     const { data, error } = await createClient().from('lotes_aves')
-      .update({ metas_postura_semanal: metasParaGuardar(metas), metas_lote: nuevasLote }).eq('id', lote.id).select().single()
+      .update(sinInicioDePostura ? { metas_lote: nuevasLote } : { metas_postura_semanal: metasParaGuardar(metas), metas_lote: nuevasLote })
+      .eq('id', lote.id).select().single()
     setGuardando(false)
     if (error || !data) { toast.error('No se pudieron guardar las metas'); return }
     toast.success('Metas del lote guardadas')
@@ -113,6 +117,10 @@ export default function MetasLoteModal({ open, onClose, lote, soloLectura, onUpd
               ))}
             </div>
           </div>
+        ) : sinInicioDePostura ? (
+          <p className="rounded-lg bg-amber-50 px-3 py-3 text-sm text-amber-900">
+            Marca el inicio de postura para definir las metas por semana. Cuando el galpón empiece a poner, aquí salen las semanas para escribir cada meta.
+          </p>
         ) : (
           <MetasSemanalesEditor semanas={semanas} metas={metas} onChange={setMetas}
             aves={lote.aves_actuales} pico={lote.meta_postura_pct != null ? Number(lote.meta_postura_pct) : null}

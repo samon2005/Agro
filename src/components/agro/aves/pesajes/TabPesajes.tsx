@@ -22,6 +22,8 @@ import { hoyLocal } from '@/lib/fechas'
 import { sumarDias } from '@/lib/cierreSemanal'
 import { dbGenerico } from '@/lib/especiesConfig'
 import { programar, type ActividadProgramada } from '@/lib/programadas'
+import { obtenerMiembrosFinca, type Operario } from '@/lib/operarios'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 
 type LoteAves = Database['public']['Tables']['lotes_aves']['Row']
 type Pesaje = Database['public']['Tables']['pesos_lote_aves']['Row']
@@ -61,12 +63,16 @@ export default function TabPesajes({ loteActual }: { loteActual: LoteAves }) {
   const cerrado = loteActual.estado === 'finalizado' || loteActual.estado === 'vendido'
   const [programados, setProgramados] = useState<ActividadProgramada[]>([])
   const [frecuencia, setFrecuencia] = useState<number | null>(loteActual.frecuencia_pesaje_dias ?? null)
-  const [programando, setProgramando] = useState<{ modo: 'fecha' | 'frecuencia'; fecha: string; cada: string; unidad: 'dias' | 'semanas' } | null>(null)
+  const [programando, setProgramando] = useState<{ modo: 'fecha' | 'frecuencia'; fecha: string; cada: string; unidad: 'dias' | 'semanas'; responsable: string } | null>(null)
+  // CB-115: el Zootecnista elige quién hace el pesaje, entre las personas del equipo de trabajo
+  const [equipo, setEquipo] = useState<Operario[]>([])
+  useEffect(() => { obtenerMiembrosFinca(supabase, loteActual.finca_id).then(setEquipo) }, [supabase, loteActual.finca_id])
+  const nombreDe = (id: string | null | undefined) => equipo.find(o => o.id === id)?.full_name ?? null
   const [guardandoProg, setGuardandoProg] = useState(false)
 
   const cargarProgramados = useCallback(async () => {
     const { data } = await dbGenerico(supabase).from('actividades_programadas')
-      .select('id, finca_id, lote_id, tipo, fecha, veterinario_id, nota, hecha')
+      .select('id, finca_id, lote_id, tipo, fecha, veterinario_id, nota, hecha, responsable_id')
       .eq('lote_id', loteActual.id).eq('tipo', 'pesaje').eq('hecha', false).order('fecha')
     setProgramados((data ?? []) as ActividadProgramada[])
   }, [loteActual.id, supabase])
@@ -87,7 +93,8 @@ export default function TabPesajes({ loteActual }: { loteActual: LoteAves }) {
       const siguiente = sumarDias(fechaNueva, frecuencia)
       const yaEsta = programados.some(p => p.fecha === siguiente)
       if (siguiente >= hoy && !yaEsta) {
-        await programar(supabase, { finca_id: loteActual.finca_id, lote_id: loteActual.id, tipo: 'pesaje', fecha: siguiente })
+        // El siguiente pesaje queda con el mismo responsable del que se acaba de hacer
+        await programar(supabase, { finca_id: loteActual.finca_id, lote_id: loteActual.id, tipo: 'pesaje', fecha: siguiente, responsable_id: programados[0]?.responsable_id ?? null })
         toast.success(`Próximo pesaje: ${fmtFecha(siguiente)}`)
       }
     }
@@ -108,6 +115,7 @@ export default function TabPesajes({ loteActual }: { loteActual: LoteAves }) {
       if (fecha < hoy) fecha = hoy
     }
     if (!fecha) { toast.error('Pon la fecha del pesaje'); return }
+    if (!programando.responsable) { toast.error('Elige quién hace el pesaje'); return }
     if (fecha < hoy) { toast.error('La fecha del pesaje no puede estar en el pasado'); return }
     setGuardandoProg(true)
     if (programando.modo === 'frecuencia') {
@@ -117,11 +125,19 @@ export default function TabPesajes({ loteActual }: { loteActual: LoteAves }) {
     }
     const { error } = programados.some(p => p.fecha === fecha)
       ? { error: null }
-      : await programar(supabase, { finca_id: loteActual.finca_id, lote_id: loteActual.id, tipo: 'pesaje', fecha })
+      : await programar(supabase, { finca_id: loteActual.finca_id, lote_id: loteActual.id, tipo: 'pesaje', fecha, responsable_id: programando.responsable })
     setGuardandoProg(false)
     if (error) { toast.error('No se pudo programar el pesaje'); return }
-    toast.success(`Pesaje programado para el ${fmtFecha(fecha)}: sale en el Calendario`)
+    toast.success(`Pesaje programado para el ${fmtFecha(fecha)}: sale en el Calendario y en Mis tareas de ${nombreDe(programando.responsable) ?? 'la persona'}`)
     setProgramando(null)
+    cargarProgramados()
+  }
+
+  /** Al cambiar de persona, la tarea pasa a la nueva (lo hace la base) */
+  async function cambiarResponsable(id: string, responsable: string) {
+    const { error } = await dbGenerico(supabase).from('actividades_programadas').update({ responsable_id: responsable }).eq('id', id)
+    if (error) { toast.error('No se pudo cambiar el responsable'); return }
+    toast.success(`El pesaje pasó a ${nombreDe(responsable) ?? 'la nueva persona'}`)
     cargarProgramados()
   }
 
@@ -205,7 +221,7 @@ export default function TabPesajes({ loteActual }: { loteActual: LoteAves }) {
         </div>
         <div className="flex flex-wrap gap-2">
           {manejarLotes && !cerrado && (
-            <Button variant="outline" onClick={() => setProgramando({ modo: frecuencia ? 'fecha' : 'frecuencia', fecha: '', cada: '7', unidad: 'dias' })}>
+            <Button variant="outline" onClick={() => setProgramando({ modo: frecuencia ? 'fecha' : 'frecuencia', fecha: '', cada: '7', unidad: 'dias', responsable: '' })}>
               <Ic n="calendario" /> Programar pesaje
             </Button>
           )}
@@ -219,11 +235,18 @@ export default function TabPesajes({ loteActual }: { loteActual: LoteAves }) {
         <div className="flex flex-wrap items-center gap-2 rounded-xl border border-sky-200 bg-sky-50 px-3 py-2 text-sm text-sky-900">
           <Ic n="calendario" />
           {programados.length > 0
-            ? <span>Próximo pesaje: <strong>{fmtFecha(programados[0].fecha)}</strong>{programados[0].fecha < hoy ? ' (atrasado)' : ''}</span>
+            ? <span>Próximo pesaje: <strong>{fmtFecha(programados[0].fecha)}</strong>{programados[0].fecha < hoy ? ' (atrasado)' : ''}{nombreDe(programados[0].responsable_id) ? <> · lo hace <strong>{nombreDe(programados[0].responsable_id)}</strong></> : ' · sin responsable'}</span>
             : <span>Sin pesaje programado</span>}
           {frecuencia && <span className="text-sky-700">· se pesa cada {frecuencia % 7 === 0 ? `${frecuencia / 7} semana${frecuencia === 7 ? '' : 's'}` : `${frecuencia} días`}</span>}
           {manejarLotes && (
             <span className="ml-auto flex gap-1">
+              {programados.length > 0 && (
+                <Select value={programados[0].responsable_id ?? ''} onValueChange={v => v && cambiarResponsable(programados[0].id, v)}
+                  items={Object.fromEntries(equipo.map(o => [o.id, o.full_name ?? '']))}>
+                  <SelectTrigger className="h-7 w-44 bg-white text-xs"><SelectValue placeholder="Elegir responsable" /></SelectTrigger>
+                  <SelectContent>{equipo.map(o => <SelectItem key={o.id} value={o.id}>{o.full_name}</SelectItem>)}</SelectContent>
+                </Select>
+              )}
               {programados.length > 0 && <Button size="sm" variant="ghost" className="h-7 text-xs" onClick={() => quitarProgramado(programados[0].id)}>Quitar este</Button>}
               {frecuencia && <Button size="sm" variant="ghost" className="h-7 text-xs" onClick={quitarFrecuencia}>Quitar frecuencia</Button>}
             </span>
@@ -388,6 +411,15 @@ export default function TabPesajes({ loteActual }: { loteActual: LoteAves }) {
                   <button key={m} type="button" onClick={() => setProgramando(p => p && { ...p, modo: m })}
                     className={`h-8 rounded-md px-3 ${programando.modo === m ? 'bg-white font-medium shadow-sm' : 'text-gray-500'}`}>{t}</button>
                 ))}
+              </div>
+              <div className="space-y-1">
+                <Label>¿Quién hace el pesaje? *</Label>
+                <Select value={programando.responsable} onValueChange={v => setProgramando(p => p && { ...p, responsable: v ?? '' })}
+                  items={Object.fromEntries(equipo.map(o => [o.id, o.full_name ?? '']))}>
+                  <SelectTrigger className="w-full"><SelectValue placeholder="Elige a una persona del equipo" /></SelectTrigger>
+                  <SelectContent>{equipo.map(o => <SelectItem key={o.id} value={o.id}>{o.full_name}</SelectItem>)}</SelectContent>
+                </Select>
+                <p className="text-xs text-gray-500">Le sale en Mis tareas el día del pesaje.</p>
               </div>
               {programando.modo === 'fecha' ? (
                 <div className="space-y-1">

@@ -14,7 +14,7 @@ import EncargadoSelect from '@/components/agro/EncargadoSelect'
 import { useVerDinero } from '@/components/agro/RolProvider'
 import type { Database } from '@/types/database'
 import { hoyLocal } from '@/lib/fechas'
-import { agregarVacunaFinca, useVacunasFinca } from '@/lib/vacunas'
+import { agregarVacunaFinca, normalizarVacuna, useVacunasFinca } from '@/lib/vacunas'
 import { BotonMasVacuna, FormAgregarVacuna } from './AgregarVacuna'
 
 type Vacunacion = Database['public']['Tables']['vacunaciones_aves']['Row']
@@ -28,6 +28,8 @@ interface Props {
   vacunacionExistente?: Vacunacion | null
   /** CB-81: quien define el esquema ve el + para agregar una vacuna a la lista; los demás usan "Otra" */
   puedeAgregar?: boolean
+  /** CB-114: desde el ítem de la vacuna en el Inventario, ya viene elegida */
+  vacunaInicial?: string
   onCreated: () => void
 }
 
@@ -44,12 +46,12 @@ const UNIDAD_POR_VIA: Record<string, string> = {
 }
 
 /** CB-74: el nombre sale de la lista de vacunas de la finca, para que coincida con el esquema; "Otra" queda sin clasificar */
-function defaultForm(vac?: Vacunacion | null, lista: string[] = []) {
+function defaultForm(vac?: Vacunacion | null, lista: string[] = [], inicial = '') {
   const esComun = vac ? lista.includes(vac.vacuna) : true
   const [dosisValor, dosisUnidad] = vac?.dosis ? splitDosis(vac.dosis) : ['', '']
   return {
     fecha_aplicacion: vac?.fecha_aplicacion ?? hoyLocal(),
-    vacuna: vac ? (esComun ? vac.vacuna : 'Otra') : '',
+    vacuna: vac ? (esComun ? vac.vacuna : 'Otra') : inicial,
     vacuna_otra: vac && !esComun ? vac.vacuna : '',
     lote_vacuna: vac?.lote_vacuna ?? '',
     via_administracion: vac?.via_administracion ?? '',
@@ -71,19 +73,37 @@ function splitDosis(dosis: string): [string, string] {
   return match ? [match[1], match[2]] : ['', dosis]
 }
 
-export default function RegistrarVacunacionModal({ open, onClose, loteId, fincaId, avesActuales, vacunacionExistente, puedeAgregar = false, onCreated }: Props) {
+export default function RegistrarVacunacionModal({ open, onClose, loteId, fincaId, avesActuales, vacunacionExistente, puedeAgregar = false, vacunaInicial = '', onCreated }: Props) {
   const verDinero = useVerDinero()
   const supabase = createClient()
   const [loading, setLoading] = useState(false)
   const { vacunas: listaFinca, guardada, cargando: cargandoLista } = useVacunasFinca(fincaId)
   const nombresLista = listaFinca.map(v => v.nombre)
-  const [form, setForm] = useState(() => defaultForm(vacunacionExistente, nombresLista))
+  const [form, setForm] = useState(() => defaultForm(vacunacionExistente, nombresLista, vacunaInicial))
   const [agregando, setAgregando] = useState(false)
   // "Otra" sigue para quien no puede agregar a la lista, y para una vacuna vieja escrita a mano
   const conOtra = !puedeAgregar || form.vacuna === 'Otra'
 
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  useEffect(() => { if (open) { setForm(defaultForm(vacunacionExistente, nombresLista)); setAgregando(false) } }, [open, vacunacionExistente, cargandoLista])
+  useEffect(() => { if (open) { setForm(defaultForm(vacunacionExistente, nombresLista, vacunaInicial)); setAgregando(false) } }, [open, vacunacionExistente, cargandoLista, vacunaInicial])
+
+  // CB-113 y CB-114: la vacuna del esquema es la misma del Inventario; al vacunar baja su stock
+  const inventarioId = listaFinca.find(v => form.vacuna && form.vacuna !== 'Otra' && normalizarVacuna(v.nombre) === normalizarVacuna(form.vacuna))?.inventario_id ?? null
+  const [itemStock, setItemStock] = useState<{ nombre: string; cantidad_actual: number; unidad_medida: string | null; dosis_por_unidad: number | null } | null>(null)
+  useEffect(() => {
+    if (!open || !inventarioId) { setItemStock(null); return }
+    let vigente = true
+    supabase.from('inventario').select('nombre, cantidad_actual, unidad_medida, dosis_por_unidad').eq('id', inventarioId).maybeSingle()
+      .then(({ data }) => { if (vigente) setItemStock(data) })
+    return () => { vigente = false }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, inventarioId])
+  const avesAVacunar = Number(form.numero_aves) || avesActuales || 0
+  const dosisPorUnidad = Number(itemStock?.dosis_por_unidad) || 1
+  const unidadesQueBajan = avesAVacunar / dosisPorUnidad
+  // Si estaba editando, lo que ya había bajado se devuelve antes: no cuenta contra el stock
+  const yaDescontado = vacunacionExistente?.inventario_id === inventarioId && vacunacionExistente?.numero_aves ? vacunacionExistente.numero_aves / dosisPorUnidad : 0
+  const noAlcanza = !!itemStock && unidadesQueBajan - yaDescontado > Number(itemStock.cantidad_actual) + 1e-9
 
   async function agregarALista(nombre: string, semana: number | null): Promise<string | null> {
     const error = await agregarVacunaFinca(fincaId, { vacunas: listaFinca, guardada }, nombre, semana, false)
@@ -121,8 +141,11 @@ export default function RegistrarVacunacionModal({ open, onClose, loteId, fincaI
       dosis,
       laboratorio: form.laboratorio || null,
       proveedor: form.proveedor || null,
-      numero_aves: form.numero_aves ? Number(form.numero_aves) : null,
-      costo: form.costo ? Number(form.costo) : null,
+      // Sin escribir cuántas, se cuentan todas las aves del galpón (así baja el stock)
+      numero_aves: form.numero_aves ? Number(form.numero_aves) : (inventarioId && avesActuales ? avesActuales : null),
+      // Si la vacuna sale del Inventario, su costo ya entró a Finanzas al comprarla: no se cuenta dos veces
+      costo: !inventarioId && form.costo ? Number(form.costo) : null,
+      inventario_id: inventarioId,
       proxima_dosis: form.proxima_dosis || null,
       veterinario: form.encargado || null,
       observaciones: form.observaciones || null,
@@ -131,7 +154,7 @@ export default function RegistrarVacunacionModal({ open, onClose, loteId, fincaI
       ? await supabase.from('vacunaciones_aves').update(payload).eq('id', vacunacionExistente.id).select().single()
       : await supabase.from('vacunaciones_aves').insert({ ...payload, lote_id: loteId, finca_id: fincaId }).select().single()
 
-    if (!error && !vacunacionExistente && vacunacion && form.costo && Number(form.costo) > 0) {
+    if (!error && !vacunacionExistente && vacunacion && !inventarioId && form.costo && Number(form.costo) > 0) {
       await supabase.from('costos_lote_aves').insert({
         lote_id: loteId,
         finca_id: fincaId,
@@ -214,10 +237,23 @@ export default function RegistrarVacunacionModal({ open, onClose, loteId, fincaI
               <Label>N° aves vacunadas</Label>
               <Input type="number" min="0" placeholder={avesActuales != null ? String(avesActuales) : undefined} value={form.numero_aves} onChange={e => set('numero_aves', e.target.value)} />
             </div>
-            {verDinero && (
+            {verDinero && !inventarioId && (
               <div className="space-y-1">
                 <Label>Costo</Label>
                 <CurrencyInput placeholder="0" value={form.costo} onValueChange={v => set('costo', v)} />
+              </div>
+            )}
+            {form.vacuna && form.vacuna !== 'Otra' && (
+              <div className="col-span-2">
+                {itemStock ? (
+                  <p className={`rounded-lg p-2.5 text-xs ${noAlcanza ? 'bg-amber-50 text-amber-800' : 'bg-purple-50 text-purple-900'}`}>
+                    Sale del Inventario: <b>{itemStock.nombre}</b> (hay {Number(itemStock.cantidad_actual).toLocaleString('es-CO', { maximumFractionDigits: 3 })} {itemStock.unidad_medida ?? ''}).
+                    {' '}Al registrar bajan {unidadesQueBajan.toLocaleString('es-CO', { maximumFractionDigits: 3 })} {itemStock.unidad_medida ?? ''} ({avesAVacunar.toLocaleString('es-CO')} aves, {dosisPorUnidad.toLocaleString('es-CO')} {dosisPorUnidad === 1 ? 'dosis' : 'dosis'} por unidad).
+                    {noAlcanza && ' El stock no alcanza: se registra igual y queda en negativo; revisa el Inventario.'}
+                  </p>
+                ) : (
+                  <p className="rounded-lg bg-gray-50 p-2.5 text-xs text-gray-500">Esta vacuna no está en el Inventario: no se descuenta stock. Agrégala en Inventario → Fármacos con «Es una vacuna» para que baje sola.</p>
+                )}
               </div>
             )}
             <div className="space-y-1">

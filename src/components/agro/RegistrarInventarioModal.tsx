@@ -13,9 +13,9 @@ import { toast } from 'sonner'
 import { Ic } from '@/components/ui/icon'
 import { useVerDinero } from '@/components/agro/RolProvider'
 import { hoyLocal } from '@/lib/fechas'
-import { normalizaCategoria, CATEGORIAS_FUERA_DE_INVENTARIO, CATEGORIAS_FIJAS, camposDeCategoria } from '@/lib/inventario'
+import { normalizaCategoria, CATEGORIAS_FUERA_DE_INVENTARIO, CATEGORIAS_FIJAS, camposDeCategoria, totalCompra, precioDeCompra, registrarCompra, enlazarVacunaConEsquema } from '@/lib/inventario'
 
-const UNIDADES = ['kg', 'g', 'litros', 'ml', 'unidades', 'bultos', 'cajas', 'dosis', 'metros']
+const UNIDADES = ['kg', 'g', 'litros', 'ml', 'unidades', 'bultos', 'cajas', 'frascos', 'tarros', 'galones', 'dosis', 'metros']
 /** Opción del selector que lleva al formulario de Equipos (CB-25) */
 const EQUIPOS = 'equipos'
 
@@ -44,6 +44,12 @@ export default function RegistrarInventarioModal({ open, onClose, fincaId, categ
   const [categoriaId, setCategoriaId] = useState('')
   const [unidad, setUnidad] = useState('')
   const [precioUnitario, setPrecioUnitario] = useState('')
+  // CB-110 y CB-111: cantidad, precio y total se calculan entre sí; todo con punto de miles
+  const [cantidad, setCantidad] = useState('')
+  const [minima, setMinima] = useState('')
+  const [total, setTotal] = useState('')
+  const [esVacuna, setEsVacuna] = useState(false)
+  const [dosisPorUnidad, setDosisPorUnidad] = useState('')
   const formRef = useRef<HTMLFormElement>(null)
   const hoy = hoyLocal()
 
@@ -53,6 +59,11 @@ export default function RegistrarInventarioModal({ open, onClose, fincaId, categ
     setCategoriaId('')
     setUnidad('')
     setPrecioUnitario('')
+    setCantidad('')
+    setMinima('')
+    setTotal('')
+    setEsVacuna(false)
+    setDosisPorUnidad('')
     const supabase = createClient()
     supabase.from('inventario_categorias').select('id, nombre, campos').eq('finca_id', fincaId).order('nombre')
       .then(({ data }) => {
@@ -77,6 +88,24 @@ export default function RegistrarInventarioModal({ open, onClose, fincaId, categ
   const campos = categoria ? camposDeCategoria(categoria.nombre, categoria.campos) : null
   const fija = categoria ? CATEGORIAS_FIJAS.find(f => normalizaCategoria(f.nombre) === normalizaCategoria(categoria.nombre)) : null
   const desdeCategoria = !!categoriaSugerida && !!categoria
+  const esFarmaco = !!categoria && ['farmacos', 'medicamentos'].includes(normalizaCategoria(categoria.nombre))
+  const cant = Number(cantidad) || 0
+
+  // Cantidad por precio = total, y al revés: se escribe uno y el otro sale solo
+  function cambiaCantidad(v: string) {
+    setCantidad(v)
+    const n = Number(v) || 0
+    if (precioUnitario) setTotal(String(totalCompra(n, Number(precioUnitario))))
+    else if (total && n > 0) setPrecioUnitario(String(precioDeCompra(n, Number(total))))
+  }
+  function cambiaPrecio(v: string) {
+    setPrecioUnitario(v)
+    setTotal(v && cant > 0 ? String(totalCompra(cant, Number(v))) : '')
+  }
+  function cambiaTotal(v: string) {
+    setTotal(v)
+    if (v && cant > 0) setPrecioUnitario(String(precioDeCompra(cant, Number(v))))
+  }
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
@@ -99,24 +128,41 @@ export default function RegistrarInventarioModal({ open, onClose, fincaId, categ
       catId = creada.id
     }
 
-    const { error } = await supabase.from('inventario').insert({
+    const { data: nuevo, error } = await supabase.from('inventario').insert({
       finca_id: fincaId,
       categoria_id: catId,
       nombre: form.get('nombre') as string,
       descripcion: form.get('descripcion') as string || null,
       unidad_medida: unidad || null,
-      cantidad_actual: Number(form.get('cantidad_actual') ?? 0),
+      // El stock entra como una compra (más abajo): así el costo llega a Finanzas y todo queda en el historial
+      cantidad_actual: 0,
       // Lo que no aplica queda vacío: así no avisa stock bajo ni vencimiento
-      cantidad_minima: campos.stock_minimo !== 'no' ? Number(form.get('cantidad_minima') ?? 0) : 0,
+      cantidad_minima: campos.stock_minimo !== 'no' ? Number(minima || 0) : 0,
       precio_unitario: precioUnitario ? Number(precioUnitario) : null,
       proveedor: form.get('proveedor') as string || null,
       fecha_vencimiento: vence,
       fecha_compra: compra,
-    })
+      presentacion: (form.get('presentacion') as string || '').trim() || null,
+      es_vacuna: esFarmaco && esVacuna,
+      dosis_por_unidad: esFarmaco && esVacuna && Number(dosisPorUnidad) > 0 ? Number(dosisPorUnidad) : null,
+    }).select('id').single()
 
-    if (error) {
-      toast.error('Error al registrar: ' + error.message)
+    if (error || !nuevo) {
+      toast.error('Error al registrar: ' + (error?.message ?? ''))
     } else {
+      // CB-111: la compra entra a Finanzas con cantidad × precio. Sin permiso de dinero queda "falta el costo".
+      if (cant > 0) {
+        const { data: u } = await supabase.auth.getUser()
+        const costo = verDinero && Number(total) > 0 ? Number(total) : null
+        const errCompra = await registrarCompra(supabase, {
+          inventarioId: nuevo.id, cantidad: cant, fecha: compra ?? hoy,
+          precioUnitario: verDinero && precioUnitario ? Number(precioUnitario) : null, costoTotal: costo,
+          proveedor: form.get('proveedor') as string || null, usuarioId: u.user?.id ?? null, motivo: 'Compra inicial',
+        })
+        if (errCompra) toast.error('El ítem se creó pero no se pudo registrar la cantidad: ' + errCompra)
+      }
+      // CB-114: la vacuna del Inventario es la misma del esquema de la finca
+      if (esFarmaco && esVacuna) await enlazarVacunaConEsquema(supabase, fincaId, nuevo.id, form.get('nombre') as string)
       toast.success(`Ítem registrado en ${categoria.nombre}`)
       onCreated()
       onClose()
@@ -172,8 +218,8 @@ export default function RegistrarInventarioModal({ open, onClose, fincaId, categ
 
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1.5">
-                  <Label htmlFor="cantidad_actual">Cantidad actual *</Label>
-                  <Input id="cantidad_actual" name="cantidad_actual" type="number" step="0.001" defaultValue="0" required />
+                  <Label htmlFor="cantidad_actual">Cantidad comprada *</Label>
+                  <Input id="cantidad_actual" type="number" value={cantidad} onChange={e => cambiaCantidad(e.target.value)} placeholder="Ej: 5.000" required />
                 </div>
                 <div className="space-y-1.5">
                   <Label>Unidad de medida</Label>
@@ -190,20 +236,54 @@ export default function RegistrarInventarioModal({ open, onClose, fincaId, categ
                 </div>
               </div>
 
-              {(campos.stock_minimo !== 'no' || verDinero) && (
-                <div className="grid grid-cols-2 gap-3">
-                  {campos.stock_minimo !== 'no' && (
+              {campos.stock_minimo !== 'no' && (
+                <div className="space-y-1.5">
+                  <Label htmlFor="cantidad_minima">Stock mínimo (avisa)</Label>
+                  <Input id="cantidad_minima" type="number" value={minima} onChange={e => setMinima(e.target.value)} placeholder="Ej: 1.200" />
+                </div>
+              )}
+
+              {verDinero && (
+                <div className="space-y-1.5 rounded-lg bg-gray-50 p-3">
+                  <div className="grid grid-cols-2 gap-3">
                     <div className="space-y-1.5">
-                      <Label htmlFor="cantidad_minima">Stock mínimo (avisa)</Label>
-                      <Input id="cantidad_minima" name="cantidad_minima" type="number" step="0.001" defaultValue="0" />
+                      <Label htmlFor="precio_unitario">Precio por unidad</Label>
+                      <CurrencyInput value={precioUnitario} onValueChange={cambiaPrecio} placeholder="Ej: 450" />
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label>Total de la compra</Label>
+                      <CurrencyInput value={total} onValueChange={cambiaTotal} placeholder="Ej: 45.000" />
+                    </div>
+                  </div>
+                  <p className="text-xs text-gray-500">
+                    {cant > 0 && Number(total) > 0
+                      ? `${cant.toLocaleString('es-CO')} × $ ${Number(precioUnitario).toLocaleString('es-CO')} = $ ${Number(total).toLocaleString('es-CO')}. Entra a Finanzas como costo en la fecha de la compra.`
+                      : 'Escribe el precio de cada unidad o el total: el otro sale solo y entra a Finanzas como costo. Si no lo sabes, déjalo vacío.'}
+                  </p>
+                </div>
+              )}
+              {!verDinero && <p className="text-xs text-gray-500">El Administrador completa el costo de la compra después; mientras tanto sale «falta el costo».</p>}
+
+              {esFarmaco && (
+                <div className="space-y-2 rounded-lg bg-purple-50 p-3">
+                  <label className="flex cursor-pointer items-center gap-2 text-sm font-medium text-purple-900">
+                    <input type="checkbox" className="size-4 accent-purple-700" checked={esVacuna} onChange={e => setEsVacuna(e.target.checked)} />
+                    Es una vacuna
+                  </label>
+                  {esVacuna && (
+                    <div className="space-y-1.5">
+                      <Label htmlFor="dosis_unidad">Dosis que trae cada unidad (frasco)</Label>
+                      <Input id="dosis_unidad" type="number" value={dosisPorUnidad} onChange={e => setDosisPorUnidad(e.target.value)} placeholder="Ej: 1.000" />
+                      <p className="text-xs text-purple-800">Al vacunar, el stock baja una dosis por ave. Sin este dato, cada unidad cuenta como una dosis.</p>
                     </div>
                   )}
-                  {verDinero && (
-                    <div className="space-y-1.5">
-                      <Label htmlFor="precio_unitario">Precio unitario</Label>
-                      <CurrencyInput value={precioUnitario} onValueChange={setPrecioUnitario} placeholder="Ej: 15000" />
-                    </div>
-                  )}
+                </div>
+              )}
+
+              {(categoria && ['farmacos', 'medicamentos', 'desinfectantes'].includes(normalizaCategoria(categoria.nombre))) && (
+                <div className="space-y-1.5">
+                  <Label htmlFor="presentacion">Presentación (opcional)</Label>
+                  <Input id="presentacion" name="presentacion" placeholder="Ej: frasco de 100 ml, tarro de 1 litro" />
                 </div>
               )}
 

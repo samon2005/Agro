@@ -6,10 +6,12 @@ import type { FaseAlimento } from '@/lib/programaAlimento'
 import { fechaDeSemanaDeVida } from '@/lib/referencias'
 import { cargarProgramadas } from '@/lib/programadas'
 import { dbGenerico } from '@/lib/especiesConfig'
+import { obtenerMiembrosFinca } from '@/lib/operarios'
 
 export type CategoriaCalendario =
   | 'vacuna' | 'tratamiento' | 'retiro' | 'recordatorio' | 'desinfeccion' | 'evento'
   | 'pesaje' | 'postura' | 'alimento' | 'entrada' | 'salida' | 'vacio' | 'visita' | 'venta'
+  | 'tarea' | 'turno' | 'equipo' | 'vencimiento' | 'nomina'
 
 export const CATEGORIAS_CALENDARIO: { v: CategoriaCalendario; t: string; color: string; punto: string }[] = [
   { v: 'vacuna', t: 'Vacunas', color: 'bg-purple-100 text-purple-800', punto: 'bg-purple-500' },
@@ -26,6 +28,11 @@ export const CATEGORIAS_CALENDARIO: { v: CategoriaCalendario; t: string; color: 
   { v: 'salida', t: 'Salida de aves', color: 'bg-stone-200 text-stone-700', punto: 'bg-stone-500' },
   { v: 'vacio', t: 'Vacío sanitario', color: 'bg-lime-100 text-lime-800', punto: 'bg-lime-500' },
   { v: 'venta', t: 'Ventas', color: 'bg-yellow-100 text-yellow-800', punto: 'bg-yellow-500' },
+  { v: 'tarea', t: 'Tareas', color: 'bg-emerald-100 text-emerald-800', punto: 'bg-emerald-500' },
+  { v: 'turno', t: 'Turnos', color: 'bg-cyan-100 text-cyan-800', punto: 'bg-cyan-500' },
+  { v: 'equipo', t: 'Mantenimiento de equipos', color: 'bg-slate-200 text-slate-700', punto: 'bg-slate-500' },
+  { v: 'vencimiento', t: 'Vencimientos del inventario', color: 'bg-fuchsia-100 text-fuchsia-800', punto: 'bg-fuchsia-500' },
+  { v: 'nomina', t: 'Pagos de nómina', color: 'bg-violet-100 text-violet-800', punto: 'bg-violet-500' },
 ]
 export const INFO_CATEGORIA = Object.fromEntries(CATEGORIAS_CALENDARIO.map(c => [c.v, c])) as Record<CategoriaCalendario, typeof CATEGORIAS_CALENDARIO[number]>
 
@@ -54,7 +61,24 @@ const sumarDias = (fecha: string, dias: number) => {
  * ciclo de los galpones, pesajes, visitas del veterinario y ventas. No entran las
  * labores diarias (recolección, lavado de bebederos): esas viven en Tareas.
  */
-export async function cargarCalendario(supabase: SupabaseClient<Database>, fincaId: string, hoy: string): Promise<EventoCalendario[]> {
+/** Lo que ve cada perfil (CB-116): quién es y qué puede ver */
+export interface PerfilCalendario {
+  userId: string | null
+  /** Maneja los galpones: ve lo sanitario, los pesajes, las visitas y el ciclo */
+  manejarLotes: boolean
+  /** Ve la plata: ventas, nómina */
+  verDinero: boolean
+  /** Ve inventario y equipos de la finca */
+  verInventario: boolean
+}
+
+const MS = 24 * 60 * 60 * 1000
+
+export async function cargarCalendario(
+  supabase: SupabaseClient<Database>, fincaId: string, hoy: string,
+  perfil: PerfilCalendario = { userId: null, manejarLotes: true, verDinero: true, verInventario: true },
+): Promise<EventoCalendario[]> {
+  const todos = perfil.manejarLotes
   const [lotesRes, vacRes, medRes, recRes, desRes, evRes, pesRes, programadas, vetsRes, ventasRes] = await Promise.all([
     supabase.from('lotes_aves').select('*').eq('finca_id', fincaId),
     supabase.from('vacunaciones_aves').select('id, lote_id, fecha_aplicacion, vacuna, dosis, proxima_dosis').eq('finca_id', fincaId),
@@ -156,7 +180,82 @@ export async function cargarCalendario(supabase: SupabaseClient<Database>, finca
       }
     }
   }
-  return ev.sort((a, b) => a.fecha.localeCompare(b.fecha))
+  // ── Tareas y turnos: cada perfil ve los suyos; quien maneja los galpones ve los de todos (CB-116) ──
+  const miembros = await obtenerMiembrosFinca(supabase, fincaId)
+  const nombre = new Map(miembros.map(p => [p.id, p.full_name ?? 'Sin nombre']))
+  const quien = (id: string | null) => (id && id === perfil.userId ? 'Tú' : nombre.get(id ?? '') ?? 'Sin responsable')
+  let tareasQ = supabase.from('tareas_operarios').select('id, operario_id, descripcion, fecha, estado, labor').eq('finca_id', fincaId)
+  if (!todos && perfil.userId) tareasQ = tareasQ.eq('operario_id', perfil.userId)
+  const { data: tareas } = await tareasQ
+  for (const t of tareas ?? []) {
+    const hecha = t.estado === 'completada'
+    ev.push({ id: `tar-${t.id}`, categoria: 'tarea', fecha: t.fecha, hasta: null, titulo: t.descripcion, detalle: quien(t.operario_id), loteId: '', galpon: 'Toda la finca', programado: !hecha })
+  }
+  let turnosQ = supabase.from('turnos_operarios').select('id, operario_id, fecha, hora_inicio, hora_fin, dias_semana, hasta, area').eq('finca_id', fincaId)
+  if (!todos && perfil.userId) turnosQ = turnosQ.eq('operario_id', perfil.userId)
+  const { data: turnos } = await turnosQ
+  const desde = sumarDias(hoy, -60)
+  const hasta = sumarDias(hoy, 120)
+  for (const t of turnos ?? []) {
+    const horas = `${t.hora_inicio.slice(0, 5)}${t.hora_fin ? '–' + t.hora_fin.slice(0, 5) : ''}`
+    const fechas: string[] = []
+    if (!t.dias_semana?.length) fechas.push(t.fecha)
+    else for (let d = new Date(desde + 'T00:00:00').getTime(); d <= new Date(hasta + 'T00:00:00').getTime(); d += MS) {
+      const f = aFechaLocal(new Date(d))
+      const dia = ((new Date(f + 'T00:00:00').getDay() + 6) % 7) + 1
+      if (t.dias_semana.includes(dia) && f >= t.fecha && (!t.hasta || f <= t.hasta)) fechas.push(f)
+    }
+    for (const f of fechas) ev.push({ id: `tur-${t.id}-${f}`, categoria: 'turno', fecha: f, hasta: null, titulo: `Turno ${horas}`, detalle: `${quien(t.operario_id)}${t.area ? ' · ' + t.area : ''}`, loteId: '', galpon: 'Toda la finca', programado: f >= hoy })
+  }
+
+  // ── Equipos e inventario: para quien maneja los galpones (CB-116) ──
+  if (todos || perfil.verInventario) {
+    const { data: equipos } = await supabase.from('equipos_aves').select('id, nombre, proximo_mantenimiento, lote_id, ubicacion').eq('finca_id', fincaId).not('proximo_mantenimiento', 'is', null)
+    for (const e of equipos ?? []) {
+      ev.push({ id: `eqp-${e.id}`, categoria: 'equipo', fecha: e.proximo_mantenimiento!, hasta: null, titulo: `Mantenimiento de ${e.nombre}`, detalle: null, loteId: e.lote_id ?? '', galpon: e.lote_id ? galpon(e.lote_id) : e.ubicacion || 'Toda la finca', programado: e.proximo_mantenimiento! >= hoy })
+    }
+    const { data: inv } = await supabase.from('inventario').select('id, nombre, fecha_vencimiento, cantidad_actual').eq('finca_id', fincaId).not('fecha_vencimiento', 'is', null).gt('cantidad_actual', 0)
+    for (const i of inv ?? []) {
+      ev.push({ id: `inv-${i.id}`, categoria: 'vencimiento', fecha: i.fecha_vencimiento!, hasta: null, titulo: `Vence ${i.nombre}`, detalle: null, loteId: '', galpon: 'Toda la finca', programado: i.fecha_vencimiento! >= hoy })
+    }
+  }
+
+  // ── Vacunas del esquema que todavía no se han puesto (CB-114) ──
+  if (todos) {
+    const { data: esquema } = await dbGenerico(supabase).from('vacunas_finca').select('nombre, semana_vida').eq('finca_id', fincaId).eq('en_esquema', true)
+    const puestas = new Map<string, Set<string>>()
+    for (const v of vacRes.data ?? []) {
+      const k = v.vacuna.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim()
+      if (!puestas.has(v.lote_id)) puestas.set(v.lote_id, new Set())
+      puestas.get(v.lote_id)!.add(k)
+    }
+    for (const l of lotes) {
+      if (!l.fecha_nacimiento || (l.estado !== 'activo' && l.estado !== 'preparacion')) continue
+      for (const v of (esquema ?? []) as { nombre: string; semana_vida: number | null }[]) {
+        if (v.semana_vida == null) continue
+        const k = v.nombre.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim()
+        if (puestas.get(l.id)?.has(k)) continue
+        const fecha = fechaDeSemanaDeVida(l.fecha_nacimiento, v.semana_vida)
+        ev.push({ id: `vesq-${l.id}-${k}`, categoria: 'vacuna', fecha, hasta: null, titulo: `${v.nombre}${fecha < hoy ? ' (atrasada)' : ''}`, detalle: `Del esquema · semana ${v.semana_vida} de vida`, loteId: l.id, galpon: l.nombre, programado: true })
+      }
+    }
+  }
+
+  // ── Pagos de nómina: para quien ve la plata (CB-116) ──
+  if (perfil.verDinero) {
+    const { data: pagos } = await dbGenerico(supabase).from('pagos_nomina').select('id, perfil_id, fecha, completo').eq('finca_id', fincaId)
+    for (const p of (pagos ?? []) as { id: string; perfil_id: string; fecha: string; completo: boolean }[]) {
+      ev.push({ id: `nom-${p.id}`, categoria: 'nomina', fecha: p.fecha, hasta: null, titulo: `Pago de nómina · ${nombre.get(p.perfil_id) ?? 'Sin nombre'}`, detalle: p.completo ? null : 'Pago parcial', loteId: '', galpon: 'Toda la finca', programado: false })
+    }
+  }
+
+  // Quien no maneja los galpones solo ve lo suyo y lo que le corresponde por su perfil
+  const permitidas: Set<CategoriaCalendario> | null = todos ? null : new Set<CategoriaCalendario>([
+    'tarea', 'turno',
+    ...(perfil.verDinero ? ['venta', 'nomina'] as CategoriaCalendario[] : []),
+    ...(perfil.verInventario ? ['equipo', 'vencimiento'] as CategoriaCalendario[] : []),
+  ])
+  return ev.filter(e => !permitidas || permitidas.has(e.categoria)).sort((a, b) => a.fecha.localeCompare(b.fecha))
 }
 
 /** ¿El evento cae (o sigue) en ese día? */

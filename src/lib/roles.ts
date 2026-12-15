@@ -59,8 +59,8 @@ export const SECCIONES_ROL: Record<RolFinca, Seccion[]> = {
   zootecnista: ['resumen', 'galpones', 'huevos', 'alimento', 'inventario', 'sanidad', 'historial', 'reportes', 'misTareas'],
   operario: ['resumen', 'galpones', 'huevos', 'alimento', 'inventario', 'sanidad', 'historial', 'misTareas'],
   // José (CB-12): el recolector solo ve Mis tareas y la pestaña Producción del galpón
-  recolector: ['galpones', 'misTareas'],
-  contador: ['resumen', 'reportes', 'ventas', 'finanzas', 'nomina'],
+  recolector: ['galpones', 'sanidad', 'misTareas'],
+  contador: ['resumen', 'reportes', 'ventas', 'finanzas', 'nomina', 'sanidad'],
   trabajador: ['resumen', 'galpones', 'huevos', 'alimento', 'inventario', 'sanidad', 'historial', 'misTareas'],
 }
 

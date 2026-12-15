@@ -20,6 +20,8 @@ export interface ActividadProgramada {
   veterinario_id: string | null
   nota: string | null
   hecha: boolean
+  /** CB-115: quien hace el pesaje; le sale en Mis tareas */
+  responsable_id?: string | null
 }
 
 export type UnidadFrecuencia = 'dias' | 'semanas' | 'meses'
@@ -54,14 +56,14 @@ export function sumarFrecuencia(fecha: string, cantidad: number, unidad: UnidadF
 
 export async function cargarProgramadas(supabase: SupabaseClient<Database>, fincaId: string): Promise<ActividadProgramada[]> {
   const { data } = await dbGenerico(supabase).from('actividades_programadas')
-    .select('id, finca_id, lote_id, tipo, fecha, veterinario_id, nota, hecha')
+    .select('id, finca_id, lote_id, tipo, fecha, veterinario_id, nota, hecha, responsable_id')
     .eq('finca_id', fincaId).order('fecha')
   return (data ?? []) as ActividadProgramada[]
 }
 
 export async function programar(
   supabase: SupabaseClient<Database>,
-  fila: { finca_id: string; tipo: TipoProgramada; fecha: string; lote_id?: string | null; veterinario_id?: string | null; nota?: string | null },
+  fila: { finca_id: string; tipo: TipoProgramada; fecha: string; lote_id?: string | null; veterinario_id?: string | null; nota?: string | null; responsable_id?: string | null },
 ) {
   return dbGenerico(supabase).from('actividades_programadas').insert(fila)
 }

@@ -11,7 +11,7 @@ import { semanaDeVida } from '@/lib/referencias'
  * semana de vida si se quiere. La app compara el esquema con lo aplicado a cada
  * lote: las vacunas registradas y las "Vacunas que traen" al llegar.
  */
-export type VacunaFinca = { id?: string; nombre: string; orden: number; en_esquema: boolean; semana_vida: number | null }
+export type VacunaFinca = { id?: string; nombre: string; orden: number; en_esquema: boolean; semana_vida: number | null; inventario_id?: string | null }
 
 /** La lista con que arranca cada finca (José, 9 dic 2026) */
 export const VACUNAS_INICIALES = ['Marek', 'Newcastle + Bronquitis', 'Gumboro', 'Viruela aviar', 'Encefalomielitis aviar']
@@ -29,7 +29,7 @@ export function useVacunasFinca(fincaId: string | null | undefined) {
   const [lista, setLista] = useState<{ finca: string; vacunas: VacunaFinca[]; guardada: boolean } | null>(null)
   const cargar = useCallback(async () => {
     if (!fincaId) return
-    const { data } = await dbGenerico(createClient()).from('vacunas_finca').select('id, nombre, orden, en_esquema, semana_vida')
+    const { data } = await dbGenerico(createClient()).from('vacunas_finca').select('id, nombre, orden, en_esquema, semana_vida, inventario_id')
       .eq('finca_id', fincaId).order('orden').order('nombre')
     const filas = (data ?? []) as VacunaFinca[]
     setLista({ finca: fincaId, vacunas: filas.length ? filas : iniciales(), guardada: filas.length > 0 })

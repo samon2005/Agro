@@ -13,6 +13,8 @@ import type { EspecieFinca } from '@/lib/especies'
 import { Ic, type NombreIcono } from '@/components/ui/icon'
 import { avisoCostoVinculado } from '@/lib/eliminarConAviso'
 import CrearEquipoModal from '@/components/agro/aves/equipos/CrearEquipoModal'
+import type { Database } from '@/types/database'
+import { usePermisos } from '@/components/agro/RolProvider'
 
 type EquipoFila = {
   id: string
@@ -86,6 +88,14 @@ export default function EquiposInventario({ fincaId, especie, onConteo }: {
   const [confirmando, setConfirmando] = useState<string | null>(null)
   const tablas = TABLAS[especie]
   const [creando, setCreando] = useState(false)
+  // CB-117: los equipos registrados se pueden editar (por ahora los de ponedoras, que son los que se registran aquí)
+  const { soloVer } = usePermisos()
+  const [editando, setEditando] = useState<Database['public']['Tables']['equipos_aves']['Row'] | null>(null)
+  async function abrirEdicion(id: string) {
+    const { data } = await createClient().from('equipos_aves').select('*').eq('id', id).single()
+    if (data) setEditando(data)
+    else toast.error('No se pudo abrir el equipo')
+  }
 
   const fetchEquipos = useCallback(async () => {
     setLoading(true)
@@ -161,6 +171,10 @@ export default function EquiposInventario({ fincaId, especie, onConteo }: {
     return <div className="space-y-2">{[...Array(4)].map((_, i) => <Skeleton key={i} className="h-10 w-full" />)}</div>
   }
 
+  const modalEditar = especie === 'aves_ponedoras' && (
+    <CrearEquipoModal open={!!editando} onClose={() => setEditando(null)} loteId={editando?.lote_id ?? null} fincaId={fincaId}
+      equipoExistente={editando} onCreated={fetchEquipos} />
+  )
   const registrar = especie === 'aves_ponedoras' && (
     <>
       <Button className="bg-green-700 text-white hover:bg-green-800" onClick={() => setCreando(true)}>+ Registrar equipo</Button>
@@ -181,6 +195,7 @@ export default function EquiposInventario({ fincaId, especie, onConteo }: {
 
   return (
     <div className="space-y-4">
+      {modalEditar}
       <div className="flex flex-wrap items-center gap-3">
         <Select
           value={filtroLugar}
@@ -269,6 +284,11 @@ export default function EquiposInventario({ fincaId, especie, onConteo }: {
                           {mto === 'pronto' && <Badge className="ml-1 bg-yellow-100 text-[9px] text-yellow-700">Pronto</Badge>}
                         </TableCell>
                         <TableCell className="py-2 text-right whitespace-nowrap">
+                          {especie === 'aves_ponedoras' && !soloVer && confirmando !== equipo.id && (
+                            <Button size="sm" variant="outline" className="mr-1.5 text-xs" onClick={() => abrirEdicion(equipo.id)}>
+                              <Ic n="editar" /> Editar
+                            </Button>
+                          )}
                           <Button
                             size="sm"
                             variant="outline"

@@ -211,3 +211,66 @@ export function camposDeCategoria(nombre: string | null | undefined, campos?: st
   const modo = (c: CampoInventario): ModoCampo => (marcados.has(c) ? 'opcional' : 'no')
   return { stock_minimo: modo('stock_minimo'), vencimiento: modo('vencimiento'), fecha_compra: modo('fecha_compra') }
 }
+
+// ───────── CB-111, CB-113 y CB-114: Inventario conectado con Finanzas y con las vacunas ─────────
+
+/** Cantidad por precio: el total de una compra, sin decimales de más */
+export function totalCompra(cantidad: number, precioUnitario: number): number {
+  return Math.round(cantidad * precioUnitario)
+}
+
+/** El precio de cada unidad si se conoce el total: 45.000 entre 100 = 450 */
+export function precioDeCompra(cantidad: number, total: number): number {
+  return cantidad > 0 ? Math.round((total / cantidad) * 100) / 100 : 0
+}
+
+export interface CompraInventario {
+  inventarioId: string
+  cantidad: number
+  fecha: string
+  /** Sin precio (quien no ve dinero): la compra queda con "falta el costo" y Finanzas no la cuenta */
+  precioUnitario: number | null
+  costoTotal: number | null
+  proveedor: string | null
+  usuarioId: string | null
+  motivo?: string
+}
+
+/**
+ * Registra una compra (entrada de stock). La base sube el stock y, si trae costo,
+ * lo manda a Finanzas → Costos en la fecha de la compra (migración 118).
+ */
+export async function registrarCompra(supabase: SupabaseClient<Database>, c: CompraInventario): Promise<string | null> {
+  const { error } = await supabase.from('movimientos_inventario').insert({
+    inventario_id: c.inventarioId,
+    tipo: 'entrada',
+    cantidad: c.cantidad,
+    motivo: c.motivo ?? 'Compra',
+    fecha: c.fecha,
+    usuario_id: c.usuarioId,
+    precio_unitario: c.precioUnitario,
+    costo_total: c.costoTotal,
+    proveedor: c.proveedor,
+  })
+  return error ? error.message : null
+}
+
+/** El nombre sin tildes ni mayúsculas, para reconocer la misma vacuna escrita distinto */
+export const claveVacuna = (nombre: string) => normalizaCategoria(nombre)
+
+/**
+ * CB-114: la vacuna del Inventario y la del esquema de la finca son la misma. Si el
+ * esquema ya la tiene con ese nombre, se enlaza; si no, se agrega (fuera del plan, para
+ * que el equipo decida en qué semana de vida va).
+ */
+export async function enlazarVacunaConEsquema(supabase: SupabaseClient<Database>, fincaId: string, inventarioId: string, nombre: string): Promise<void> {
+  const db = supabase as unknown as SupabaseClient
+  const { data } = await db.from('vacunas_finca').select('id, nombre, inventario_id').eq('finca_id', fincaId)
+  const filas = (data ?? []) as { id: string; nombre: string; inventario_id: string | null }[]
+  const igual = filas.find(v => claveVacuna(v.nombre) === claveVacuna(nombre))
+  if (igual) {
+    if (igual.inventario_id !== inventarioId) await db.from('vacunas_finca').update({ inventario_id: inventarioId }).eq('id', igual.id)
+  } else {
+    await db.from('vacunas_finca').insert({ finca_id: fincaId, nombre, orden: filas.length + 1, en_esquema: false, inventario_id: inventarioId })
+  }
+}

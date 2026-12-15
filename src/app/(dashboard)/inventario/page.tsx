@@ -20,6 +20,9 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { useVerDinero, usePermisos } from '@/components/agro/RolProvider'
 import PantallaVacia from '@/components/agro/comun/PantallaVacia'
+import CompraInventarioModal, { type CompraSinCosto } from '@/components/agro/CompraInventarioModal'
+import VacunarDesdeInventarioModal from '@/components/agro/VacunarDesdeInventarioModal'
+import { enlazarVacunaConEsquema } from '@/lib/inventario'
 
 type Item = {
   id: string
@@ -32,6 +35,9 @@ type Item = {
   proveedor: string | null
   fecha_vencimiento: string | null
   fecha_compra: string | null
+  es_vacuna: boolean
+  dosis_por_unidad: number | null
+  presentacion: string | null
   tipo_alimento_aves_id: string | null
   tipo_alimento_cerdos_id: string | null
   tipo_alimento_pollo_id: string | null
@@ -86,6 +92,12 @@ export default function InventarioPage() {
   const [tab, setTab] = useState<Tab>('general')
   const [borrandoId, setBorrandoId] = useState<string | null>(null)
   const [confirmandoId, setConfirmandoId] = useState<string | null>(null)
+  // CB-111: compras sin costo (las registró quien no ve dinero) y el formulario de compra
+  const [sinCosto, setSinCosto] = useState<Record<string, CompraSinCosto[]>>({})
+  const [comprando, setComprando] = useState<{ item: Item; pendiente: CompraSinCosto | null } | null>(null)
+  // CB-113 y CB-114: marcar una vacuna y vacunar desde el ítem
+  const [vacunando, setVacunando] = useState<Item | null>(null)
+  const [marcandoVacuna, setMarcandoVacuna] = useState<Item | null>(null)
 
   // Equipos de la especie principal (por ahora una finca puede tener varias especies)
   const especie = (fincaActual?.tipo_produccion?.[0] ?? null) as EspecieFinca | null
@@ -106,7 +118,15 @@ export default function InventarioPage() {
         : Promise.resolve({ data: [] as { estado: string }[] }),
     ])
     // CB-24: el huevo y el alimento se llevan en sus propias pantallas
-    setItems(((data ?? []) as Item[]).filter(esDeInventario))
+    const lista = ((data ?? []) as Item[]).filter(esDeInventario)
+    setItems(lista)
+    if (lista.length) {
+      const { data: movs } = await supabase.from('movimientos_inventario').select('id, inventario_id, cantidad, fecha')
+        .in('inventario_id', lista.map(i => i.id)).eq('tipo', 'entrada').is('costo_total', null)
+      const porItem: Record<string, CompraSinCosto[]> = {}
+      for (const m of movs ?? []) (porItem[m.inventario_id] ??= []).push({ id: m.id, cantidad: Number(m.cantidad), fecha: m.fecha })
+      setSinCosto(porItem)
+    } else setSinCosto({})
     setCategoriasDb((cats ?? []).filter(c => !CATEGORIAS_FUERA_DE_INVENTARIO.includes(normalizaCategoria(c.nombre))))
     const filasEq = (eq.data ?? []) as { estado: string }[]
     setEquipos({ total: filasEq.length, falla: filasEq.filter(e => e.estado === 'falla').length })
@@ -179,6 +199,14 @@ export default function InventarioPage() {
         onIrAEquipos={() => setTab('equipos')}
         onCreated={fetchInventario}
       />
+      <CompraInventarioModal open={!!comprando} onClose={() => setComprando(null)} item={comprando?.item ?? null}
+        pendiente={comprando?.pendiente ?? null} onHecho={fetchInventario} />
+      {fincaActual && vacunando && (
+        <VacunarDesdeInventarioModal open onClose={() => setVacunando(null)} fincaId={fincaActual.id} vacuna={vacunando.nombre} onHecho={fetchInventario} />
+      )}
+      {fincaActual && marcandoVacuna && (
+        <MarcarVacunaModal item={marcandoVacuna} fincaId={fincaActual.id} onClose={() => setMarcandoVacuna(null)} onHecho={fetchInventario} />
+      )}
       {fincaActual && (
         <NuevaCategoriaInventarioModal open={nuevaCategoria} onClose={() => setNuevaCategoria(false)} fincaId={fincaActual.id}
           existentes={[...cuadros, 'Equipos']} onCreada={nombre => { setNuevaCategoria(false); fetchInventario(); setTab(claveDe(nombre)) }} />
@@ -314,7 +342,12 @@ export default function InventarioPage() {
                     return (
                       <TableRow key={item.id} className={bajo ? 'bg-red-50' : ''}>
                         <TableCell>
-                          <p className="font-medium">{item.nombre}</p>
+                          <p className="font-medium">
+                            {item.nombre}
+                            {item.es_vacuna && <Badge className="ml-1.5 bg-purple-100 text-purple-800">Vacuna</Badge>}
+                          </p>
+                          {item.presentacion && <p className="text-xs text-gray-500">{item.presentacion}</p>}
+                          {item.es_vacuna && item.dosis_por_unidad && <p className="text-xs text-gray-500">{Number(item.dosis_por_unidad).toLocaleString('es-CO')} dosis por unidad</p>}
                           {item.descripcion && <p className="text-xs text-gray-400">{item.descripcion}</p>}
                         </TableCell>
                         {tab === 'general' && (
@@ -338,6 +371,15 @@ export default function InventarioPage() {
                           {item.fecha_compra ? new Date(item.fecha_compra + 'T00:00:00').toLocaleDateString('es-CO') : '—'}
                         </TableCell>}
                         <TableCell>
+                          {(sinCosto[item.id]?.length ?? 0) > 0 && (
+                            verDinero && !soloVer ? (
+                              <button className="mb-1 block" onClick={() => setComprando({ item, pendiente: sinCosto[item.id][0] })} title="Completar el costo para que cuente en Finanzas">
+                                <Badge className="bg-amber-100 text-amber-800">Falta el costo · completar</Badge>
+                              </button>
+                            ) : (
+                              <Badge className="mb-1 bg-amber-100 text-amber-800">Falta el costo</Badge>
+                            )
+                          )}
                           {bajo ? (
                             <Badge className="bg-red-100 text-red-700">Stock bajo</Badge>
                           ) : vence ? (
@@ -347,6 +389,18 @@ export default function InventarioPage() {
                           )}
                         </TableCell>
                         <TableCell>
+                          <div className="flex flex-wrap items-center gap-1">
+                          {!soloVer && confirmandoId !== item.id && (
+                            <Button size="sm" variant="outline" className="h-7 px-2 text-xs" onClick={() => setComprando({ item, pendiente: null })} title="Registrar una compra de este ítem">
+                              <Ic n="mas" /> Compra
+                            </Button>
+                          )}
+                          {!soloVer && confirmandoId !== item.id && categoriaDe(item) === 'farmacos' && !item.es_vacuna && (
+                            <Button size="sm" variant="ghost" className="h-7 px-2 text-xs text-purple-700" onClick={() => setMarcandoVacuna(item)}>Marcar vacuna</Button>
+                          )}
+                          {!soloVer && confirmandoId !== item.id && item.es_vacuna && especie === 'aves_ponedoras' && (
+                            <Button size="sm" className="h-7 bg-purple-700 px-2 text-xs text-white hover:bg-purple-800" onClick={() => setVacunando(item)}>Vacunar</Button>
+                          )}
                           {confirmandoId === item.id ? (
                             <div className="flex gap-1">
                               <Button size="sm" variant="destructive" className="h-7 px-2 text-xs" disabled={borrandoId === item.id} onClick={() => eliminarItem(item.id)}>
@@ -361,6 +415,7 @@ export default function InventarioPage() {
                               <Ic n="borrar" />
                             </Button>
                           )}
+                          </div>
                         </TableCell>
                       </TableRow>
                     )
@@ -468,5 +523,38 @@ function PageSkeleton() {
       </div>
       <Skeleton className="h-64 rounded-xl" />
     </div>
+  )
+}
+
+/** CB-113: un fármaco ya registrado se marca como vacuna y se dice cuántas dosis trae cada unidad */
+function MarcarVacunaModal({ item, fincaId, onClose, onHecho }: { item: Item; fincaId: string; onClose: () => void; onHecho: () => void }) {
+  const [dosis, setDosis] = useState('')
+  const [guardando, setGuardando] = useState(false)
+  async function guardar() {
+    setGuardando(true)
+    const supabase = createClient()
+    const { error } = await supabase.from('inventario').update({ es_vacuna: true, dosis_por_unidad: Number(dosis) > 0 ? Number(dosis) : null }).eq('id', item.id)
+    if (!error) await enlazarVacunaConEsquema(supabase, fincaId, item.id, item.nombre)
+    setGuardando(false)
+    if (error) { toast.error('No se pudo marcar: ' + error.message); return }
+    toast.success(`${item.nombre} quedó como vacuna: al vacunar, el stock baja solo`)
+    onHecho()
+    onClose()
+  }
+  return (
+    <Dialog open onOpenChange={v => !v && onClose()}>
+      <DialogContent className="max-w-sm">
+        <DialogHeader><DialogTitle>Marcar {item.nombre} como vacuna</DialogTitle></DialogHeader>
+        <div className="space-y-1.5">
+          <Label htmlFor="dosis-marcar">Dosis que trae cada unidad (frasco)</Label>
+          <Input id="dosis-marcar" type="number" value={dosis} onChange={e => setDosis(e.target.value)} placeholder="Ej: 1.000" />
+          <p className="text-xs text-gray-500">Al vacunar, el stock baja una dosis por ave. Sin este dato, cada unidad cuenta como una dosis. También queda en la lista de vacunas de la finca.</p>
+        </div>
+        <DialogFooter>
+          <Button type="button" variant="outline" onClick={onClose}>Cancelar</Button>
+          <Button type="button" onClick={guardar} disabled={guardando} className="bg-purple-700 text-white hover:bg-purple-800">{guardando ? 'Guardando…' : 'Marcar como vacuna'}</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   )
 }

@@ -27,6 +27,7 @@ export default function RegistrarAnimalModal({ open, onClose, fincaId, onCreated
   const [especieId, setEspecieId] = useState('')
   const [razaId, setRazaId] = useState('')
   const [sexo, setSexo] = useState('')
+  const [pesoActual, setPesoActual] = useState('')
 
   useEffect(() => {
     const supabase = createClient()
@@ -56,7 +57,7 @@ export default function RegistrarAnimalModal({ open, onClose, fincaId, onCreated
       nombre: form.get('nombre') as string || null,
       sexo: sexo || null,
       fecha_nacimiento: form.get('fecha_nacimiento') as string || null,
-      peso_actual: form.get('peso_actual') ? Number(form.get('peso_actual')) : null,
+      peso_actual: pesoActual ? Number(pesoActual) : null,
       estado: 'activo',
     })
 
@@ -140,7 +141,7 @@ export default function RegistrarAnimalModal({ open, onClose, fincaId, onCreated
 
           <div className="space-y-1.5">
             <Label htmlFor="peso_actual">Peso Actual (kg)</Label>
-            <Input id="peso_actual" name="peso_actual" type="number" step="0.1" placeholder="Ej: 320.5" />
+            <Input id="peso_actual" type="number" step="0.1" placeholder="Ej: 320.5" value={pesoActual} onChange={e => setPesoActual(e.target.value)} />
           </div>
 
           <div className="flex gap-2 pt-2">

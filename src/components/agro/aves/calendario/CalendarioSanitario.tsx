@@ -9,6 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Ic } from '@/components/ui/icon'
 import { cn } from '@/lib/utils'
 import { aFechaLocal, hoyLocal } from '@/lib/fechas'
+import { usePermisos, useVerDinero } from '@/components/agro/RolProvider'
 import { CATEGORIAS_CALENDARIO, INFO_CATEGORIA, cargarCalendario, ocurreEn, type CategoriaCalendario, type EventoCalendario } from '@/lib/calendario'
 
 const TODOS = '__todos__'
@@ -31,18 +32,37 @@ export default function CalendarioSanitario({ fincaId }: { fincaId: string }) {
   // CB-32: filtro por tipo de actividad (se eligen varios; sin elegir, salen todos)
   const [elegidas, setElegidas] = useState<Set<CategoriaCalendario>>(new Set())
   const [vista, setVista] = useState<'mes' | 'lista'>('mes')
+  const [error, setError] = useState(false)
+  const { manejarLotes, ve } = usePermisos()
+  const verDinero = useVerDinero()
+  const verInventario = ve('inventario')
 
   useEffect(() => {
     let vigente = true
-    cargarCalendario(createClient(), fincaId, hoy).then(lista => { if (vigente) setEventos({ fincaId, lista }) })
+    const supabase = createClient()
+    // CB-116: antes, si algo fallaba al cargar, quedaba la pantalla en blanco para siempre. Ahora se avisa.
+    supabase.auth.getUser()
+      .then(({ data }) => cargarCalendario(supabase, fincaId, hoy, { userId: data.user?.id ?? null, manejarLotes, verDinero, verInventario }))
+      .then(lista => {
+        if (!vigente) return
+        setError(false)
+        setEventos({ fincaId, lista })
+        // Si el mes de hoy no tiene nada, abre en el más cercano que sí tenga
+        if (!lista.some(e => e.fecha.slice(0, 7) === hoy.slice(0, 7))) {
+          const cerca = lista.find(e => e.fecha >= hoy) ?? lista[lista.length - 1]
+          if (cerca) { setMes(cerca.fecha.slice(0, 7)); setDiaSel(cerca.fecha) }
+        }
+      })
+      .catch(() => { if (vigente) setError(true) })
     return () => { vigente = false }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [fincaId])
+  }, [fincaId, manejarLotes, verDinero, verInventario])
 
   const lista = eventos?.fincaId === fincaId ? eventos.lista : null
   const galpones = useMemo(() => [...new Set((lista ?? []).map(e => e.galpon))].sort((a, b) => a.localeCompare(b, 'es', { numeric: true })), [lista])
   const visibles = (lista ?? []).filter(e => (elegidas.size === 0 || elegidas.has(e.categoria)) && (galpon === TODOS || e.galpon === galpon))
 
+  if (error) return <p className="rounded-xl bg-red-50 p-4 text-sm text-red-700">No se pudo cargar el calendario. Revisa tu conexión y vuelve a entrar.</p>
   if (!lista) return <Skeleton className="h-96 w-full rounded-2xl" />
 
   // ── Cuadrícula del mes: de lunes a domingo ──
@@ -57,6 +77,10 @@ export default function CalendarioSanitario({ fincaId }: { fincaId: string }) {
   while (celdas.length % 7) celdas.push(null)
   const delDia = visibles.filter(e => ocurreEn(e, diaSel))
   const proximos = visibles.filter(e => (e.hasta ?? e.fecha) >= hoy).slice(0, 60)
+  const delMes = visibles.filter(e => e.fecha.slice(0, 7) === mes || (e.hasta && e.fecha.slice(0, 7) <= mes && e.hasta.slice(0, 7) >= mes))
+  const proxima = visibles.find(e => e.fecha > hoy && e.fecha.slice(0, 7) !== mes)
+  // Solo las categorías que de verdad hay en este perfil, para no mostrar filtros vacíos
+  const categoriasPresentes = new Set((lista ?? []).map(e => e.categoria))
 
   function alternar(c: CategoriaCalendario) {
     setElegidas(prev => {
@@ -119,7 +143,7 @@ export default function CalendarioSanitario({ fincaId }: { fincaId: string }) {
         >
           Todas
         </button>
-        {CATEGORIAS_CALENDARIO.map(c => {
+        {CATEGORIAS_CALENDARIO.filter(c => categoriasPresentes.has(c.v) || elegidas.has(c.v)).map(c => {
           const activa = elegidas.has(c.v)
           return (
             <button
@@ -145,6 +169,16 @@ export default function CalendarioSanitario({ fincaId }: { fincaId: string }) {
                     className="h-7 rounded-md border border-gray-200 bg-white px-1.5 text-xs text-gray-800" />
                 </label>
               </div>
+              {delMes.length === 0 && (
+                <p className="mb-2 rounded-lg bg-gray-50 px-3 py-2 text-center text-sm text-gray-500">
+                  Sin actividades este mes.
+                  {proxima && (
+                    <button className="ml-2 font-medium text-green-800 hover:underline" onClick={() => { setMes(proxima.fecha.slice(0, 7)); setDiaSel(proxima.fecha) }}>
+                      Ir a la próxima ({fechaCorta(proxima.fecha)})
+                    </button>
+                  )}
+                </p>
+              )}
               <div className="grid grid-cols-7 gap-1 text-center text-[0.6875rem] font-medium text-gray-400">
                 {DIAS_SEMANA.map(d => <div key={d}>{d}</div>)}
               </div>
@@ -188,7 +222,7 @@ export default function CalendarioSanitario({ fincaId }: { fincaId: string }) {
         <Card>
           <CardContent className="p-4">
             {proximos.length === 0 ? (
-              <p className="py-6 text-center text-sm text-gray-400"><Ic n="calendario" /> No hay nada programado.</p>
+              <p className="py-6 text-center text-sm text-gray-400"><Ic n="calendario" /> Sin actividades programadas.</p>
             ) : (
               <div className="divide-y divide-gray-100">
                 {proximos.map((e, i) => (
