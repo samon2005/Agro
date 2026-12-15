@@ -796,7 +796,7 @@ Cada una se contesta con sí/no o con A/B. Entre paréntesis, lo que hace la app
 18. **CB-12 · Operario general:** ¿A) ve lo mismo que hoy (Resumen, Galpones/Naves, Huevos de la finca, Alimento, Inventario, Calendario, Historial, Mis tareas) o B) solo Galpones/Naves y Mis tareas? (Hoy: A)
 19. **CB-18 · Semana de venta:** ¿unimos "Semana de vida en que se venden" y la "Semana de venta" de las metas en un solo campo? Sí / No (Hoy: no; la de las metas se llena sola)
 20. **CB-19 · Aves no vendidas al cerrar el lote:** ¿A) se cuentan como descarte o B) se pregunta al cerrar qué pasó con ellas? (Hoy: no se pregunta nada)
-21. **CB-22 · Pagos de nómina:** ¿entran a Finanzas como costo de Mano de obra? Sí / No (Hoy: no)
+21. **CB-22 · Pagos de nómina:** ya no aplica; con CB-107 cada pago entra a Finanzas como Mano de obra.
 22. **CB-27 · Asesor:** ¿sigue viendo el dinero? Sí / No (Hoy: sí)
 23. **CB-29 y CB-33 · Aviso de visitas y pesajes:** ¿la campana avisa 2 días antes? Sí / No, otro número (Hoy: 2)
 24. **CB-30 · Labores que se miden:** ¿están bien recolección, vacunación, pesaje, desinfección, tratamiento y "otra labor"? Sí / No, cuáles quitar o agregar (Hoy: esas seis)
