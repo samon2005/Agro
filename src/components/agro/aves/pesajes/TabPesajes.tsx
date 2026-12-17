@@ -69,6 +69,9 @@ export default function TabPesajes({ loteActual }: { loteActual: LoteAves }) {
   useEffect(() => { obtenerMiembrosFinca(supabase, loteActual.finca_id).then(setEquipo) }, [supabase, loteActual.finca_id])
   const nombreDe = (id: string | null | undefined) => equipo.find(o => o.id === id)?.full_name ?? null
   const [guardandoProg, setGuardandoProg] = useState(false)
+  // CB-122: el pesaje programado se edita con el lápiz y se elimina con la papelera
+  const [edicion, setEdicion] = useState<{ fecha: string; cada: string; unidad: 'dias' | 'semanas'; responsable: string } | null>(null)
+  const [eliminando, setEliminando] = useState<'este' | 'todos' | null>(null)
 
   const cargarProgramados = useCallback(async () => {
     const { data } = await dbGenerico(supabase).from('actividades_programadas')
@@ -133,24 +136,61 @@ export default function TabPesajes({ loteActual }: { loteActual: LoteAves }) {
     cargarProgramados()
   }
 
-  /** Al cambiar de persona, la tarea pasa a la nueva (lo hace la base) */
-  async function cambiarResponsable(id: string, responsable: string) {
-    const { error } = await dbGenerico(supabase).from('actividades_programadas').update({ responsable_id: responsable }).eq('id', id)
-    if (error) { toast.error('No se pudo cambiar el responsable'); return }
-    toast.success(`El pesaje pasó a ${nombreDe(responsable) ?? 'la nueva persona'}`)
+  function abrirEdicion() {
+    const p = programados[0]
+    const enSemanas = !!frecuencia && frecuencia % 7 === 0
+    setEdicion({
+      fecha: p?.fecha ?? '', responsable: p?.responsable_id ?? '',
+      cada: frecuencia ? String(enSemanas ? frecuencia / 7 : frecuencia) : '', unidad: !frecuencia || enSemanas ? 'semanas' : 'dias',
+    })
+  }
+
+  async function guardarEdicion() {
+    if (!edicion) return
+    const vieja = programados[0]
+    if (!edicion.fecha) { toast.error('Pon la fecha del pesaje'); return }
+    if (!edicion.responsable) { toast.error('Elige quién hace el pesaje'); return }
+    if (edicion.fecha !== vieja?.fecha && edicion.fecha < hoy) { toast.error('La fecha del pesaje no puede estar en el pasado'); return }
+    const n = Number(edicion.cada)
+    if (edicion.cada.trim() && !(Number.isInteger(n) && n > 0)) { toast.error('Cada cuánto va en números enteros, mayor que 0'); return }
+    const nuevaFrecuencia = edicion.cada.trim() ? (edicion.unidad === 'semanas' ? n * 7 : n) : null
+    setGuardandoProg(true)
+    const { error: e1 } = await supabase.from('lotes_aves').update({ frecuencia_pesaje_dias: nuevaFrecuencia }).eq('id', loteActual.id)
+    // Al cambiar de persona o de fecha, la tarea cambia sola (lo hace la base)
+    const { error: e2 } = vieja
+      ? await dbGenerico(supabase).from('actividades_programadas').update({ fecha: edicion.fecha, responsable_id: edicion.responsable }).eq('id', vieja.id)
+      : await programar(supabase, { finca_id: loteActual.finca_id, lote_id: loteActual.id, tipo: 'pesaje', fecha: edicion.fecha, responsable_id: edicion.responsable })
+    setGuardandoProg(false)
+    if (e1 || e2) { toast.error('No se pudo guardar el pesaje'); return }
+    setFrecuencia(nuevaFrecuencia)
+    setEdicion(null)
+    toast.success('Pesaje programado actualizado')
     cargarProgramados()
   }
 
-  async function quitarProgramado(id: string) {
-    await dbGenerico(supabase).from('actividades_programadas').delete().eq('id', id)
+  /** «Solo este» deja la serie: si hay frecuencia, queda programado el que sigue */
+  async function eliminarProgramado() {
+    const vieja = programados[0]
+    const db = dbGenerico(supabase)
+    setGuardandoProg(true)
+    let error: unknown = null
+    if (!frecuencia || eliminando === 'todos') {
+      error = (await db.from('actividades_programadas').delete().eq('lote_id', loteActual.id).eq('tipo', 'pesaje').eq('hecha', false)).error
+      if (!error && frecuencia) error = (await supabase.from('lotes_aves').update({ frecuencia_pesaje_dias: null }).eq('id', loteActual.id)).error
+      if (!error) setFrecuencia(null)
+    } else if (vieja) {
+      error = (await db.from('actividades_programadas').delete().eq('id', vieja.id)).error
+      if (!error && programados.length === 1) {
+        let fecha = sumarDias(vieja.fecha, frecuencia)
+        while (fecha < hoy) fecha = sumarDias(fecha, frecuencia)
+        error = (await programar(supabase, { finca_id: loteActual.finca_id, lote_id: loteActual.id, tipo: 'pesaje', fecha, responsable_id: vieja.responsable_id ?? null })).error
+      }
+    }
+    setGuardandoProg(false)
+    if (error) { toast.error('No se pudo eliminar el pesaje'); return }
+    setEliminando(null)
+    toast.success('Pesaje programado eliminado')
     cargarProgramados()
-  }
-
-  async function quitarFrecuencia() {
-    const { error } = await supabase.from('lotes_aves').update({ frecuencia_pesaje_dias: null }).eq('id', loteActual.id)
-    if (error) { toast.error('No se pudo quitar la frecuencia'); return }
-    setFrecuencia(null)
-    toast.success('Ya no se programan pesajes solos')
   }
 
   const cargar = useCallback(async () => {
@@ -240,15 +280,8 @@ export default function TabPesajes({ loteActual }: { loteActual: LoteAves }) {
           {frecuencia && <span className="text-sky-700">· se pesa cada {frecuencia % 7 === 0 ? `${frecuencia / 7} semana${frecuencia === 7 ? '' : 's'}` : `${frecuencia} días`}</span>}
           {manejarLotes && (
             <span className="ml-auto flex gap-1">
-              {programados.length > 0 && (
-                <Select value={programados[0].responsable_id ?? ''} onValueChange={v => v && cambiarResponsable(programados[0].id, v)}
-                  items={Object.fromEntries(equipo.map(o => [o.id, o.full_name ?? '']))}>
-                  <SelectTrigger className="h-7 w-44 bg-white text-xs"><SelectValue placeholder="Elegir responsable" /></SelectTrigger>
-                  <SelectContent>{equipo.map(o => <SelectItem key={o.id} value={o.id}>{o.full_name}</SelectItem>)}</SelectContent>
-                </Select>
-              )}
-              {programados.length > 0 && <Button size="sm" variant="ghost" className="h-7 text-xs" onClick={() => quitarProgramado(programados[0].id)}>Quitar este</Button>}
-              {frecuencia && <Button size="sm" variant="ghost" className="h-7 text-xs" onClick={quitarFrecuencia}>Quitar frecuencia</Button>}
+              <Button size="sm" variant="ghost" className="h-7 px-2" onClick={abrirEdicion} aria-label="Editar el pesaje programado" title="Editar"><Ic n="editar" /></Button>
+              <Button size="sm" variant="ghost" className="h-7 px-2 text-red-600" onClick={() => setEliminando('este')} aria-label="Eliminar el pesaje programado" title="Eliminar"><Ic n="borrar" /></Button>
             </span>
           )}
         </div>
@@ -400,6 +433,64 @@ export default function TabPesajes({ loteActual }: { loteActual: LoteAves }) {
         pesajeExistente={editando}
         onGuardado={despuesDeRegistrar}
       />
+
+      <Dialog open={edicion != null} onOpenChange={o => !o && !guardandoProg && setEdicion(null)}>
+        <DialogContent className="max-w-sm">
+          <DialogHeader><DialogTitle><Ic n="editar" /> Editar pesaje programado</DialogTitle></DialogHeader>
+          {edicion && (
+            <div className="space-y-3">
+              <div className="space-y-1">
+                <Label>Fecha *</Label>
+                <Input type="date" value={edicion.fecha} onChange={e => setEdicion({ ...edicion, fecha: e.target.value })} />
+              </div>
+              <div className="space-y-1">
+                <Label>Se pesa cada</Label>
+                <div className="flex items-center gap-2">
+                  <Input type="number" min={1} step={1} className="w-20" value={edicion.cada} placeholder="—" onChange={e => setEdicion({ ...edicion, cada: e.target.value })} />
+                  <select value={edicion.unidad} onChange={e => setEdicion({ ...edicion, unidad: e.target.value as 'dias' | 'semanas' })}
+                    className="h-9 rounded-lg border border-gray-200 bg-white px-2 text-sm">
+                    <option value="dias">días</option>
+                    <option value="semanas">semanas</option>
+                  </select>
+                </div>
+                <p className="text-xs text-gray-500">Déjalo vacío si no se repite.</p>
+              </div>
+              <div className="space-y-1">
+                <Label>¿Quién hace el pesaje? *</Label>
+                <Select value={edicion.responsable} onValueChange={v => setEdicion({ ...edicion, responsable: v ?? '' })}
+                  items={Object.fromEntries(equipo.map(o => [o.id, o.full_name ?? '']))}>
+                  <SelectTrigger className="w-full"><SelectValue placeholder="Elige a una persona del equipo" /></SelectTrigger>
+                  <SelectContent>{equipo.map(o => <SelectItem key={o.id} value={o.id}>{o.full_name}</SelectItem>)}</SelectContent>
+                </Select>
+              </div>
+            </div>
+          )}
+          <DialogFooter>
+            <Button variant="outline" disabled={guardandoProg} onClick={() => setEdicion(null)}>Cancelar</Button>
+            <Button disabled={guardandoProg} onClick={guardarEdicion}>{guardandoProg ? 'Guardando...' : 'Guardar'}</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={eliminando != null} onOpenChange={o => !o && !guardandoProg && setEliminando(null)}>
+        <DialogContent className="max-w-sm">
+          <DialogHeader><DialogTitle>¿Eliminar el pesaje programado?</DialogTitle></DialogHeader>
+          <p className="text-sm text-gray-600">Sale de Mis tareas y del Calendario. Los pesajes ya registrados no se tocan.</p>
+          {frecuencia && (
+            <div className="space-y-2 text-sm">
+              {([['este', 'Solo este (queda el siguiente)'], ['todos', 'Este y los siguientes']] as const).map(([v, t]) => (
+                <label key={v} className="flex cursor-pointer items-center gap-2">
+                  <input type="radio" className="accent-green-700" checked={eliminando === v} onChange={() => setEliminando(v)} /> {t}
+                </label>
+              ))}
+            </div>
+          )}
+          <DialogFooter>
+            <Button variant="outline" disabled={guardandoProg} onClick={() => setEliminando(null)}>Cancelar</Button>
+            <Button variant="destructive" disabled={guardandoProg} onClick={eliminarProgramado}>{guardandoProg ? 'Eliminando...' : 'Eliminar'}</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       <Dialog open={programando != null} onOpenChange={o => !o && !guardandoProg && setProgramando(null)}>
         <DialogContent className="max-w-sm">

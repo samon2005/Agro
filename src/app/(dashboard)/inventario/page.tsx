@@ -22,7 +22,7 @@ import { useVerDinero, usePermisos } from '@/components/agro/RolProvider'
 import PantallaVacia from '@/components/agro/comun/PantallaVacia'
 import CompraInventarioModal, { type CompraSinCosto } from '@/components/agro/CompraInventarioModal'
 import VacunarDesdeInventarioModal from '@/components/agro/VacunarDesdeInventarioModal'
-import { enlazarVacunaConEsquema } from '@/lib/inventario'
+import { enlazarVacunaConEsquema, tipoFarmaco } from '@/lib/inventario'
 
 type Item = {
   id: string
@@ -38,6 +38,9 @@ type Item = {
   es_vacuna: boolean
   dosis_por_unidad: number | null
   presentacion: string | null
+  categoria_id: string | null
+  tipo_farmaco: string | null
+  mecanismo: string | null
   tipo_alimento_aves_id: string | null
   tipo_alimento_cerdos_id: string | null
   tipo_alimento_pollo_id: string | null
@@ -97,6 +100,8 @@ export default function InventarioPage() {
   const [comprando, setComprando] = useState<{ item: Item; pendiente: CompraSinCosto | null } | null>(null)
   // CB-113 y CB-114: marcar una vacuna y vacunar desde el ítem
   const [vacunando, setVacunando] = useState<Item | null>(null)
+  // CB-119: el ítem que se está editando
+  const [editando, setEditando] = useState<Item | null>(null)
   const [marcandoVacuna, setMarcandoVacuna] = useState<Item | null>(null)
 
   // Equipos de la especie principal (por ahora una finca puede tener varias especies)
@@ -199,6 +204,9 @@ export default function InventarioPage() {
         onIrAEquipos={() => setTab('equipos')}
         onCreated={fetchInventario}
       />
+      {fincaActual && editando && (
+        <RegistrarInventarioModal open item={editando} onClose={() => setEditando(null)} fincaId={fincaActual.id} onCreated={fetchInventario} />
+      )}
       <CompraInventarioModal open={!!comprando} onClose={() => setComprando(null)} item={comprando?.item ?? null}
         pendiente={comprando?.pendiente ?? null} onHecho={fetchInventario} />
       {fincaActual && vacunando && (
@@ -344,9 +352,9 @@ export default function InventarioPage() {
                         <TableCell>
                           <p className="font-medium">
                             {item.nombre}
-                            {item.es_vacuna && <Badge className="ml-1.5 bg-purple-100 text-purple-800">Vacuna</Badge>}
+                            {(item.es_vacuna || (item.tipo_farmaco && item.tipo_farmaco !== 'otro')) && <Badge className="ml-1.5 bg-purple-100 text-purple-800">{tipoFarmaco(item.tipo_farmaco)?.t ?? 'Vacuna'}</Badge>}
                           </p>
-                          {item.presentacion && <p className="text-xs text-gray-500">{item.presentacion}</p>}
+                          {(item.presentacion || item.mecanismo) && <p className="text-xs text-gray-500">{[item.presentacion, item.mecanismo].filter(Boolean).join(' · ')}</p>}
                           {item.es_vacuna && item.dosis_por_unidad && <p className="text-xs text-gray-500">{Number(item.dosis_por_unidad).toLocaleString('es-CO')} dosis por unidad</p>}
                           {item.descripcion && <p className="text-xs text-gray-400">{item.descripcion}</p>}
                         </TableCell>
@@ -400,6 +408,11 @@ export default function InventarioPage() {
                           )}
                           {!soloVer && confirmandoId !== item.id && item.es_vacuna && especie === 'aves_ponedoras' && (
                             <Button size="sm" className="h-7 bg-purple-700 px-2 text-xs text-white hover:bg-purple-800" onClick={() => setVacunando(item)}>Vacunar</Button>
+                          )}
+                          {!soloVer && confirmandoId !== item.id && (
+                            <Button size="sm" variant="ghost" className="h-7 px-2" onClick={() => setEditando(item)} aria-label={`Editar ${item.nombre}`} title="Editar">
+                              <Ic n="editar" />
+                            </Button>
                           )}
                           {confirmandoId === item.id ? (
                             <div className="flex gap-1">
@@ -533,7 +546,7 @@ function MarcarVacunaModal({ item, fincaId, onClose, onHecho }: { item: Item; fi
   async function guardar() {
     setGuardando(true)
     const supabase = createClient()
-    const { error } = await supabase.from('inventario').update({ es_vacuna: true, dosis_por_unidad: Number(dosis) > 0 ? Number(dosis) : null }).eq('id', item.id)
+    const { error } = await supabase.from('inventario').update({ es_vacuna: true, tipo_farmaco: 'vacuna', dosis_por_unidad: Number(dosis) > 0 ? Number(dosis) : null }).eq('id', item.id)
     if (!error) await enlazarVacunaConEsquema(supabase, fincaId, item.id, item.nombre)
     setGuardando(false)
     if (error) { toast.error('No se pudo marcar: ' + error.message); return }

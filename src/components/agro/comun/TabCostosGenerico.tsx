@@ -13,7 +13,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import RegistrarCostoGenericoModal from './RegistrarCostoGenericoModal'
 import { toast } from 'sonner'
 import { cn } from '@/lib/utils'
-import { categoriasCosto, categoriasCostoItems, categoriaInfo } from '@/lib/costos'
+import { categoriasCosto, categoriasCostoItems, categoriaInfo, conCategoriasDeInventario } from '@/lib/costos'
 import {
   dbGenerico, totalVentaAnimales,
   type ConfigEspecie, type CostoGenerico, type VentaGenerica,
@@ -48,7 +48,7 @@ export default function TabCostosGenerico({ loteId, fincaId, config }: Props) {
   const [categoriaFiltro, setCategoriaFiltro] = useState('todas')
   const [soloUtilidad, setSoloUtilidad] = useState(false)
 
-  const categorias = categoriasCosto(config.categoriaCria)
+  const categorias = conCategoriasDeInventario(categoriasCosto(config.categoriaCria), costos.map(c => c.categoria))
 
   const fetchDatos = useCallback(async () => {
     setLoading(true)
@@ -158,7 +158,7 @@ export default function TabCostosGenerico({ loteId, fincaId, config }: Props) {
           <Select
             value={categoriaFiltro}
             onValueChange={v => setCategoriaFiltro(v ?? 'todas')}
-            items={{ todas: 'Todas las categorías', ...categoriasCostoItems(config.categoriaCria) }}
+            items={{ todas: 'Todas las categorías', ...Object.fromEntries(categorias.map(c => [c.value, c.label])) }}
           >
             <SelectTrigger className="w-44"><SelectValue placeholder="Categoría" /></SelectTrigger>
             <SelectContent>

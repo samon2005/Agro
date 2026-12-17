@@ -9,7 +9,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { CurrencyInput } from '@/components/ui/currency-input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { categoriasCosto, categoriasCostoItems, categoriaInfo } from '@/lib/costos'
+import { categoriasCosto, categoriasCostoItems, categoriaInfo, conCategoriasDeInventario } from '@/lib/costos'
 import { CONFIG_ESPECIES, dbGenerico } from '@/lib/especiesConfig'
 import type { EspecieFinca } from '@/lib/especies'
 import type { CostoFinca, LoteFinanzas } from '@/lib/finanzas'
@@ -66,7 +66,8 @@ export default function RegistrarCostoFincaModal({ open, onClose, fincaId, espec
 
   const config = CONFIG_ESPECIES[especie]
   const lugar = config.loteLabel
-  const categorias = categoriasCosto(config.categoriaCria)
+  // Un costo que viene de Inventario conserva su categoría al editarlo
+  const categorias = conCategoriasDeInventario(categoriasCosto(config.categoriaCria), costoExistente ? [costoExistente.categoria] : [])
   const opciones = lotes.filter(l => l.estado === 'activo' || l.estado === 'preparacion' || l.id === costoExistente?.lote_id)
   const etiquetaLote = (l: LoteFinanzas) => l.estado === 'activo' || l.estado === 'preparacion' ? l.nombre : `${l.nombre} · lote cerrado`
 
@@ -127,7 +128,7 @@ export default function RegistrarCostoFincaModal({ open, onClose, fincaId, espec
             </div>
             <div className="space-y-1">
               <Label>Categoría *</Label>
-              <Select value={form.categoria} onValueChange={v => set('categoria', v)} items={categoriasCostoItems(config.categoriaCria)}>
+              <Select value={form.categoria} onValueChange={v => set('categoria', v)} items={{ ...categoriasCostoItems(config.categoriaCria), ...Object.fromEntries(categorias.filter(c => !categoriaInfo(c.value)).map(c => [c.value, c.label])) }}>
                 <SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger>
                 <SelectContent>{categorias.map(c => <SelectItem key={c.value} value={c.value}>{c.label}</SelectItem>)}</SelectContent>
               </Select>

@@ -1,3 +1,4 @@
+import { VACUNAS_INICIALES } from '@/lib/vacunas'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Database } from '@/types/database'
 
@@ -266,7 +267,15 @@ export const claveVacuna = (nombre: string) => normalizaCategoria(nombre)
 export async function enlazarVacunaConEsquema(supabase: SupabaseClient<Database>, fincaId: string, inventarioId: string, nombre: string): Promise<void> {
   const db = supabase as unknown as SupabaseClient
   const { data } = await db.from('vacunas_finca').select('id, nombre, inventario_id').eq('finca_id', fincaId)
-  const filas = (data ?? []) as { id: string; nombre: string; inventario_id: string | null }[]
+  let filas = (data ?? []) as { id: string; nombre: string; inventario_id: string | null }[]
+  // CB-121: si la finca todavía no había guardado su lista, primero se guarda la de arranque;
+  // si no, quedaría solo esta vacuna y las demás desaparecerían
+  if (!filas.length) {
+    const { data: creadas } = await db.from('vacunas_finca')
+      .insert(VACUNAS_INICIALES.map((n, i) => ({ finca_id: fincaId, nombre: n, orden: i, en_esquema: false })))
+      .select('id, nombre, inventario_id')
+    filas = (creadas ?? []) as typeof filas
+  }
   const igual = filas.find(v => claveVacuna(v.nombre) === claveVacuna(nombre))
   if (igual) {
     if (igual.inventario_id !== inventarioId) await db.from('vacunas_finca').update({ inventario_id: inventarioId }).eq('id', igual.id)
@@ -274,3 +283,15 @@ export async function enlazarVacunaConEsquema(supabase: SupabaseClient<Database>
     await db.from('vacunas_finca').insert({ finca_id: fincaId, nombre, orden: filas.length + 1, en_esquema: false, inventario_id: inventarioId })
   }
 }
+
+// ───────── CB-118: el tipo de fármaco decide las unidades y las dosis ─────────
+export const TIPOS_FARMACO = [
+  { v: 'vacuna', t: 'Vacuna', unidades: ['frascos', 'dosis'], ejemplo: 'Newcastle + Bronquitis' },
+  { v: 'antibiotico', t: 'Antibiótico', unidades: ['ml', 'litros', 'g', 'kg', 'frascos', 'sobres'], ejemplo: 'Enrofloxacina' },
+  { v: 'antiparasitario', t: 'Antiparasitario', unidades: ['ml', 'litros', 'g', 'kg', 'frascos', 'sobres', 'unidades'], ejemplo: 'Levamisol' },
+  { v: 'vitamina', t: 'Vitamina y suplemento', unidades: ['ml', 'litros', 'g', 'kg', 'sobres', 'tarros', 'bultos'], ejemplo: 'Complejo B' },
+  { v: 'antiinflamatorio', t: 'Antiinflamatorio', unidades: ['ml', 'litros', 'g', 'frascos', 'sobres'], ejemplo: 'Meloxicam' },
+  { v: 'otro', t: 'Otro', unidades: ['ml', 'litros', 'g', 'kg', 'unidades', 'frascos', 'tarros', 'galones', 'sobres', 'cajas', 'bultos', 'dosis'], ejemplo: 'Electrolitos' },
+] as const
+
+export const tipoFarmaco = (v: string | null | undefined) => TIPOS_FARMACO.find(t => t.v === v) ?? null

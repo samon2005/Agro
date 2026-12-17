@@ -13,13 +13,34 @@ import { toast } from 'sonner'
 import { Ic } from '@/components/ui/icon'
 import { useVerDinero } from '@/components/agro/RolProvider'
 import { hoyLocal } from '@/lib/fechas'
-import { normalizaCategoria, CATEGORIAS_FUERA_DE_INVENTARIO, CATEGORIAS_FIJAS, camposDeCategoria, totalCompra, precioDeCompra, registrarCompra, enlazarVacunaConEsquema } from '@/lib/inventario'
+import { dbGenerico } from '@/lib/especiesConfig'
+import { normalizaCategoria, CATEGORIAS_FUERA_DE_INVENTARIO, CATEGORIAS_FIJAS, camposDeCategoria, totalCompra, precioDeCompra, registrarCompra, enlazarVacunaConEsquema, TIPOS_FARMACO, tipoFarmaco } from '@/lib/inventario'
+import ComprasDelItem from '@/components/agro/ComprasDelItem'
 
-const UNIDADES = ['kg', 'g', 'litros', 'ml', 'unidades', 'bultos', 'cajas', 'frascos', 'tarros', 'galones', 'dosis', 'metros']
+const UNIDADES = ['kg', 'g', 'litros', 'ml', 'unidades', 'bultos', 'cajas', 'frascos', 'tarros', 'galones', 'dosis', 'sobres', 'metros']
 /** Opción del selector que lleva al formulario de Equipos (CB-25) */
 const EQUIPOS = 'equipos'
 
 type Categoria = { id: string; nombre: string; campos: string[] | null }
+
+/** CB-119: el ítem que se está editando */
+export type ItemEditable = {
+  id: string
+  categoria_id: string | null
+  nombre: string
+  descripcion: string | null
+  unidad_medida: string | null
+  cantidad_minima: number
+  precio_unitario: number | null
+  proveedor: string | null
+  fecha_vencimiento: string | null
+  fecha_compra: string | null
+  es_vacuna: boolean
+  dosis_por_unidad: number | null
+  presentacion: string | null
+  tipo_farmaco: string | null
+  mecanismo: string | null
+}
 
 type Props = {
   open: boolean
@@ -29,6 +50,8 @@ type Props = {
   categoriaSugerida?: string
   /** Al elegir Equipos desde General: se va a la pestaña de Equipos */
   onIrAEquipos?: () => void
+  /** CB-119: con un ítem, el mismo formulario sirve para editarlo */
+  item?: ItemEditable | null
   onCreated: () => void
 }
 
@@ -37,7 +60,7 @@ type Props = {
  * el nombre; la categoría decide qué campos salen: stock mínimo, vencimiento y
  * fecha de compra (lib/inventario). Lo que no aplica no se pide ni avisa.
  */
-export default function RegistrarInventarioModal({ open, onClose, fincaId, categoriaSugerida, onIrAEquipos, onCreated }: Props) {
+export default function RegistrarInventarioModal({ open, onClose, fincaId, categoriaSugerida, onIrAEquipos, item, onCreated }: Props) {
   const verDinero = useVerDinero()
   const [loading, setLoading] = useState(false)
   const [categorias, setCategorias] = useState<Categoria[]>([])
@@ -48,7 +71,7 @@ export default function RegistrarInventarioModal({ open, onClose, fincaId, categ
   const [cantidad, setCantidad] = useState('')
   const [minima, setMinima] = useState('')
   const [total, setTotal] = useState('')
-  const [esVacuna, setEsVacuna] = useState(false)
+  const [tipo, setTipo] = useState('')
   const [dosisPorUnidad, setDosisPorUnidad] = useState('')
   const formRef = useRef<HTMLFormElement>(null)
   const hoy = hoyLocal()
@@ -56,14 +79,14 @@ export default function RegistrarInventarioModal({ open, onClose, fincaId, categ
   useEffect(() => {
     if (!open) return
     formRef.current?.reset()
-    setCategoriaId('')
-    setUnidad('')
+    setCategoriaId(item?.categoria_id ?? '')
+    setUnidad(item?.unidad_medida ?? '')
     setPrecioUnitario('')
     setCantidad('')
-    setMinima('')
+    setMinima(item?.cantidad_minima ? String(Number(item.cantidad_minima)) : '')
     setTotal('')
-    setEsVacuna(false)
-    setDosisPorUnidad('')
+    setTipo(item?.tipo_farmaco ?? (item?.es_vacuna ? 'vacuna' : ''))
+    setDosisPorUnidad(item?.dosis_por_unidad ? String(Number(item.dosis_por_unidad)) : '')
     const supabase = createClient()
     supabase.from('inventario_categorias').select('id, nombre, campos').eq('finca_id', fincaId).order('nombre')
       .then(({ data }) => {
@@ -76,20 +99,33 @@ export default function RegistrarInventarioModal({ open, onClose, fincaId, categ
         const propias = reales.filter(c => !fijas.some(f => f.id === c.id)).sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'))
         const todas = [...fijas, ...propias]
         setCategorias(todas)
-        if (categoriaSugerida) {
+        if (categoriaSugerida && !item) {
           const sug = todas.find(c => normalizaCategoria(c.nombre) === normalizaCategoria(categoriaSugerida))
           if (sug) setCategoriaId(sug.id)
         }
       })
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, fincaId, categoriaSugerida])
+  }, [open, fincaId, categoriaSugerida, item?.id])
 
   const categoria = categorias.find(c => c.id === categoriaId) ?? null
   const campos = categoria ? camposDeCategoria(categoria.nombre, categoria.campos) : null
   const fija = categoria ? CATEGORIAS_FIJAS.find(f => normalizaCategoria(f.nombre) === normalizaCategoria(categoria.nombre)) : null
-  const desdeCategoria = !!categoriaSugerida && !!categoria
+  const desdeCategoria = !item && !!categoriaSugerida && !!categoria
   const esFarmaco = !!categoria && ['farmacos', 'medicamentos'].includes(normalizaCategoria(categoria.nombre))
   const cant = Number(cantidad) || 0
+  const infoTipo = esFarmaco ? tipoFarmaco(tipo) : null
+  const esVacuna = esFarmaco && tipo === 'vacuna'
+  // Las unidades que le sirven al tipo; al editar, la que ya tenía no se pierde
+  const unidades: string[] = infoTipo
+    ? [...infoTipo.unidades, ...(item?.unidad_medida && unidad === item.unidad_medida && !(infoTipo.unidades as readonly string[]).includes(unidad) ? [unidad] : [])]
+    : UNIDADES
+
+  function cambiaTipo(v: string) {
+    setTipo(v)
+    const nuevo = tipoFarmaco(v)
+    // Si la unidad no sirve para el tipo nuevo, se vuelve a elegir
+    if (nuevo && !(nuevo.unidades as readonly string[]).includes(unidad)) setUnidad(nuevo.unidades.length <= 2 ? nuevo.unidades[0] : '')
+  }
 
   // Cantidad por precio = total, y al revés: se escribe uno y el otro sale solo
   function cambiaCantidad(v: string) {
@@ -113,9 +149,10 @@ export default function RegistrarInventarioModal({ open, onClose, fincaId, categ
     const form = new FormData(e.currentTarget)
     const vence = campos.vencimiento !== 'no' ? (form.get('fecha_vencimiento') as string || null) : null
     const compra = campos.fecha_compra !== 'no' ? (form.get('fecha_compra') as string || null) : null
-    if (campos.vencimiento === 'si' && !vence) { toast.error('Pon la fecha de vencimiento'); return }
-    if (campos.fecha_compra === 'si' && !compra) { toast.error('Pon la fecha de compra'); return }
+    if (!item && campos.vencimiento === 'si' && !vence) { toast.error('Pon la fecha de vencimiento'); return }
+    if (!item && campos.fecha_compra === 'si' && !compra) { toast.error('Pon la fecha de compra'); return }
     if (compra && compra > hoy) { toast.error('La fecha de compra no puede ser futura'); return }
+    if (esFarmaco && !tipo) { toast.error('Elige qué tipo de fármaco es'); return }
     setLoading(true)
     const supabase = createClient()
 
@@ -128,23 +165,48 @@ export default function RegistrarInventarioModal({ open, onClose, fincaId, categ
       catId = creada.id
     }
 
-    const { data: nuevo, error } = await supabase.from('inventario').insert({
-      finca_id: fincaId,
+    const nombre = (form.get('nombre') as string).trim()
+    const conDosis = esVacuna && unidad !== 'dosis' && Number(dosisPorUnidad) > 0
+    const datos = {
       categoria_id: catId,
-      nombre: form.get('nombre') as string,
+      nombre,
       descripcion: form.get('descripcion') as string || null,
       unidad_medida: unidad || null,
-      // El stock entra como una compra (más abajo): así el costo llega a Finanzas y todo queda en el historial
-      cantidad_actual: 0,
       // Lo que no aplica queda vacío: así no avisa stock bajo ni vencimiento
       cantidad_minima: campos.stock_minimo !== 'no' ? Number(minima || 0) : 0,
-      precio_unitario: precioUnitario ? Number(precioUnitario) : null,
       proveedor: form.get('proveedor') as string || null,
       fecha_vencimiento: vence,
       fecha_compra: compra,
-      presentacion: (form.get('presentacion') as string || '').trim() || null,
-      es_vacuna: esFarmaco && esVacuna,
-      dosis_por_unidad: esFarmaco && esVacuna && Number(dosisPorUnidad) > 0 ? Number(dosisPorUnidad) : null,
+      // En Fármacos la presentación ya no se pide: la dicen el tipo y la unidad (lo guardado se conserva)
+      presentacion: esFarmaco ? item?.presentacion ?? null : (form.get('presentacion') as string || '').trim() || null,
+      tipo_farmaco: esFarmaco ? tipo : null,
+      mecanismo: esFarmaco ? (form.get('mecanismo') as string || '').trim() || null : null,
+      es_vacuna: esVacuna,
+      dosis_por_unidad: conDosis ? Number(dosisPorUnidad) : null,
+    }
+
+    if (item) {
+      const { error: errEdit } = await supabase.from('inventario').update(datos).eq('id', item.id)
+      if (errEdit) {
+        toast.error('No se pudo guardar: ' + errEdit.message)
+      } else {
+        // La vacuna se une por nombre: al cambiarlo se enlaza el nuevo, sin quitar nada de la lista
+        if (!esVacuna || nombre !== item.nombre) await dbGenerico(supabase).from('vacunas_finca').update({ inventario_id: null }).eq('inventario_id', item.id)
+        if (esVacuna) await enlazarVacunaConEsquema(supabase, fincaId, item.id, nombre)
+        toast.success('Cambios guardados')
+        onCreated()
+        onClose()
+      }
+      setLoading(false)
+      return
+    }
+
+    const { data: nuevo, error } = await supabase.from('inventario').insert({
+      ...datos,
+      finca_id: fincaId,
+      // El stock entra como una compra (más abajo): así el costo llega a Finanzas y todo queda en el historial
+      cantidad_actual: 0,
+      precio_unitario: precioUnitario ? Number(precioUnitario) : null,
     }).select('id').single()
 
     if (error || !nuevo) {
@@ -162,7 +224,7 @@ export default function RegistrarInventarioModal({ open, onClose, fincaId, categ
         if (errCompra) toast.error('El ítem se creó pero no se pudo registrar la cantidad: ' + errCompra)
       }
       // CB-114: la vacuna del Inventario es la misma del esquema de la finca
-      if (esFarmaco && esVacuna) await enlazarVacunaConEsquema(supabase, fincaId, nuevo.id, form.get('nombre') as string)
+      if (esVacuna) await enlazarVacunaConEsquema(supabase, fincaId, nuevo.id, nombre)
       toast.success(`Ítem registrado en ${categoria.nombre}`)
       onCreated()
       onClose()
@@ -177,13 +239,13 @@ export default function RegistrarInventarioModal({ open, onClose, fincaId, categ
       <DialogContent className="sm:max-w-lg max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2 text-green-900">
-            <span><Ic n="caja" /></span> Agregar al Inventario{desdeCategoria ? ` · ${categoria!.nombre}` : ''}
+            <span><Ic n="caja" /></span> {item ? `Editar · ${item.nombre}` : `Agregar al Inventario${desdeCategoria ? ` · ${categoria!.nombre}` : ''}`}
           </DialogTitle>
         </DialogHeader>
         <form ref={formRef} onSubmit={handleSubmit} className="space-y-4 mt-2">
           {!desdeCategoria && (
             <div className="space-y-1.5">
-              <Label>1. Categoría *</Label>
+              <Label>{item ? 'Categoría *' : '1. Categoría *'}</Label>
               <Select
                 onValueChange={(v: string | null) => {
                   if (v === EQUIPOS) { onClose(); onIrAEquipos?.(); return }
@@ -199,7 +261,7 @@ export default function RegistrarInventarioModal({ open, onClose, fincaId, categ
                   {categorias.map(c => (
                     <SelectItem key={c.id} value={c.id}>{c.nombre}</SelectItem>
                   ))}
-                  {onIrAEquipos && <SelectItem value={EQUIPOS}>Equipos</SelectItem>}
+                  {onIrAEquipos && !item && <SelectItem value={EQUIPOS}>Equipos</SelectItem>}
                 </SelectContent>
               </Select>
               <p className="text-xs text-gray-500">
@@ -212,23 +274,41 @@ export default function RegistrarInventarioModal({ open, onClose, fincaId, categ
           {campos && (
             <>
               <div className="space-y-1.5">
-                <Label htmlFor="nombre">{desdeCategoria ? 'Nombre del ítem *' : '2. Nombre del ítem *'}</Label>
-                <Input id="nombre" name="nombre" placeholder={fija ? `Ej: ${fija.ejemplos.split(',')[0]}` : 'Ej: Cascarilla'} required autoFocus />
+                <Label htmlFor="nombre">{desdeCategoria || item ? 'Nombre del ítem *' : '2. Nombre del ítem *'}</Label>
+                <Input id="nombre" name="nombre" defaultValue={item?.nombre ?? ''} placeholder={`Ej: ${infoTipo?.ejemplo ?? (fija ? fija.ejemplos.split(',')[0] : 'Cascarilla')}`} required autoFocus />
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
-                <div className="space-y-1.5">
-                  <Label htmlFor="cantidad_actual">Cantidad comprada *</Label>
-                  <Input id="cantidad_actual" type="number" value={cantidad} onChange={e => cambiaCantidad(e.target.value)} placeholder="Ej: 5.000" required />
+              {esFarmaco && (
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="space-y-1.5">
+                    <Label>¿Qué tipo de fármaco es? *</Label>
+                    <Select value={tipo} onValueChange={(v: string | null) => cambiaTipo(v ?? '')} items={Object.fromEntries(TIPOS_FARMACO.map(t => [t.v, t.t]))}>
+                      <SelectTrigger className="w-full"><SelectValue placeholder="Elige el tipo" /></SelectTrigger>
+                      <SelectContent>{TIPOS_FARMACO.map(t => <SelectItem key={t.v} value={t.v}>{t.t}</SelectItem>)}</SelectContent>
+                    </Select>
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="mecanismo">Mecanismo (opcional)</Label>
+                    <Input id="mecanismo" name="mecanismo" defaultValue={item?.mecanismo ?? ''} placeholder="Ej: en el agua, inyectado" />
+                  </div>
                 </div>
+              )}
+
+              <div className={item ? 'space-y-1.5' : 'grid grid-cols-2 gap-3'}>
+                {!item && (
+                  <div className="space-y-1.5">
+                    <Label htmlFor="cantidad_actual">Cantidad comprada *</Label>
+                    <Input id="cantidad_actual" type="number" step="any" min="0" value={cantidad} onChange={e => cambiaCantidad(e.target.value)} placeholder="Ej: 5.000" required />
+                  </div>
+                )}
                 <div className="space-y-1.5">
                   <Label>Unidad de medida</Label>
                   <Select onValueChange={(v: string | null) => setUnidad(v ?? '')} value={unidad}>
                     <SelectTrigger className="w-full">
-                      <SelectValue placeholder="Unidad" />
+                      <SelectValue placeholder={esFarmaco && !tipo ? 'Elige primero el tipo' : 'Unidad'} />
                     </SelectTrigger>
                     <SelectContent>
-                      {UNIDADES.map(u => (
+                      {unidades.map(u => (
                         <SelectItem key={u} value={u}>{u}</SelectItem>
                       ))}
                     </SelectContent>
@@ -236,14 +316,15 @@ export default function RegistrarInventarioModal({ open, onClose, fincaId, categ
                 </div>
               </div>
 
-              {campos.stock_minimo !== 'no' && (
-                <div className="space-y-1.5">
-                  <Label htmlFor="cantidad_minima">Stock mínimo (avisa)</Label>
-                  <Input id="cantidad_minima" type="number" value={minima} onChange={e => setMinima(e.target.value)} placeholder="Ej: 1.200" />
+              {esVacuna && unidad !== 'dosis' && (
+                <div className="space-y-1.5 rounded-lg bg-purple-50 p-3">
+                  <Label htmlFor="dosis_unidad">Dosis que trae cada frasco</Label>
+                  <Input id="dosis_unidad" type="number" value={dosisPorUnidad} onChange={e => setDosisPorUnidad(e.target.value)} placeholder="Ej: 1.000" />
+                  <p className="text-xs text-purple-800">Al vacunar, el stock baja una dosis por ave. Sin este dato, cada frasco cuenta como una dosis.</p>
                 </div>
               )}
 
-              {verDinero && (
+              {verDinero && !item && (
                 <div className="space-y-1.5 rounded-lg bg-gray-50 p-3">
                   <div className="grid grid-cols-2 gap-3">
                     <div className="space-y-1.5">
@@ -262,43 +343,27 @@ export default function RegistrarInventarioModal({ open, onClose, fincaId, categ
                   </p>
                 </div>
               )}
-              {!verDinero && <p className="text-xs text-gray-500">El Administrador completa el costo de la compra después; mientras tanto sale «falta el costo».</p>}
+              {!verDinero && !item && <p className="text-xs text-gray-500">El Administrador completa el costo de la compra después; mientras tanto sale «falta el costo».</p>}
 
-              {esFarmaco && (
-                <div className="space-y-2 rounded-lg bg-purple-50 p-3">
-                  <label className="flex cursor-pointer items-center gap-2 text-sm font-medium text-purple-900">
-                    <input type="checkbox" className="size-4 accent-purple-700" checked={esVacuna} onChange={e => setEsVacuna(e.target.checked)} />
-                    Es una vacuna
-                  </label>
-                  {esVacuna && (
-                    <div className="space-y-1.5">
-                      <Label htmlFor="dosis_unidad">Dosis que trae cada unidad (frasco)</Label>
-                      <Input id="dosis_unidad" type="number" value={dosisPorUnidad} onChange={e => setDosisPorUnidad(e.target.value)} placeholder="Ej: 1.000" />
-                      <p className="text-xs text-purple-800">Al vacunar, el stock baja una dosis por ave. Sin este dato, cada unidad cuenta como una dosis.</p>
-                    </div>
-                  )}
-                </div>
-              )}
-
-              {(categoria && ['farmacos', 'medicamentos', 'desinfectantes'].includes(normalizaCategoria(categoria.nombre))) && (
+              {campos.stock_minimo !== 'no' && (
                 <div className="space-y-1.5">
-                  <Label htmlFor="presentacion">Presentación (opcional)</Label>
-                  <Input id="presentacion" name="presentacion" placeholder="Ej: frasco de 100 ml, tarro de 1 litro" />
+                  <Label htmlFor="cantidad_minima">Stock mínimo (avisa)</Label>
+                  <Input id="cantidad_minima" type="number" step="any" min="0" value={minima} onChange={e => setMinima(e.target.value)} placeholder="Ej: 1.200" />
                 </div>
               )}
 
               {(campos.vencimiento !== 'no' || campos.fecha_compra !== 'no') && (
                 <div className="grid grid-cols-2 gap-3">
-                  {campos.vencimiento !== 'no' && (
-                    <div className="space-y-1.5">
-                      <Label htmlFor="fecha_vencimiento">{etiqueta('Vencimiento', campos.vencimiento)}</Label>
-                      <Input id="fecha_vencimiento" name="fecha_vencimiento" type="date" required={campos.vencimiento === 'si'} />
-                    </div>
-                  )}
                   {campos.fecha_compra !== 'no' && (
                     <div className="space-y-1.5">
                       <Label htmlFor="fecha_compra">{etiqueta('Fecha de compra', campos.fecha_compra)}</Label>
-                      <Input id="fecha_compra" name="fecha_compra" type="date" max={hoy} required={campos.fecha_compra === 'si'} />
+                      <Input id="fecha_compra" name="fecha_compra" type="date" max={hoy} defaultValue={item?.fecha_compra ?? ''} required={!item && campos.fecha_compra === 'si'} />
+                    </div>
+                  )}
+                  {campos.vencimiento !== 'no' && (
+                    <div className="space-y-1.5">
+                      <Label htmlFor="fecha_vencimiento">{etiqueta('Vencimiento', campos.vencimiento)}</Label>
+                      <Input id="fecha_vencimiento" name="fecha_vencimiento" type="date" defaultValue={item?.fecha_vencimiento ?? ''} required={!item && campos.vencimiento === 'si'} />
                     </div>
                   )}
                 </div>
@@ -306,13 +371,22 @@ export default function RegistrarInventarioModal({ open, onClose, fincaId, categ
 
               <div className="space-y-1.5">
                 <Label htmlFor="proveedor">Proveedor</Label>
-                <Input id="proveedor" name="proveedor" placeholder="Ej: Agroveterinaria" />
+                <Input id="proveedor" name="proveedor" defaultValue={item?.proveedor ?? ''} placeholder="Ej: Agroveterinaria" />
               </div>
+
+              {categoria && normalizaCategoria(categoria.nombre) === 'desinfectantes' && (
+                <div className="space-y-1.5">
+                  <Label htmlFor="presentacion">Presentación (opcional)</Label>
+                  <Input id="presentacion" name="presentacion" defaultValue={item?.presentacion ?? ''} placeholder="Ej: tarro de 1 litro" />
+                </div>
+              )}
 
               <div className="space-y-1.5">
                 <Label htmlFor="descripcion">Descripción (opcional)</Label>
-                <Textarea id="descripcion" name="descripcion" placeholder="Notas adicionales..." rows={2} />
+                <Textarea id="descripcion" name="descripcion" defaultValue={item?.descripcion ?? ''} placeholder="Notas adicionales..." rows={2} />
               </div>
+
+              {item && <ComprasDelItem itemId={item.id} unidad={unidad} onCambio={onCreated} />}
             </>
           )}
 
@@ -321,7 +395,7 @@ export default function RegistrarInventarioModal({ open, onClose, fincaId, categ
               Cancelar
             </Button>
             <Button type="submit" className="flex-1 bg-green-700 hover:bg-green-800 text-white" disabled={loading || !campos}>
-              {loading ? 'Guardando...' : 'Agregar al Inventario'}
+              {loading ? 'Guardando...' : item ? 'Guardar cambios' : 'Agregar al Inventario'}
             </Button>
           </div>
         </form>

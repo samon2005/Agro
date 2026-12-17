@@ -38,6 +38,16 @@ export function categoriaInfo(categoria: string) {
   return propias ?? CATEGORIA_CRIA[categoria]
 }
 
+/**
+ * CB-123: las compras de Inventario entran con el nombre de su categoría. A las
+ * categorías fijas de Finanzas se suman las que aparezcan en los costos.
+ */
+export function conCategoriasDeInventario(fijas: CategoriaCosto[], usadas: string[]): CategoriaCosto[] {
+  const extra = [...new Set(usadas)].filter(v => !categoriaInfo(v)).sort((a, b) => a.localeCompare(b, 'es'))
+  const otro = fijas.filter(c => c.value === 'otro')
+  return [...fijas.filter(c => c.value !== 'otro'), ...extra.map(v => ({ value: v, label: v, emoji: '', color: 'bg-emerald-100 text-emerald-800' })), ...otro]
+}
+
 /** Mapa value→label para el prop `items` de `<Select>` (Base UI necesita esto para mostrar la etiqueta seleccionada en vez del value crudo). */
 export const CATEGORIAS_COSTO_ITEMS = Object.fromEntries(CATEGORIAS_COSTO.map(c => [c.value, `${c.emoji} ${c.label}`]))
 

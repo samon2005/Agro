@@ -26,7 +26,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Ic, type NombreIcono } from '@/components/ui/icon'
 import { cn } from '@/lib/utils'
 import CostoHuevoGalpones from '@/components/agro/finanzas/CostoHuevoGalpones'
-import { categoriasCosto, categoriaInfo } from '@/lib/costos'
+import { categoriasCosto, categoriaInfo, conCategoriasDeInventario } from '@/lib/costos'
 import { CONFIG_ESPECIES, dbGenerico } from '@/lib/especiesConfig'
 import type { EspecieFinca } from '@/lib/especies'
 import { cop } from '@/lib/huevos'
@@ -154,7 +154,7 @@ export default function FinanzasPage() {
 
   // ── Costos por categoría ──
   const categoriaDe = (c: CostoFinca) => categoriaInfo(c.categoria)?.value ?? c.categoria
-  const categorias = especie ? categoriasCosto(CONFIG_ESPECIES[especie].categoriaCria) : categoriasCosto()
+  const categorias = conCategoriasDeInventario(especie ? categoriasCosto(CONFIG_ESPECIES[especie].categoriaCria) : categoriasCosto(), costosPeriodo.map(c => c.categoria))
   const totalPorCategoria = categorias
     .map(cat => ({ ...cat, total: costosPeriodo.filter(c => categoriaDe(c) === cat.value).reduce((s, c) => s + Number(c.monto), 0) }))
   const costosTabla = categoriaFiltro ? costosPeriodo.filter(c => categoriaDe(c) === categoriaFiltro) : costosPeriodo
