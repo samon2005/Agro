@@ -1,8 +1,8 @@
 # Contexto del software · En Granja
 
-Qué hace la app: pantallas, campos, roles y fórmulas. Describe la app con CB-01 a CB-36, CB-61 a CB-86 y CB-88 a CB-117 publicados.
+Qué hace la app: pantallas, campos, roles y fórmulas. Describe la app con CB-01 a CB-36, CB-61 a CB-86, CB-88 a CB-119 y CB-121 a CB-123 publicados.
 
-**Publicado el:** 15 de diciembre de 2026
+**Publicado el:** 17 de diciembre de 2026
 
 **Cómo usar este archivo**
 - Cada sección empieza con `##` y su número. Cuando cambie una pantalla, se manda la sección completa con el mismo nombre para reemplazarla.
@@ -297,7 +297,7 @@ Una fila por semana. Las semanas se cuentan desde la entrada en levante y desde 
   - Si la persona tiene una tarea pendiente de esa misma labor en ese galpón, al finalizar queda hecha.
   - Lo demás (Mis tareas, avisos, correcciones y promedios) está en la sección 13.
 - **Sanitario:** vacunas, medicaciones con su período de retiro, eventos clínicos, desinfecciones y veterinarios.
-  - **Esquema de vacunación de la finca** (CB-74): arriba de Sanitario → Vacunaciones. **Definir esquema** (luego **Editar esquema**; Dueño, Administrador, Zootecnista y Asesor; los demás ven **Ver esquema**). Lista de vacunas de la finca: marca cuáles van en el esquema, semana de vida (opcional, 0 a 120), orden; se quitan o se suben y bajan. Al final, botón verde **+ Agregar vacuna** (CB-81 y CB-85): nombre y semana (opcional) y la casilla **Va en el esquema** (marcada); no deja un nombre repetido (sin importar mayúsculas ni tildes); queda guardada con **Guardar esquema**. Empieza con Marek, Newcastle + Bronquitis, Gumboro, Viruela aviar y Encefalomielitis aviar, sin marcar. Un esquema por finca.
+  - **Esquema de vacunación de la finca** (CB-74): arriba de Sanitario → Vacunaciones. **Definir esquema** (luego **Editar esquema**; Dueño, Administrador, Zootecnista y Asesor; los demás ven **Ver esquema**). Lista de vacunas de la finca: marca cuáles van en el esquema, semana de vida (opcional, 0 a 120), orden; se quitan o se suben y bajan. Al final, botón verde **+ Agregar vacuna** (CB-81 y CB-85): nombre y semana (opcional) y la casilla **Va en el esquema** (marcada); no deja un nombre repetido (sin importar mayúsculas ni tildes); queda guardada con **Guardar esquema**. Empieza con Marek, Newcastle + Bronquitis, Gumboro, Viruela aviar y Encefalomielitis aviar, sin marcar. Un esquema por finca. **La lista no se achica** (CB-121): registrar una vacuna en Inventario solo la suma (o la une si ya hay una con el mismo nombre); que esté en Inventario no decide si va en el esquema.
   - **Resumen del lote:** "2 de 5 aplicadas · faltan 3: Gumboro, …". Cada una dice **Toca ahora** (su semana es la de hoy), **Atrasada** (ya pasó) o "semana N". Las "Vacunas que traen" al registrar las aves cuentan como aplicadas el día de la llegada. En lotes cerrados o galpones sin aves no se cuentan faltantes. Las vacunas escritas a mano que no están en la lista salen en "Sin clasificar"; se asignan editándolas.
   - **Registrar vacuna:** el nombre se elige de la lista de la finca. Quien define el esquema tiene, debajo de Vacuna, el botón verde **+ Agregar vacuna** (CB-81 y CB-85): la vacuna queda en la lista de la finca al momento, ya elegida, y no entra sola al esquema. El Operario y los demás no ven el +: siguen con "Otra", que queda sin clasificar. "Otra" también sale al editar una vacuna vieja escrita a mano.
   - **Desinfección** (CB-26): fecha, producto, dosis o dilución, responsable, costo (solo quien ve dinero) y observaciones. Ya no pide ni muestra "Qué previene" (lo ya guardado se conserva, no se ve).
@@ -310,7 +310,8 @@ Una fila por semana. Las semanas se cuentan desde la entrada en levante y desde 
   - Con un solo peso no calcula la uniformidad. Un peso en cero, negativo o con letras no guarda. No hay muestra mínima.
   - Los pesajes viejos, anotados solo con el promedio, se quedan así; si se les escriben los pesos, se recalculan.
   - **Programar pesaje** (CB-33; Administrador, Zootecnista, Asesor): **una fecha** o **cada cuánto** (N días o semanas). Con frecuencia, el próximo = último pesaje + frecuencia (sin pesajes, hoy + frecuencia), y al registrar cada pesaje se programa el siguiente. Al registrar un pesaje, los programados hasta ese día quedan hechos. No deja fechas pasadas ni programa en lotes cerrados o vendidos. Sale arriba "Próximo pesaje: …", en el Calendario y en la campana desde 2 días antes.
-  - **¿Quién hace el pesaje?** (CB-115, obligatorio): una persona del equipo de trabajo. Sin elegirla no guarda. El pesaje le sale en **Mis tareas** de esa persona ("Pesaje · galpón") el día programado y en el Calendario. Arriba, junto al próximo pesaje, se cambia la persona y la tarea pasa a la nueva. Al registrar el pesaje, la tarea queda completada. El siguiente pesaje (con frecuencia) queda con la misma persona. Si la persona sale del equipo, el pesaje queda sin responsable y la tarea desaparece de Mis tareas.
+  - **¿Quién hace el pesaje?** (CB-115, obligatorio): una persona del equipo de trabajo. Sin elegirla no guarda. El pesaje le sale en **Mis tareas** de esa persona ("Pesaje · galpón") el día programado y en el Calendario. Al registrar el pesaje, la tarea queda completada. El siguiente pesaje (con frecuencia) queda con la misma persona. Si la persona sale del equipo, el pesaje queda sin responsable y la tarea desaparece de Mis tareas.
+  - **Editar o eliminar el pesaje programado** (CB-122; Administrador, Zootecnista, Asesor): junto a "Próximo pesaje" hay un **lápiz** y una **papelera** (ya no están "Quitar este" ni "Quitar frecuencia"). El lápiz abre **Editar pesaje programado**: Fecha, Se pesa cada (vacío = no se repite) y ¿Quién hace el pesaje? (obligatorio); la tarea cambia sola. La papelera pide confirmar; con frecuencia pregunta **Solo este (queda el siguiente)** o **Este y los siguientes**. Sale de Mis tareas y del Calendario; los pesajes ya registrados no se tocan.
 - **Equipos:** equipos con su estado, bitácora y mantenimientos. **Editar** (CB-117): botón en cada equipo de Inventario → Equipos (y el lápiz en el galpón) que abre el mismo formulario con los datos puestos; se cambia todo (tipo, nombre, marca, cantidad, lugar, estado, serie, fechas, observaciones). La bitácora se conserva. El **costo** solo lo ve y lo cambia quien ve dinero, y al cambiarlo se corrige también en Finanzas. Si cambia el lugar a otro galpón, el equipo pasa a ese galpón y los conteos se actualizan.
   - **Registrar equipo** (CB-25). Obligatorios: **Tipo, Equipo** (nombre), **Marca, Cantidad** (entero desde 1), **Galpón o lugar de la finca, Estado** y **Costo** (solo para quien ve dinero; a los demás no se les muestra ni se les pide). Opcionales: N.° de serie, Fecha de compra, Próximo mantenimiento y Observaciones.
   - También se registra en **Inventario → Equipos → + Registrar equipo** (aves ponedoras), aunque la finca no tenga alimento ni lotes (CB-62). Si el lugar escrito es un galpón con aves, el equipo queda en ese galpón.
@@ -660,6 +661,8 @@ Pestañas: Producción, Ambiental, Sanitario, Ventas, Finanzas, Equipos y Estad�
 - **Agregar categoría:** botón arriba. Pide el nombre y **qué datos piden sus ítems** (CB-108): Stock mínimo, Fecha de vencimiento y Fecha de compra, para marcar; los marcados salen opcionales. Sin ninguno marcado, sus ítems solo piden nombre y cantidad. No deja repetir ni crear "Huevos", "Alimento" o "Equipos". Sale como un cuadro nuevo, vacío. Las categorías propias que ya existían siguen pidiendo los tres.
 - **+ Agregar ítem** (CB-109): desde **General**, el formulario empieza por **1. Categoría \*** y sigue con **2. Nombre del ítem \***; los demás campos salen al elegir la categoría y sin categoría no guarda. Debajo de la categoría salen sus ejemplos; sin elegir dice "Si no sabes dónde va, usa Insumos generales". Elegir **Equipos** cierra el formulario y lleva a la pestaña Equipos (+ Registrar equipo). Desde la pestaña de una categoría (**+ Agregar ítem a Fármacos**) ya viene elegida: el título dice "Agregar al Inventario · Fármacos" y empieza por el nombre. Al guardar: "Ítem registrado en Empaque".
 - Avisa stock bajo y lo que vence en 30 días, solo en las categorías que usan ese campo.
+- **Orden del formulario** (CB-118): Nombre; en Fármacos, **¿Qué tipo de fármaco es? \*** y **Mecanismo** (opcional); Cantidad comprada; Unidad de medida; (vacuna) Dosis que trae cada frasco; Precio por unidad y Total de la compra; Stock mínimo; Fecha de compra; Vencimiento; Proveedor; Descripción.
+- **Editar un ítem** (CB-119): el **lápiz** de cada fila abre el mismo formulario con los datos puestos; se cambia todo, también la categoría. La cantidad no se escribe a mano: abajo, en **Compras registradas**, cada compra se corrige (cantidad, fecha, precio, total) o se elimina, y el stock y Finanzas se ajustan. Quien no ve dinero no ve ni cambia precios. Pueden editar los mismos que agregan (todos menos el Dueño en "Solo ver resultados"). Cambiar el nombre de una vacuna la enlaza con la del nombre nuevo sin quitar la anterior de la lista.
 - **Sin nada registrado** (CB-97): si la finca no tiene ningún ítem ni ningún equipo, la pestaña General es una pantalla completa (como la de Alimento): **"Aún no hay nada en el inventario"**, "Agrega tu primer ítem: fármacos, desinfectantes, empaque, equipos o insumos generales" y el botón grande **Agregar ítem**, que abre el formulario de siempre.
   - Una categoría vacía (por ejemplo Fármacos) muestra lo mismo, más corto: "Aún no hay nada en Fármacos" y **Agregar ítem a Fármacos**.
   - Con un ítem o un equipo, General vuelve a la vista normal.
@@ -667,11 +670,23 @@ Pestañas: Producción, Ambiental, Sanitario, Ventas, Finanzas, Equipos y Estad�
 
 **Inventario conectado con Finanzas, vacunas y números** (CB-110, CB-111, CB-113 y CB-114)
 - **Miles con punto** (CB-110): Cantidad, Stock mínimo, Precio y Total muestran 5.000 mientras se escribe, en todos los formularios de Inventario y en Registrar animal (peso). Al borrar, el punto nunca se vuelve decimal.
-- **Compras** (CB-111): al registrar un ítem con cantidad, y con el botón **Compra** de cada fila, la compra guarda **Cantidad comprada**, **Precio por unidad** y **Total** (cantidad × precio; se escribe uno y sale el otro), **Fecha** (no futura) y **Proveedor**. El total entra a **Finanzas → Costos** en la fecha de la compra: **Sanitario** si es fármaco o desinfectante, **Otro** en las demás categorías. Una compra a crédito cuenta en la fecha de compra.
-  - **Presentaciones:** fármacos y desinfectantes se compran en frascos, tarros o galones (unidades nuevas) y un campo opcional **Presentación** (ej. "frasco de 1.000 dosis").
+- **Compras** (CB-111): al registrar un ítem con cantidad, y con el botón **Compra** de cada fila, la compra guarda **Cantidad comprada**, **Precio por unidad** y **Total** (cantidad × precio; se escribe uno y sale el otro), **Fecha** (no futura) y **Proveedor**. El total entra a **Finanzas → Costos** en la fecha de la compra, **con el nombre de su categoría de Inventario** (CB-123): Fármacos, Desinfectantes, Empaque, Insumos generales o la categoría propia. Si el ítem cambia de categoría (o la categoría de nombre), sus compras cambian con él. Una compra a crédito cuenta en la fecha de compra.
+  - **Presentación:** en Fármacos ya no se pide (CB-118): la dicen el tipo y la unidad; lo que estaba guardado se conserva. En Desinfectantes sigue como campo opcional.
   - **Quien no ve dinero** (Zootecnista, Operario): solo registra la cantidad. La fila queda con **Falta el costo**, Finanzas no la cuenta, y el Administrador toca esa etiqueta para completar el precio o el total; ahí entra a Finanzas.
   - Corregir o borrar una compra ajusta el stock y el costo en Finanzas. Los ítems que ya existían no se tocan.
-- **Es una vacuna** (CB-113): en Fármacos, casilla **Es una vacuna** con **Dosis que trae cada unidad** (un frasco de 1.000 dosis). Un fármaco ya registrado se marca con **Marcar vacuna** en su fila. Registrar una vacunación (Sanitario → Vacunaciones) descuenta una dosis por ave del stock (aves ÷ dosis por unidad); corregir o borrar la vacunación devuelve el stock. Si no alcanza, avisa pero deja registrar. Si la vacuna está en Inventario, la vacunación no pide costo (ya se pagó en la compra).
+- **Tipo de fármaco** (CB-118, reemplaza la casilla «Es una vacuna»). El tipo decide las unidades:
+
+| Tipo | Unidades |
+|---|---|
+| Vacuna | frascos (pide **Dosis que trae cada frasco**), dosis |
+| Antibiótico | ml, litros, g, kg, frascos, sobres |
+| Antiparasitario | ml, litros, g, kg, frascos, sobres, unidades |
+| Vitamina y suplemento | ml, litros, g, kg, sobres, tarros, bultos |
+| Antiinflamatorio | ml, litros, g, frascos, sobres |
+| Otro | todas las de su lista |
+
+  - Los fármacos que eran vacuna quedaron como **Vacuna**; los demás, como **Otro**.
+  - **Vacuna** (CB-113): un fármaco viejo se marca con **Marcar vacuna** en su fila o editándolo. Registrar una vacunación (Sanitario → Vacunaciones) descuenta una dosis por ave del stock (aves ÷ dosis por unidad); corregir o borrar la vacunación devuelve el stock. Si no alcanza, avisa pero deja registrar. Si la vacuna está en Inventario, la vacunación no pide costo (ya se pagó en la compra).
 - **Una sola vacuna** (CB-114): la vacuna del esquema, la del Inventario y la de la vacunación son la misma (se unen por el nombre). Al agregarla desde Inventario queda en la lista de vacunas de la finca. El botón **Vacunar** de la fila de una vacuna abre el registro con el galpón a elegir y la vacuna puesta.
 
 **Calendario** (CB-32; en el menú y en la pantalla dice "Calendario"; antes "Calendario sanitario"; sale en fincas con aves)
@@ -690,7 +705,7 @@ Pestañas: Producción, Ambiental, Sanitario, Ventas, Finanzas, Equipos y Estad�
 
 **Finanzas** (Administrador, Contador, Asesor)
 - **General:** Ventas, Costos, Utilidad = ventas − costos, Margen = utilidad ÷ ventas × 100, la utilidad mes a mes y el costo por huevo de cada galpón.
-- **Costos:** por categoría: Pollitas/Lechones/Pollitos (compra de animales), Alimento, Servicios públicos, Mano de obra, Mantenimiento, Sanitario, Equipos, Otro. Los costos generales de la finca se reparten entre los lotes.
+- **Costos:** por categoría: Pollitas/Lechones/Pollitos (compra de animales), Alimento, Servicios públicos, Mano de obra, Mantenimiento, Sanitario, Equipos, las categorías de Inventario que tengan compras (CB-123: Fármacos, Desinfectantes, Empaque, Insumos generales o las propias) y Otro. **Sanitario** queda para vacunaciones, tratamientos y desinfecciones registrados en los galpones. Los costos generales de la finca se reparten entre los lotes.
 - **Ventas:**
   - el huevo cuenta cuando se paga, en la fecha del pago;
   - aves, gallinaza y otros cuentan el día de la venta;
@@ -902,3 +917,10 @@ Cada una se contesta con sí/no o con A/B. Entre paréntesis, lo que hace la app
 93. **CB-115 · Operario y pesajes:** ¿el Operario puede registrar el pesaje que le tocó? Sí / No (Hoy: sí)
 94. **CB-116 · Contador y Recolector:** ¿está bien que vean el Calendario con solo lo suyo (nómina y ventas / sus tareas y turnos)? Sí / No (Hoy: sí)
 95. **CB-117 · Editar equipos:** ¿quién puede editar un equipo? Sí, todos los que ven Inventario / No, solo quienes manejan los galpones (Hoy: todos menos "Solo ver resultados")
+
+**De CB-118 a CB-123**
+96. **CB-118 · Mecanismo:** ¿A) es cómo actúa el fármaco o B) cómo se aplica (en el agua, inyectado, en spray)? (Hoy: texto libre, sirve para las dos)
+97. **CB-118 · Tipos de fármaco:** ¿está completa la lista Vacuna, Antibiótico, Antiparasitario, Vitamina y suplemento, Antiinflamatorio, Otro? Sí / No, cuál falta o sobra (Hoy: esos seis)
+98. **CB-120 · Qué se enreda:** ¿A) el programa por edad, B) registrar el consumo, C) las fechas Rige desde y Rige hasta? (Hoy: sin cambios)
+99. **CB-120 · Propuesta:** ¿registramos el consumo en una sola ventana (galpón, alimento y cantidad), con las fechas ya puestas y plegadas? Sí / No (Hoy: no)
+100. **CB-123 · Fármacos y Sanitario:** ¿está bien que Fármacos y Desinfectantes salgan separados de Sanitario? Sí / No, juntos (Hoy: separados)
