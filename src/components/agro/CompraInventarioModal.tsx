@@ -12,6 +12,7 @@ import { Ic } from '@/components/ui/icon'
 import { useVerDinero } from '@/components/agro/RolProvider'
 import { hoyLocal } from '@/lib/fechas'
 import { precioDeCompra, registrarCompra, totalCompra } from '@/lib/inventario'
+import { avisoDeComparacion } from '@/lib/comparacionPrecios'
 
 export type ItemCompra = { id: string; nombre: string; unidad_medida: string | null; precio_unitario: number | null }
 /** Una compra que quedó sin costo (la registró quien no ve dinero) */
@@ -94,6 +95,11 @@ export default function CompraInventarioModal({ open, onClose, item, pendiente, 
     setGuardando(false)
     if (error) { toast.error('No se pudo guardar: ' + error); return }
     toast.success(pendiente ? 'Costo completado: ya cuenta en Finanzas' : costo ? 'Compra registrada: el costo entró a Finanzas' : 'Compra registrada: falta el costo')
+    // CB-125: si el mismo producto ya se compró a otro proveedor, avisa cuál sale más barato (solo informa)
+    if (!pendiente && verDinero && precio) {
+      const aviso = await avisoDeComparacion(supabase, item.id, proveedor.trim() || null)
+      if (aviso) toast.info(aviso, { duration: 15000 })
+    }
     onHecho()
     onClose()
   }

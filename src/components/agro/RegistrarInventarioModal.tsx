@@ -16,6 +16,7 @@ import { hoyLocal } from '@/lib/fechas'
 import { dbGenerico } from '@/lib/especiesConfig'
 import { normalizaCategoria, CATEGORIAS_FUERA_DE_INVENTARIO, CATEGORIAS_FIJAS, camposDeCategoria, totalCompra, precioDeCompra, registrarCompra, enlazarVacunaConEsquema, TIPOS_FARMACO, tipoFarmaco } from '@/lib/inventario'
 import ComprasDelItem from '@/components/agro/ComprasDelItem'
+import { avisoDeComparacion, necesitaContenido, UNIDADES_CONTENIDO } from '@/lib/comparacionPrecios'
 import { useVacunasFinca, normalizarVacuna } from '@/lib/vacunas'
 
 const UNIDADES = ['kg', 'g', 'litros', 'ml', 'unidades', 'bultos', 'cajas', 'frascos', 'tarros', 'galones', 'dosis', 'sobres', 'metros']
@@ -41,6 +42,8 @@ export type ItemEditable = {
   presentacion: string | null
   tipo_farmaco: string | null
   mecanismo: string | null
+  contenido_envase: number | null
+  contenido_unidad: string | null
 }
 
 type Props = {
@@ -74,6 +77,9 @@ export default function RegistrarInventarioModal({ open, onClose, fincaId, categ
   const [total, setTotal] = useState('')
   const [tipo, setTipo] = useState('')
   const [dosisPorUnidad, setDosisPorUnidad] = useState('')
+  // CB-125: cuánto trae cada envase, como número y unidad
+  const [contenido, setContenido] = useState('')
+  const [contenidoUnidad, setContenidoUnidad] = useState('ml')
   // CB-124: el nombre se controla para sugerir las vacunas de la finca
   const [nombreItem, setNombreItem] = useState('')
   const [sugAbierta, setSugAbierta] = useState(false)
@@ -92,6 +98,8 @@ export default function RegistrarInventarioModal({ open, onClose, fincaId, categ
     setTotal('')
     setTipo(item?.tipo_farmaco ?? (item?.es_vacuna ? 'vacuna' : ''))
     setDosisPorUnidad(item?.dosis_por_unidad ? String(Number(item.dosis_por_unidad)) : '')
+    setContenido(item?.contenido_envase ? String(Number(item.contenido_envase)) : '')
+    setContenidoUnidad(item?.contenido_unidad ?? 'ml')
     setNombreItem(item?.nombre ?? '')
     setSugAbierta(false)
     const supabase = createClient()
@@ -122,6 +130,10 @@ export default function RegistrarInventarioModal({ open, onClose, fincaId, categ
   const cant = Number(cantidad) || 0
   const infoTipo = esFarmaco ? tipoFarmaco(tipo) : null
   const esVacuna = esFarmaco && tipo === 'vacuna'
+  const esDesinfectante = !!categoria && normalizaCategoria(categoria.nombre) === 'desinfectantes'
+  // CB-125: el contenido de cada envase se pide cuando el ítem se cuenta por envases (frascos, tarros…)
+  const pideContenido = (esFarmaco || esDesinfectante) && necesitaContenido(unidad, esVacuna)
+  const unidadesContenido = esDesinfectante ? UNIDADES_CONTENIDO.filter(u => u !== 'dosis') : UNIDADES_CONTENIDO
   // Las unidades que le sirven al tipo; al editar, la que ya tenía no se pierde
   const unidades: string[] = infoTipo
     ? [...infoTipo.unidades, ...(item?.unidad_medida && unidad === item.unidad_medida && !(infoTipo.unidades as readonly string[]).includes(unidad) ? [unidad] : [])]
@@ -167,6 +179,7 @@ export default function RegistrarInventarioModal({ open, onClose, fincaId, categ
     if (!item && campos.fecha_compra === 'si' && !compra) { toast.error('Pon la fecha de compra'); return }
     if (compra && compra > hoy) { toast.error('La fecha de compra no puede ser futura'); return }
     if (esFarmaco && !tipo) { toast.error('Elige qué tipo de fármaco es'); return }
+    if (pideContenido && !(Number(contenido) > 0)) { toast.error('Pon cuánto trae cada envase (por ejemplo 500 ml): sirve para comparar precios'); return }
     setLoading(true)
     const supabase = createClient()
 
@@ -201,6 +214,8 @@ export default function RegistrarInventarioModal({ open, onClose, fincaId, categ
       mecanismo: esFarmaco ? (form.get('mecanismo') as string || '').trim() || null : null,
       es_vacuna: esVacuna,
       dosis_por_unidad: conDosis ? Number(dosisPorUnidad) : null,
+      contenido_envase: pideContenido ? Number(contenido) : null,
+      contenido_unidad: pideContenido ? contenidoUnidad : null,
     }
 
     if (item) {
@@ -240,6 +255,11 @@ export default function RegistrarInventarioModal({ open, onClose, fincaId, categ
           proveedor: form.get('proveedor') as string || null, usuarioId: u.user?.id ?? null, motivo: 'Compra inicial',
         })
         if (errCompra) toast.error('El ítem se creó pero no se pudo registrar la cantidad: ' + errCompra)
+        else if (verDinero && Number(precioUnitario) > 0) {
+          // CB-125: si el mismo producto ya se compró a otro proveedor, avisa cuál sale más barato (solo informa)
+          const aviso = await avisoDeComparacion(supabase, nuevo.id, form.get('proveedor') as string || null)
+          if (aviso) toast.info(aviso, { duration: 15000 })
+        }
       }
       // CB-114: la vacuna del Inventario es la misma del esquema de la finca
       if (esVacuna) await enlazarVacunaConEsquema(supabase, fincaId, nuevo.id, nombre)
@@ -364,6 +384,22 @@ export default function RegistrarInventarioModal({ open, onClose, fincaId, categ
                   <Label htmlFor="dosis_unidad">Dosis que trae cada frasco</Label>
                   <Input id="dosis_unidad" type="number" value={dosisPorUnidad} onChange={e => setDosisPorUnidad(e.target.value)} placeholder="Ej: 1.000" />
                   <p className="text-xs text-purple-800">Al vacunar, el stock baja una dosis por ave. Sin este dato, cada frasco cuenta como una dosis.</p>
+                </div>
+              )}
+
+              {pideContenido && (
+                <div className="space-y-1.5 rounded-lg bg-blue-50 p-3">
+                  <Label htmlFor="contenido_envase">Contenido de cada envase *</Label>
+                  <div className="grid grid-cols-2 gap-3">
+                    <Input id="contenido_envase" type="number" step="any" min="0" value={contenido} onChange={e => setContenido(e.target.value)} placeholder="Ej: 500" />
+                    <Select onValueChange={(v: string | null) => setContenidoUnidad(v ?? 'ml')} value={contenidoUnidad}>
+                      <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
+                      <SelectContent>
+                        {unidadesContenido.map(u => <SelectItem key={u} value={u}>{u}</SelectItem>)}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <p className="text-xs text-blue-800">Cuánto trae un {unidad ? unidad.replace(/s$/, '') : 'envase'}, para saber cuánto cuesta cada {contenidoUnidad === 'litros' ? 'ml' : contenidoUnidad === 'kg' ? 'g' : contenidoUnidad} y comparar proveedores.</p>
                 </div>
               )}
 

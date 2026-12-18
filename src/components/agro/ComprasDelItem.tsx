@@ -9,9 +9,10 @@ import { CurrencyInput } from '@/components/ui/currency-input'
 import { Ic } from '@/components/ui/icon'
 import { useVerDinero } from '@/components/agro/RolProvider'
 import { hoyLocal } from '@/lib/fechas'
-import { precioDeCompra, totalCompra } from '@/lib/inventario'
+import { normalizaCategoria, precioDeCompra, totalCompra } from '@/lib/inventario'
+import { frasePrecios, plata, precioPorBase, preciosPorProveedor, type ItemConContenido } from '@/lib/comparacionPrecios'
 
-type Compra = { id: string; cantidad: number; fecha: string; costo_total: number | null; precio_unitario: number | null }
+type Compra = { id: string; cantidad: number; fecha: string; costo_total: number | null; precio_unitario: number | null; proveedor: string | null }
 type Edicion = { id: string; cantidad: string; fecha: string; precio: string; total: string }
 
 /**
@@ -25,11 +26,25 @@ export default function ComprasDelItem({ itemId, unidad, onCambio }: { itemId: s
   const [edicion, setEdicion] = useState<Edicion | null>(null)
   const [borrar, setBorrar] = useState<string | null>(null)
   const [guardando, setGuardando] = useState(false)
+  // CB-125: lo que trae cada envase y lo que dicen los otros proveedores del mismo producto
+  const [contenido, setContenido] = useState<ItemConContenido | null>(null)
+  const [frase, setFrase] = useState<string | null>(null)
+  const [compara, setCompara] = useState(false)
 
   const cargar = useCallback(async () => {
-    const { data } = await createClient().from('movimientos_inventario')
-      .select('id, cantidad, fecha, costo_total, precio_unitario').eq('inventario_id', itemId).eq('tipo', 'entrada').order('fecha', { ascending: false })
+    const supabase = createClient()
+    const { data } = await supabase.from('movimientos_inventario')
+      .select('id, cantidad, fecha, costo_total, precio_unitario, proveedor').eq('inventario_id', itemId).eq('tipo', 'entrada').order('fecha', { ascending: false })
     setCompras((data ?? []) as Compra[])
+    const { data: it } = await supabase.from('inventario')
+      .select('finca_id, nombre, unidad_medida, es_vacuna, dosis_por_unidad, contenido_envase, contenido_unidad, categoria_id').eq('id', itemId).maybeSingle()
+    setContenido(it ?? null)
+    const { data: cat } = it?.categoria_id ? await supabase.from('inventario_categorias').select('nombre').eq('id', it.categoria_id).maybeSingle() : { data: null }
+    setCompara(['farmacos', 'medicamentos', 'desinfectantes'].includes(normalizaCategoria(cat?.nombre ?? '')))
+    if (it) {
+      const base = precioPorBase(it, 1)?.base
+      setFrase(frasePrecios(await preciosPorProveedor(supabase, it.finca_id, it.nombre, base)))
+    }
   }, [itemId])
   // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => { cargar() }, [cargar])
@@ -64,6 +79,11 @@ export default function ComprasDelItem({ itemId, unidad, onCambio }: { itemId: s
 
   if (!compras.length) return null
   const num = (n: number) => Number(n).toLocaleString('es-CO', { maximumFractionDigits: 2 })
+  // CB-125: precio por ml, g o dosis de cada compra con proveedor, y cuál es la más barata (solo si hay más de un proveedor)
+  const porBase = new Map(compras.map(c => [c.id, contenido ? precioPorBase(contenido, c.precio_unitario) : null]))
+  const conProveedor = compras.filter(c => c.proveedor?.trim() && porBase.get(c.id))
+  const hayVarios = new Set(conProveedor.map(c => c.proveedor!.trim().toLowerCase())).size > 1
+  const masBarata = hayVarios ? conProveedor.reduce((a, b) => (porBase.get(b.id)!.valor < porBase.get(a.id)!.valor ? b : a)) : null
   return (
     <div className="space-y-1.5 rounded-lg border border-gray-200 p-3">
       <p className="text-sm font-medium text-gray-900">Compras registradas</p>
@@ -101,6 +121,13 @@ export default function ComprasDelItem({ itemId, unidad, onCambio }: { itemId: s
             <span className="min-w-0 flex-1 tabular-nums">
               {new Date(c.fecha + 'T00:00:00').toLocaleDateString('es-CO')} · {num(c.cantidad)} {unidad}
               {verDinero && <span className="text-gray-500"> · {c.costo_total ? `$ ${num(c.costo_total)}` : 'falta el costo'}</span>}
+              {c.proveedor && <span className="text-gray-500"> · {c.proveedor}</span>}
+              {verDinero && porBase.get(c.id) && (
+                <span className="block text-xs text-gray-500">
+                  {plata(porBase.get(c.id)!.valor)} por {porBase.get(c.id)!.base}
+                  {masBarata?.id === c.id && <span className="ml-1.5 rounded-full bg-green-100 px-1.5 py-0.5 font-medium text-green-800">Más barata</span>}
+                </span>
+              )}
             </span>
             {borrar === c.id ? (
               <>
@@ -121,6 +148,10 @@ export default function ComprasDelItem({ itemId, unidad, onCambio }: { itemId: s
           </li>
         ))}
       </ul>
+      {verDinero && frase && <p className="rounded-lg bg-blue-50 px-2 py-1.5 text-xs text-blue-900">{frase}</p>}
+      {verDinero && compara && contenido && !precioPorBase(contenido, 1) && (
+        <p className="text-xs text-amber-700">Falta cuánto trae cada envase: ponlo arriba para comparar precios entre proveedores.</p>
+      )}
     </div>
   )
 }

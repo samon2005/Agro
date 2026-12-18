@@ -41,6 +41,8 @@ type Item = {
   categoria_id: string | null
   tipo_farmaco: string | null
   mecanismo: string | null
+  contenido_envase: number | null
+  contenido_unidad: string | null
   tipo_alimento_aves_id: string | null
   tipo_alimento_cerdos_id: string | null
   tipo_alimento_pollo_id: string | null
