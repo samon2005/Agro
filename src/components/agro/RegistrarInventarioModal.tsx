@@ -16,6 +16,7 @@ import { hoyLocal } from '@/lib/fechas'
 import { dbGenerico } from '@/lib/especiesConfig'
 import { normalizaCategoria, CATEGORIAS_FUERA_DE_INVENTARIO, CATEGORIAS_FIJAS, camposDeCategoria, totalCompra, precioDeCompra, registrarCompra, enlazarVacunaConEsquema, TIPOS_FARMACO, tipoFarmaco } from '@/lib/inventario'
 import ComprasDelItem from '@/components/agro/ComprasDelItem'
+import { useVacunasFinca, normalizarVacuna } from '@/lib/vacunas'
 
 const UNIDADES = ['kg', 'g', 'litros', 'ml', 'unidades', 'bultos', 'cajas', 'frascos', 'tarros', 'galones', 'dosis', 'sobres', 'metros']
 /** Opción del selector que lleva al formulario de Equipos (CB-25) */
@@ -73,6 +74,10 @@ export default function RegistrarInventarioModal({ open, onClose, fincaId, categ
   const [total, setTotal] = useState('')
   const [tipo, setTipo] = useState('')
   const [dosisPorUnidad, setDosisPorUnidad] = useState('')
+  // CB-124: el nombre se controla para sugerir las vacunas de la finca
+  const [nombreItem, setNombreItem] = useState('')
+  const [sugAbierta, setSugAbierta] = useState(false)
+  const { vacunas: vacunasFinca } = useVacunasFinca(open ? fincaId : null)
   const formRef = useRef<HTMLFormElement>(null)
   const hoy = hoyLocal()
 
@@ -87,6 +92,8 @@ export default function RegistrarInventarioModal({ open, onClose, fincaId, categ
     setTotal('')
     setTipo(item?.tipo_farmaco ?? (item?.es_vacuna ? 'vacuna' : ''))
     setDosisPorUnidad(item?.dosis_por_unidad ? String(Number(item.dosis_por_unidad)) : '')
+    setNombreItem(item?.nombre ?? '')
+    setSugAbierta(false)
     const supabase = createClient()
     supabase.from('inventario_categorias').select('id, nombre, campos').eq('finca_id', fincaId).order('nombre')
       .then(({ data }) => {
@@ -119,6 +126,13 @@ export default function RegistrarInventarioModal({ open, onClose, fincaId, categ
   const unidades: string[] = infoTipo
     ? [...infoTipo.unidades, ...(item?.unidad_medida && unidad === item.unidad_medida && !(infoTipo.unidades as readonly string[]).includes(unidad) ? [unidad] : [])]
     : UNIDADES
+
+  // CB-124: con tipo Vacuna, primero las del esquema (con su semana) y después las demás de la lista de la finca
+  const sugeridas = esVacuna
+    ? [...vacunasFinca.filter(v => v.en_esquema), ...vacunasFinca.filter(v => !v.en_esquema)]
+        .filter(v => !nombreItem.trim() || normalizarVacuna(v.nombre).includes(normalizarVacuna(nombreItem)))
+    : []
+  const nombreExacto = esVacuna && vacunasFinca.some(v => normalizarVacuna(v.nombre) === normalizarVacuna(nombreItem))
 
   function cambiaTipo(v: string) {
     setTipo(v)
@@ -165,7 +179,11 @@ export default function RegistrarInventarioModal({ open, onClose, fincaId, categ
       catId = creada.id
     }
 
-    const nombre = (form.get('nombre') as string).trim()
+    // Escrito casi igual a una de la lista (mayúsculas, tildes, espacios): queda como está en la lista
+    const escrito = nombreItem.trim()
+    const deLista = esVacuna ? vacunasFinca.find(v => normalizarVacuna(v.nombre) === normalizarVacuna(escrito)) : null
+    const nombre = deLista?.nombre.trim() ?? escrito
+    if (!nombre) { toast.error('Pon el nombre del ítem'); setLoading(false); return }
     const conDosis = esVacuna && unidad !== 'dosis' && Number(dosisPorUnidad) > 0
     const datos = {
       categoria_id: catId,
@@ -273,24 +291,49 @@ export default function RegistrarInventarioModal({ open, onClose, fincaId, categ
 
           {campos && (
             <>
+              {esFarmaco && (
+                <div className="space-y-1.5">
+                  <Label>{item ? '¿Qué tipo de fármaco es? *' : `${desdeCategoria ? '1' : '2'}. ¿Qué tipo de fármaco es? *`}</Label>
+                  <Select value={tipo} onValueChange={(v: string | null) => cambiaTipo(v ?? '')} items={Object.fromEntries(TIPOS_FARMACO.map(t => [t.v, t.t]))}>
+                    <SelectTrigger className="w-full"><SelectValue placeholder="Elige el tipo" /></SelectTrigger>
+                    <SelectContent>{TIPOS_FARMACO.map(t => <SelectItem key={t.v} value={t.v}>{t.t}</SelectItem>)}</SelectContent>
+                  </Select>
+                </div>
+              )}
+
               <div className="space-y-1.5">
-                <Label htmlFor="nombre">{desdeCategoria || item ? 'Nombre del ítem *' : '2. Nombre del ítem *'}</Label>
-                <Input id="nombre" name="nombre" defaultValue={item?.nombre ?? ''} placeholder={`Ej: ${infoTipo?.ejemplo ?? (fija ? fija.ejemplos.split(',')[0] : 'Cascarilla')}`} required autoFocus />
+                <Label htmlFor="nombre">{item || (desdeCategoria && !esFarmaco) ? 'Nombre del ítem *' : `${esFarmaco && !desdeCategoria ? '3' : '2'}. Nombre del ítem *`}</Label>
+                <div className="relative">
+                  <Input id="nombre" name="nombre" value={nombreItem} autoComplete="off"
+                    onChange={e => { setNombreItem(e.target.value); setSugAbierta(true) }}
+                    onFocus={() => setSugAbierta(true)}
+                    onBlur={() => setTimeout(() => setSugAbierta(false), 150)}
+                    onKeyDown={e => { if (e.key === 'Escape') setSugAbierta(false) }}
+                    placeholder={`Ej: ${infoTipo?.ejemplo ?? (fija ? fija.ejemplos.split(',')[0] : 'Cascarilla')}`} required autoFocus={!esFarmaco} />
+                  {sugAbierta && sugeridas.length > 0 && !(nombreExacto && sugeridas.length === 1) && (
+                    <ul role="listbox" aria-label="Vacunas sugeridas" className="absolute left-0 right-0 top-full z-50 mt-1 max-h-52 overflow-y-auto rounded-lg border border-gray-200 bg-white py-1 shadow-lg">
+                      {sugeridas.map(v => (
+                        <li key={v.nombre} role="option" aria-selected={normalizarVacuna(v.nombre) === normalizarVacuna(nombreItem)}>
+                          <button type="button" className="flex w-full items-center justify-between gap-2 px-3 py-1.5 text-left text-sm hover:bg-green-50"
+                            onMouseDown={e => e.preventDefault()}
+                            onClick={() => { setNombreItem(v.nombre.trim()); setSugAbierta(false) }}>
+                            <span>{v.nombre.trim()}</span>
+                            {v.en_esquema && <span className="shrink-0 text-xs text-green-700">Del esquema{v.semana_vida != null ? ` · semana ${v.semana_vida}` : ''}</span>}
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+                {esVacuna && nombreItem.trim() && !nombreExacto && (
+                  <p className="text-xs text-gray-500">Vacuna nueva: queda en la lista de la finca, pero no entra sola al esquema.</p>
+                )}
               </div>
 
               {esFarmaco && (
-                <div className="grid grid-cols-2 gap-3">
-                  <div className="space-y-1.5">
-                    <Label>¿Qué tipo de fármaco es? *</Label>
-                    <Select value={tipo} onValueChange={(v: string | null) => cambiaTipo(v ?? '')} items={Object.fromEntries(TIPOS_FARMACO.map(t => [t.v, t.t]))}>
-                      <SelectTrigger className="w-full"><SelectValue placeholder="Elige el tipo" /></SelectTrigger>
-                      <SelectContent>{TIPOS_FARMACO.map(t => <SelectItem key={t.v} value={t.v}>{t.t}</SelectItem>)}</SelectContent>
-                    </Select>
-                  </div>
-                  <div className="space-y-1.5">
-                    <Label htmlFor="mecanismo">Mecanismo (opcional)</Label>
-                    <Input id="mecanismo" name="mecanismo" defaultValue={item?.mecanismo ?? ''} placeholder="Ej: en el agua, inyectado" />
-                  </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="mecanismo">Mecanismo (opcional)</Label>
+                  <Input id="mecanismo" name="mecanismo" defaultValue={item?.mecanismo ?? ''} placeholder="Ej: en el agua, inyectado" />
                 </div>
               )}
 
