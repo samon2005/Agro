@@ -6,6 +6,7 @@ import { createClient } from '@/lib/supabase/client'
 import { dbGenerico } from '@/lib/especiesConfig'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { Textarea } from '@/components/ui/textarea'
 import { Ic } from '@/components/ui/icon'
 import { CATEGORIAS_FASE, CATEGORIA_FASE_LABEL, cargarFases, type CategoriaFase, type FaseAlimento } from '@/lib/programaAlimento'
 
@@ -15,6 +16,10 @@ interface Props {
   editable: boolean
   /** Se guardaron las fases (para que quien las muestra las vuelva a leer) */
   onGuardadas?: () => void
+  /** CB-120: la fase que hoy le toca al galpón (para marcarla en la tabla) */
+  faseHoyId?: string | null
+  /** CB-120: lo que la guía dice que come el ave en esa fase (g por ave al día), si se conoce */
+  consumoDeFase?: (f: FaseAlimento) => string | null
 }
 
 interface Borrador {
@@ -39,25 +44,45 @@ function aBorrador(f: FaseAlimento): Borrador {
   }
 }
 
-function criterio(f: FaseAlimento) {
-  if (f.categoria !== 'postura') {
-    const sem = `Semanas ${f.desde_semana}–${f.hasta_semana ?? '…'}`
-    return f.peso_cambio_g != null ? `${sem} · cambia con ${Number(f.peso_cambio_g).toLocaleString('es-CO')} g` : sem
-  }
-  if (f.desde_semana != null) return `Semanas ${f.desde_semana}–${f.hasta_semana ?? '…'} de vida`
-  if (f.bajo_pico != null) return `Hasta ${Number(f.bajo_pico).toLocaleString('es-CO')} puntos bajo el pico`
-  return Number(f.postura_min) > 0 ? `Postura desde ${Number(f.postura_min).toLocaleString('es-CO')} %` : 'Postura más baja'
+/** CB-120: las semanas de la fase, en palabras: «1 a 8», «Semana 18», «Desde la semana 40» */
+export function semanasDeFase(f: Pick<FaseAlimento, 'desde_semana' | 'hasta_semana'>) {
+  const d = f.desde_semana, h = f.hasta_semana
+  if (d == null && h == null) return '—'
+  if (d != null && (h == null || h === d)) return h === d ? `Semana ${d}` : `Desde la semana ${d}`
+  if (d == null) return `Hasta la semana ${h}`
+  return `${d} a ${h}`
+}
+
+/** CB-120: lo que hace pasar a la fase siguiente, además de la edad (peso o postura) */
+export function cambiaPorDeFase(f: FaseAlimento) {
+  if (f.categoria !== 'postura') return f.peso_cambio_g != null ? `${Number(f.peso_cambio_g).toLocaleString('es-CO')} g` : '—'
+  if (f.bajo_pico != null) return `Cae ${Number(f.bajo_pico).toLocaleString('es-CO')} puntos bajo el pico`
+  if (f.postura_min != null) return Number(f.postura_min) > 0 ? `Postura desde ${Number(f.postura_min).toLocaleString('es-CO')} %` : 'Postura más baja'
+  return '—'
+}
+
+/** CB-120: las fases del mismo tipo de edad que se pisan (para avisar al ajustar) */
+function seCruzaCon(b: Borrador, i: number, todas: Borrador[]) {
+  const d = Number(b.desde), h = b.hasta.trim() === '' ? 120 : Number(b.hasta)
+  if (b.desde.trim() === '' || !Number.isFinite(d) || !Number.isFinite(h)) return null
+  const j = todas.findIndex((o, k) => {
+    if (k === i || (o.categoria === 'postura') !== (b.categoria === 'postura') || o.desde.trim() === '') return false
+    const od = Number(o.desde), oh = o.hasta.trim() === '' ? 120 : Number(o.hasta)
+    return Number.isFinite(od) && Number.isFinite(oh) && d <= oh && od <= h
+  })
+  return j >= 0 ? (todas[j].nombre.trim() || `la fase ${j + 1}`) : null
 }
 
 /**
  * Las fases de alimentación de una referencia: qué alimento le toca al lote por
  * edad (levante) o por su postura (producción). Las copias de la finca se ajustan.
  */
-export default function FasesAlimentoReferencia({ lineaId, editable, onGuardadas }: Props) {
+export default function FasesAlimentoReferencia({ lineaId, editable, onGuardadas, faseHoyId, consumoDeFase }: Props) {
   const supabase = createClient()
   const [fases, setFases] = useState<{ id: string; lista: FaseAlimento[] } | null>(null)
   const [borrador, setBorrador] = useState<Borrador[] | null>(null)
   const [guardando, setGuardando] = useState(false)
+  const [quitando, setQuitando] = useState<number | null>(null)
 
   useEffect(() => {
     let vigente = true
@@ -120,6 +145,7 @@ export default function FasesAlimentoReferencia({ lineaId, editable, onGuardadas
   }
 
   if (lista == null) return null
+  const conConsumo = !!consumoDeFase && lista.some(f => consumoDeFase(f) != null)
 
   return (
     <div className="space-y-2">
@@ -138,65 +164,112 @@ export default function FasesAlimentoReferencia({ lineaId, editable, onGuardadas
             Esta referencia no trae fases de alimentación.{editable ? ' Agrégalas con "Ajustar fases".' : ' Haz una copia para agregarlas.'}
           </p>
         ) : (
-          <div className="overflow-x-auto rounded-lg border">
-            <table className="w-full text-xs">
-              <thead className="bg-gray-50 text-gray-500">
-                <tr>
-                  <th className="px-2 py-1.5 text-left font-medium">Fase</th>
-                  <th className="px-2 py-1.5 text-left font-medium">Tipo</th>
-                  <th className="px-2 py-1.5 text-left font-medium">Cuándo</th>
-                  <th className="px-2 py-1.5 text-left font-medium">Nota</th>
-                </tr>
-              </thead>
-              <tbody>
-                {lista.map(f => (
-                  <tr key={f.id} className="border-t border-gray-100">
-                    <td className="px-2 py-1.5 font-medium text-gray-800">{f.nombre}</td>
-                    <td className="px-2 py-1.5 text-gray-600">{CATEGORIA_FASE_LABEL[f.categoria]}</td>
-                    <td className="px-2 py-1.5 text-gray-600">{criterio(f)}</td>
-                    <td className="px-2 py-1.5 text-gray-400">{f.notas}</td>
+          <>
+            <div className="overflow-x-auto rounded-lg border">
+              <table className="w-full text-xs">
+                <thead className="bg-gray-50 text-gray-500">
+                  <tr>
+                    <th className="px-2 py-1.5 text-left font-medium">Fase</th>
+                    <th className="px-2 py-1.5 text-left font-medium">Tipo</th>
+                    <th className="px-2 py-1.5 text-left font-medium">Semanas</th>
+                    <th className="px-2 py-1.5 text-left font-medium">Cambia por</th>
+                    {conConsumo && <th className="px-2 py-1.5 text-left font-medium">Guía: g por ave al día</th>}
+                    <th className="px-2 py-1.5 text-left font-medium">Nota</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody>
+                  {lista.map((f, k) => {
+                    const hoy = f.id === faseHoyId
+                    const sigue = faseHoyId != null && lista[k - 1]?.id === faseHoyId
+                    return (
+                      <tr key={f.id} className={`border-t border-gray-100 ${hoy ? 'bg-green-50' : ''}`}>
+                        <td className="px-2 py-1.5 font-medium text-gray-800">
+                          {f.nombre}
+                          {hoy && <span className="ml-1.5 rounded-full bg-green-600 px-1.5 py-0.5 text-[10px] font-semibold text-white">Hoy</span>}
+                          {sigue && <span className="ml-1.5 rounded-full bg-gray-200 px-1.5 py-0.5 text-[10px] font-medium text-gray-600">Sigue</span>}
+                        </td>
+                        <td className="px-2 py-1.5 text-gray-600">{CATEGORIA_FASE_LABEL[f.categoria]}</td>
+                        <td className="px-2 py-1.5 whitespace-nowrap text-gray-600">{semanasDeFase(f)}</td>
+                        <td className="px-2 py-1.5 text-gray-600">{cambiaPorDeFase(f)}</td>
+                        {conConsumo && <td className="px-2 py-1.5 whitespace-nowrap text-gray-600">{consumoDeFase!(f) ?? '—'}</td>}
+                        <td className="px-2 py-1.5 whitespace-pre-line text-gray-500">{f.notas}</td>
+                      </tr>
+                    )
+                  })}
+                </tbody>
+              </table>
+            </div>
+            {faseHoyId && <p className="text-xs text-gray-400">«Hoy» es la fase que le toca al galpón por la edad de sus aves; «Sigue» es la que viene después.</p>}
+          </>
         )
       ) : (
-        <div className="space-y-2">
-          {borrador.map((b, i) => (
-            <div key={b.id ?? `nueva-${i}`} className="grid grid-cols-2 gap-2 rounded-lg border p-2 sm:grid-cols-6">
-              <Input className="col-span-2 h-8 text-xs" placeholder="Nombre" value={b.nombre} onChange={e => cambiar(i, 'nombre', e.target.value)} />
-              <select
-                className="col-span-2 h-8 rounded-md border border-gray-200 bg-white px-2 text-xs sm:col-span-1"
-                value={b.categoria}
-                onChange={e => cambiar(i, 'categoria', e.target.value)}
-              >
-                {CATEGORIAS_FASE.map(c => <option key={c.v} value={c.v}>{c.t}</option>)}
-              </select>
-              {b.categoria !== 'postura' ? (
-                <>
-                  <Input className="h-8 text-xs" inputMode="numeric" placeholder="Desde sem." value={b.desde} onChange={e => cambiar(i, 'desde', e.target.value)} />
-                  <Input className="h-8 text-xs" inputMode="numeric" placeholder="Hasta sem." value={b.hasta} onChange={e => cambiar(i, 'hasta', e.target.value)} />
-                  <Input className="h-8 text-xs" inputMode="decimal" placeholder="Peso cambio g" value={b.peso} onChange={e => cambiar(i, 'peso', e.target.value)} />
-                </>
-              ) : (
-                <>
-                  <Input className="h-8 text-xs" inputMode="decimal" placeholder="Postura mín. %" value={b.posturaMin} onChange={e => cambiar(i, 'posturaMin', e.target.value)} />
-                  <Input className="h-8 text-xs" inputMode="decimal" placeholder="Pts bajo pico" value={b.bajoPico} onChange={e => cambiar(i, 'bajoPico', e.target.value)} />
-                  <Input className="h-8 text-xs" inputMode="numeric" placeholder="o desde sem." value={b.desde} onChange={e => cambiar(i, 'desde', e.target.value)} />
-                  <Input className="h-8 text-xs" inputMode="numeric" placeholder="hasta sem." value={b.hasta} onChange={e => cambiar(i, 'hasta', e.target.value)} />
-                </>
-              )}
-              <Input className="col-span-2 h-8 text-xs sm:col-span-5" placeholder="Nota" value={b.notas} onChange={e => cambiar(i, 'notas', e.target.value)} />
-              <button
-                type="button"
-                onClick={() => setBorrador(prev => prev && prev.filter((_, j) => j !== i))}
-                className="h-8 rounded-md text-xs text-gray-400 hover:bg-red-50 hover:text-red-600"
-              >
-                Quitar
-              </button>
-            </div>
-          ))}
+        <div className="space-y-3">
+          {borrador.map((b, i) => {
+            const esPostura = b.categoria === 'postura'
+            const cruce = seCruzaCon(b, i, borrador)
+            return (
+              <div key={b.id ?? `nueva-${i}`} className="space-y-3 rounded-lg border p-3">
+                <div className="flex items-center justify-between">
+                  <p className="text-xs font-semibold text-gray-500">Fase {i + 1}</p>
+                  <button
+                    type="button"
+                    title="Quitar esta fase"
+                    onClick={() => {
+                      if (quitando !== i) { setQuitando(i); return }
+                      setQuitando(null)
+                      setBorrador(prev => prev && prev.filter((_, j) => j !== i))
+                    }}
+                    onBlur={() => setQuitando(null)}
+                    className={`rounded-md p-1.5 text-xs ${quitando === i ? 'bg-red-600 px-2 font-medium text-white' : 'text-gray-400 hover:bg-red-50 hover:text-red-600'}`}
+                  >
+                    {quitando === i ? '¿Quitar fase?' : <Ic n="borrar" className="size-4" />}
+                  </button>
+                </div>
+                <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                  <Campo className="col-span-2" etiqueta="Nombre de la fase">
+                    <Input className="h-9 text-sm" value={b.nombre} onChange={e => cambiar(i, 'nombre', e.target.value)} />
+                  </Campo>
+                  <Campo className="col-span-2" etiqueta="Tipo">
+                    <select
+                      className="h-9 w-full rounded-md border border-gray-200 bg-white px-2 text-sm"
+                      value={b.categoria}
+                      onChange={e => cambiar(i, 'categoria', e.target.value)}
+                    >
+                      {CATEGORIAS_FASE.map(c => <option key={c.v} value={c.v}>{c.t}</option>)}
+                    </select>
+                  </Campo>
+                  <Campo etiqueta="Desde la semana" ayuda={esPostura ? 'Solo si la fase va por la edad del ave.' : 'Semana de vida en que empieza.'}>
+                    <Input className="h-9 text-sm" inputMode="numeric" value={b.desde} onChange={e => cambiar(i, 'desde', e.target.value)} />
+                  </Campo>
+                  <Campo etiqueta="Hasta la semana" ayuda={esPostura ? 'Solo si la fase va por la edad del ave.' : 'Semana de vida en que termina.'}>
+                    <Input className="h-9 text-sm" inputMode="numeric" value={b.hasta} onChange={e => cambiar(i, 'hasta', e.target.value)} />
+                  </Campo>
+                  {!esPostura ? (
+                    <Campo className="col-span-2" etiqueta="Peso de cambio (g)" ayuda="Si el ave llega a este peso, pasa a la fase siguiente aunque no haya llegado la semana.">
+                      <Input className="h-9 text-sm" inputMode="decimal" value={b.peso} onChange={e => cambiar(i, 'peso', e.target.value)} />
+                    </Campo>
+                  ) : (
+                    <>
+                      <Campo className="col-span-2" etiqueta="Postura mínima (%)" ayuda="La fase sirve mientras la postura del lote no baje de este porcentaje.">
+                        <Input className="h-9 text-sm" inputMode="decimal" value={b.posturaMin} onChange={e => cambiar(i, 'posturaMin', e.target.value)} />
+                      </Campo>
+                      <Campo className="col-span-2" etiqueta="Puntos bajo el pico" ayuda="Para la fase de pico: dura hasta que la postura cae estos puntos por debajo de su mejor semana.">
+                        <Input className="h-9 text-sm" inputMode="decimal" value={b.bajoPico} onChange={e => cambiar(i, 'bajoPico', e.target.value)} />
+                      </Campo>
+                    </>
+                  )}
+                </div>
+                {cruce && (
+                  <p className="rounded-md bg-amber-50 px-2 py-1.5 text-xs text-amber-800">
+                    <Ic n="aviso" /> Las semanas de esta fase se cruzan con «{cruce}». Revisa que no se pisen.
+                  </p>
+                )}
+                <Campo etiqueta="Nota">
+                  <Textarea className="min-h-16 text-sm" rows={3} value={b.notas} onChange={e => cambiar(i, 'notas', e.target.value)} />
+                </Campo>
+              </div>
+            )
+          })}
           <div className="flex flex-wrap justify-between gap-2">
             <Button
               type="button" variant="outline" size="sm"
@@ -217,5 +290,16 @@ export default function FasesAlimentoReferencia({ lineaId, editable, onGuardadas
         </div>
       )}
     </div>
+  )
+}
+
+/** Una casilla con su nombre siempre visible y, si hace falta, un texto de ayuda debajo */
+function Campo({ etiqueta, ayuda, className = '', children }: { etiqueta: string; ayuda?: string; className?: string; children: React.ReactNode }) {
+  return (
+    <label className={`block space-y-1 ${className}`}>
+      <span className="text-xs font-medium text-gray-700">{etiqueta}</span>
+      {children}
+      {ayuda && <span className="block text-[11px] leading-snug text-gray-400">{ayuda}</span>}
+    </label>
   )
 }

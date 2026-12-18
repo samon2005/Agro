@@ -12,7 +12,7 @@ import { dbGenerico } from '@/lib/especiesConfig'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
-import FasesAlimentoReferencia from '@/components/agro/aves/referencias/FasesAlimentoReferencia'
+import FasesAlimentoReferencia, { semanasDeFase } from '@/components/agro/aves/referencias/FasesAlimentoReferencia'
 import { usePermisos } from '@/components/agro/RolProvider'
 import { useResumenSemanal } from '@/lib/useResumenSemanal'
 import {
@@ -121,6 +121,18 @@ export default function ProgramaAlimentacion({ lote: loteProp, consumoKgDia, ali
     posturas: filas.filter(f => f.etapa === 'postura').map(f => f.posturaPct),
     pesoG,
   })
+  // CB-120: lo que la tabla de la guía dice que come el ave durante las semanas de la fase
+  const consumoDeFase = (f: FaseAlimento) => {
+    if (f.desde_semana == null) return null
+    const topes: number[] = []
+    for (let s = f.desde_semana; s <= (f.hasta_semana ?? f.desde_semana); s++) {
+      const fila = ref.get(s)
+      for (const v of [fila?.consumo_min_g, fila?.consumo_max_g]) if (v != null) topes.push(Number(v))
+    }
+    if (topes.length === 0) return null
+    const min = Math.round(Math.min(...topes)), max = Math.round(Math.max(...topes))
+    return min === max ? `${min} g` : `${min} a ${max} g`
+  }
   const sirve = sugerida && alimento ? alimentoSirveParaFase(alimento.tipo_alimento_categoria, sugerida.fase.categoria) : null
 
   return (
@@ -146,7 +158,7 @@ export default function ProgramaAlimentacion({ lote: loteProp, consumoKgDia, ali
               <p className="font-semibold text-gray-800">{sugerida.fase.nombre}</p>
               <p className="text-xs text-gray-500">
                 {sugerida.por === 'edad'
-                  ? `Semanas ${sugerida.fase.desde_semana}–${sugerida.fase.hasta_semana ?? '…'} de vida`
+                  ? `${semanasDeFase(sugerida.fase)} de vida`
                   : sugerida.por === 'pico'
                     ? 'La postura sigue cerca de su pico'
                     : 'Por la postura de la última semana'}
@@ -232,7 +244,10 @@ export default function ProgramaAlimentacion({ lote: loteProp, consumoKgDia, ali
                 <Button size="sm" onClick={hacerPropio} disabled={copiando}>{copiando ? 'Creando…' : 'Hacer el programa de la finca'}</Button>
               </div>
             )}
-            <FasesAlimentoReferencia key={linea.id} lineaId={linea.id} editable={linea.deLaFinca} onGuardadas={() => setRecarga(n => n + 1)} />
+            <FasesAlimentoReferencia
+              key={linea.id} lineaId={linea.id} editable={linea.deLaFinca} onGuardadas={() => setRecarga(n => n + 1)}
+              faseHoyId={sugerida?.fase.id ?? null} consumoDeFase={consumoDeFase}
+            />
           </DialogContent>
         </Dialog>
       )}
