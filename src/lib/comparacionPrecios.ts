@@ -3,7 +3,7 @@ import type { Database } from '@/types/database'
 import { normalizaCategoria } from '@/lib/inventario'
 
 /** CB-125: comparar cuánto cuesta cada ml, gramo o dosis entre proveedores, no el precio del envase */
-export const UNIDADES_CONTENIDO = ['ml', 'litros', 'g', 'kg', 'dosis'] as const
+export const UNIDADES_CONTENIDO = ['ml', 'litros', 'g', 'kg', 'dosis', 'unidades'] as const
 /** CB-133: además de ml, g y dosis, la unidad misma (cubeta, bulto…), el kg de alimento y el ave */
 export type UnidadBase = 'ml' | 'g' | 'dosis' | 'unidad' | 'kg' | 'ave'
 
@@ -11,6 +11,8 @@ const A_BASE: Record<string, { base: UnidadBase; factor: number }> = {
   ml: { base: 'ml', factor: 1 }, litros: { base: 'ml', factor: 1000 },
   g: { base: 'g', factor: 1 }, kg: { base: 'g', factor: 1000 },
   dosis: { base: 'dosis', factor: 1 },
+  // CB-133: cubetas, bandejas, bolsas… se comparan por unidad
+  unidades: { base: 'unidad', factor: 1 },
 }
 
 /** Lo que hace falta saber de un ítem para calcular su precio por ml, g o dosis */
@@ -36,9 +38,7 @@ export function contenidoBase(i: ItemConContenido): { cantidad: number; base: Un
     return { cantidad: Number(i.contenido_envase) * a.factor, base: a.base }
   }
   const u = i.unidad_medida ? A_BASE[i.unidad_medida] : null
-  if (u) return { cantidad: u.factor, base: u.base }
-  // CB-133: Empaque, Insumos generales y las categorías propias comparan lo que cuesta cada unidad
-  return i.unidad_medida && i.requiereContenido === false ? { cantidad: 1, base: 'unidad' } : null
+  return u ? { cantidad: u.factor, base: u.base } : null
 }
 
 /** ¿El ítem se cuenta por envases (frascos, tarros…) y por eso hay que pedir cuánto trae cada uno? */

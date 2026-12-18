@@ -131,8 +131,9 @@ export default function RegistrarInventarioModal({ open, onClose, fincaId, categ
   const esVacuna = esFarmaco && tipo === 'vacuna'
   const esDesinfectante = !!categoria && normalizaCategoria(categoria.nombre) === 'desinfectantes'
   // CB-125: el contenido de cada envase se pide cuando el ítem se cuenta por envases (frascos, tarros…)
-  const pideContenido = (esFarmaco || esDesinfectante) && necesitaContenido(unidad, esVacuna)
-  const unidadesContenido = esDesinfectante ? UNIDADES_CONTENIDO.filter(u => u !== 'dosis') : UNIDADES_CONTENIDO
+  // CB-133: ahora en todas las categorías (Empaque, Insumos generales y las propias también)
+  const pideContenido = necesitaContenido(unidad, esVacuna)
+  const unidadesContenido = esFarmaco ? UNIDADES_CONTENIDO : UNIDADES_CONTENIDO.filter(u => u !== 'dosis')
   // Las unidades que le sirven al tipo; al editar, la que ya tenía no se pierde
   const unidades: string[] = infoTipo
     ? [...infoTipo.unidades, ...(item?.unidad_medida && unidad === item.unidad_medida && !(infoTipo.unidades as readonly string[]).includes(unidad) ? [unidad] : [])]

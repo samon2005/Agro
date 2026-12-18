@@ -369,6 +369,12 @@ export default function InventarioPage() {
                         )}
                         <TableCell className={`font-semibold tabular-nums ${bajo || item.cantidad_actual < 0 ? 'text-red-600' : 'text-gray-900'}`}>
                           {Number(item.cantidad_actual).toLocaleString('es-CO', { maximumFractionDigits: 2 })} {item.unidad_medida ?? ''}
+                          {/* CB-133: el stock también se ve en contenido: «15 tarros · 15 litros» */}
+                          {Number(item.contenido_envase) > 0 && item.contenido_unidad && !item.es_vacuna && (
+                            <span className="block text-xs font-normal text-gray-500">
+                              {(Number(item.cantidad_actual) * Number(item.contenido_envase)).toLocaleString('es-CO', { maximumFractionDigits: 2 })} {item.contenido_unidad}
+                            </span>
+                          )}
                           {/* CB-130: la vacuna se controla en dosis, no solo en frascos */}
                           {item.es_vacuna && Number(item.dosis_por_unidad) > 0 && item.unidad_medida !== 'dosis' && (
                             <span className="block text-xs font-normal text-purple-700">

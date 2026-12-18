@@ -161,8 +161,23 @@ export default function ComprasDelItem({ itemId, unidad, onCambio, soloLectura, 
           </li>
         ))}
       </ul>
+      {/* CB-133: cuánto se ha comprado a cada proveedor (envases y contenido total) */}
+      {(() => {
+        const por = new Map<string, number>()
+        for (const c of compras) { const k = c.proveedor?.trim(); if (k) por.set(k, (por.get(k) ?? 0) + Number(c.cantidad)) }
+        if (!por.size) return null
+        const cont = contenido && Number(contenido.contenido_envase) > 0 && contenido.contenido_unidad ? contenido : null
+        return (
+          <div className="text-xs text-gray-600">
+            <p className="font-medium text-gray-700">Comprado a cada proveedor</p>
+            {[...por.entries()].map(([prov, cant]) => (
+              <p key={prov}>{prov}: {num(cant)} {unidad}{cont ? ` · ${num(cant * Number(cont.contenido_envase))} ${cont.contenido_unidad}` : ''}</p>
+            ))}
+          </div>
+        )
+      })()}
       {verDinero && frase && <p className="rounded-lg bg-blue-50 px-2 py-1.5 text-xs text-blue-900">{frase}</p>}
-      {verDinero && compara && contenido && !precioPorBase(contenido, 1) && (
+      {verDinero && contenido && !precioPorBase(contenido, 1) && (
         <p className="text-xs text-amber-700">Falta cuánto trae cada envase: ponlo arriba para comparar precios entre proveedores.</p>
       )}
     </div>
