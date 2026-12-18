@@ -4,7 +4,8 @@ import { normalizaCategoria } from '@/lib/inventario'
 
 /** CB-125: comparar cuánto cuesta cada ml, gramo o dosis entre proveedores, no el precio del envase */
 export const UNIDADES_CONTENIDO = ['ml', 'litros', 'g', 'kg', 'dosis'] as const
-export type UnidadBase = 'ml' | 'g' | 'dosis'
+/** CB-133: además de ml, g y dosis, la unidad misma (cubeta, bulto…), el kg de alimento y el ave */
+export type UnidadBase = 'ml' | 'g' | 'dosis' | 'unidad' | 'kg' | 'ave'
 
 const A_BASE: Record<string, { base: UnidadBase; factor: number }> = {
   ml: { base: 'ml', factor: 1 }, litros: { base: 'ml', factor: 1000 },
@@ -19,6 +20,8 @@ export interface ItemConContenido {
   dosis_por_unidad?: number | null
   contenido_envase?: number | null
   contenido_unidad?: string | null
+  /** Fármacos y Desinfectantes piden el contenido del envase; las demás categorías comparan por unidad */
+  requiereContenido?: boolean
 }
 
 /**
@@ -33,7 +36,9 @@ export function contenidoBase(i: ItemConContenido): { cantidad: number; base: Un
     return { cantidad: Number(i.contenido_envase) * a.factor, base: a.base }
   }
   const u = i.unidad_medida ? A_BASE[i.unidad_medida] : null
-  return u ? { cantidad: u.factor, base: u.base } : null
+  if (u) return { cantidad: u.factor, base: u.base }
+  // CB-133: Empaque, Insumos generales y las categorías propias comparan lo que cuesta cada unidad
+  return i.unidad_medida && i.requiereContenido === false ? { cantidad: 1, base: 'unidad' } : null
 }
 
 /** ¿El ítem se cuenta por envases (frascos, tarros…) y por eso hay que pedir cuánto trae cada uno? */
@@ -54,7 +59,7 @@ const num = (n: number) => n.toLocaleString('es-CO', { maximumFractionDigits: 2 
 function describir(i: ItemConContenido, precioUnitario: number, base: UnidadBase) {
   if (i.es_vacuna && Number(i.dosis_por_unidad) > 0) return `frasco de ${num(Number(i.dosis_por_unidad))} dosis a ${plata(precioUnitario)}`
   if (i.contenido_envase && i.contenido_unidad) return `envase de ${num(Number(i.contenido_envase))} ${i.contenido_unidad} a ${plata(precioUnitario)}`
-  return `a ${plata(precioUnitario)} el ${base === 'dosis' ? 'dosis' : i.unidad_medida ?? base}`
+  return `a ${plata(precioUnitario)} la unidad`
 }
 
 export interface PrecioProveedor {
@@ -65,7 +70,15 @@ export interface PrecioProveedor {
   fecha: string
 }
 
-const categoriasQueCompara = ['farmacos', 'medicamentos', 'desinfectantes']
+/** Las categorías que piden el contenido de cada envase para comparar */
+export const categoriasConContenido = ['farmacos', 'medicamentos', 'desinfectantes']
+export const pideContenidoLaCategoria = (nombre: string | null | undefined) => categoriasConContenido.includes(normalizaCategoria(nombre ?? ''))
+
+/** id → nombre de las categorías de Inventario de la finca */
+export async function categoriasDeLaFinca(supabase: SupabaseClient<Database>, fincaId: string): Promise<Map<string, string>> {
+  const { data } = await supabase.from('inventario_categorias').select('id, nombre').eq('finca_id', fincaId)
+  return new Map((data ?? []).map(c => [c.id, c.nombre]))
+}
 
 /**
  * La última compra de cada proveedor del mismo producto (por nombre, sin mayúsculas ni tildes),
@@ -74,8 +87,10 @@ const categoriasQueCompara = ['farmacos', 'medicamentos', 'desinfectantes']
 export async function preciosPorProveedor(supabase: SupabaseClient<Database>, fincaId: string, nombre: string, base?: UnidadBase): Promise<PrecioProveedor[]> {
   const clave = normalizaCategoria(nombre)
   const { data: items } = await supabase.from('inventario')
-    .select('id, nombre, unidad_medida, es_vacuna, dosis_por_unidad, contenido_envase, contenido_unidad').eq('finca_id', fincaId)
+    .select('id, nombre, unidad_medida, es_vacuna, dosis_por_unidad, contenido_envase, contenido_unidad, categoria_id').eq('finca_id', fincaId)
+  const cats = await categoriasDeLaFinca(supabase, fincaId)
   const mismos = (items ?? []).filter(i => normalizaCategoria(i.nombre) === clave)
+    .map(i => ({ ...i, requiereContenido: pideContenidoLaCategoria(cats.get(i.categoria_id ?? '')) }))
   if (!mismos.length) return []
   const { data: compras } = await supabase.from('movimientos_inventario')
     .select('inventario_id, fecha, created_at, precio_unitario, proveedor')
@@ -99,7 +114,7 @@ const nombreBase = (b: UnidadBase) => (b === 'dosis' ? 'dosis' : b)
 export function frasePrecios(precios: PrecioProveedor[]): string | null {
   if (precios.length < 2) return null
   const base = nombreBase(precios[0].base)
-  const partes = precios.map(p => `Con ${p.proveedor} ${precios.indexOf(p) === 0 ? `el ${base} cuesta` : 'cuesta'} ${plata(p.valor)} (${p.detalle}).`)
+  const partes = precios.map(p => `Con ${p.proveedor} ${precios.indexOf(p) === 0 ? `${base === 'dosis' || base === 'unidad' ? 'la' : 'el'} ${base} cuesta` : 'cuesta'} ${plata(p.valor)} (${p.detalle}).`)
   const barato = precios[0], caro = precios[precios.length - 1]
   if (caro.valor - barato.valor < 1e-9) return `${partes.join(' ')} Cuestan lo mismo por ${base}.`
   const pct = ((caro.valor - barato.valor) / caro.valor) * 100
@@ -119,9 +134,53 @@ export async function avisoDeComparacion(supabase: SupabaseClient<Database>, ite
   const { data: categoria } = item.categoria_id
     ? await supabase.from('inventario_categorias').select('nombre').eq('id', item.categoria_id).maybeSingle()
     : { data: null }
-  const cat = categoria?.nombre
-  if (!cat || !categoriasQueCompara.includes(normalizaCategoria(cat))) return null
-  const propia = contenidoBase(item)
+  const propia = contenidoBase({ ...item, requiereContenido: pideContenidoLaCategoria(categoria?.nombre) })
   if (!propia) return null
   return frasePrecios(await preciosPorProveedor(supabase, item.finca_id, item.nombre, propia.base))
+}
+
+const nombreUnidad = (b: UnidadBase) => (b === 'unidad' ? 'unidad' : b)
+
+/**
+ * CB-133 · Alimento: al registrar una entrada, compara el precio por kg (precio del bulto ÷ peso del bulto)
+ * de la última entrada de cada proveedor del mismo alimento. Solo informa.
+ */
+export async function avisoDeAlimento(supabase: SupabaseClient<Database>, fincaId: string, tipoAlimentoId: string): Promise<string | null> {
+  const { data: tipo } = await supabase.from('tipos_alimento_aves').select('nombre, precio_bulto, peso_bulto_kg').eq('id', tipoAlimentoId).maybeSingle()
+  if (!tipo) return null
+  const peso = Number(tipo.peso_bulto_kg) > 0 ? Number(tipo.peso_bulto_kg) : 40
+  const { data: entradas } = await supabase.from('entradas_alimento_aves')
+    .select('fecha, created_at, precio_bulto, proveedor').eq('finca_id', fincaId).eq('tipo_alimento_id', tipoAlimentoId)
+    .not('proveedor', 'is', null).order('fecha', { ascending: false }).order('created_at', { ascending: false })
+  const porProveedor = new Map<string, PrecioProveedor>()
+  for (const e of entradas ?? []) {
+    const prov = (e.proveedor ?? '').trim()
+    const precio = Number(e.precio_bulto) > 0 ? Number(e.precio_bulto) : Number(tipo.precio_bulto) > 0 ? Number(tipo.precio_bulto) : 0
+    if (!prov || !(precio > 0) || porProveedor.has(normalizaCategoria(prov))) continue
+    porProveedor.set(normalizaCategoria(prov), { proveedor: prov, valor: precio / peso, base: 'kg', detalle: `bulto de ${num(peso)} kg a ${plata(precio)}`, fecha: e.fecha })
+  }
+  return frasePrecios([...porProveedor.values()].sort((a, b) => a.valor - b.valor))
+}
+
+/**
+ * CB-133 · Aves: compara el costo por ave (costo del lote ÷ aves facturadas o contadas) de la última compra de
+ * cada proveedor o incubadora para la misma línea genética.
+ */
+export async function avisoDeAves(supabase: SupabaseClient<Database>, fincaId: string, lineaGenetica: string): Promise<string | null> {
+  const { data: lotes } = await supabase.from('lotes_aves')
+    .select('id, fecha_inicio, created_at, origen_aves, aves_facturadas, aves_contadas, aves_iniciales').eq('finca_id', fincaId).eq('linea_genetica', lineaGenetica)
+    .not('origen_aves', 'is', null).order('fecha_inicio', { ascending: false }).order('created_at', { ascending: false })
+  if (!lotes?.length) return null
+  const { data: costos } = await supabase.from('costos_lote_aves').select('lote_id, monto').eq('finca_id', fincaId).eq('categoria', 'pollitas').in('lote_id', lotes.map(l => l.id))
+  const costo = new Map<string, number>()
+  for (const c of costos ?? []) costo.set(c.lote_id as string, (costo.get(c.lote_id as string) ?? 0) + Number(c.monto))
+  const porProveedor = new Map<string, PrecioProveedor>()
+  for (const l of lotes) {
+    const prov = (l.origen_aves ?? '').trim()
+    const total = costo.get(l.id) ?? 0
+    const aves = Number(l.aves_facturadas) || Number(l.aves_contadas) || Number(l.aves_iniciales) || 0
+    if (!prov || !(total > 0) || !(aves > 0) || porProveedor.has(normalizaCategoria(prov))) continue
+    porProveedor.set(normalizaCategoria(prov), { proveedor: prov, valor: total / aves, base: 'ave', detalle: `${num(aves)} aves por ${plata(total)}`, fecha: l.fecha_inicio })
+  }
+  return frasePrecios([...porProveedor.values()].sort((a, b) => a.valor - b.valor))
 }

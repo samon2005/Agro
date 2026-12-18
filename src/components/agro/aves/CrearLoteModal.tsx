@@ -19,6 +19,7 @@ import { LINEAS_PONEDORAS as LINEAS, edadASemanas, edadAlLlegar, fechaDeSemanaDe
 import EdadAlLlegarInput from './EdadAlLlegarInput'
 import LoNormalDeLaLinea from './referencias/LoNormalDeLaLinea'
 import { useReferencia } from '@/lib/useReferencia'
+import { avisoDeAves } from '@/lib/comparacionPrecios'
 import { useFinca } from '@/components/agro/FincaProvider'
 import { leerConfigAves } from '@/lib/configAves'
 import { resumenDeGuia } from '@/lib/lineas'
@@ -291,6 +292,7 @@ export default function CrearLoteModal({ open, onClose, fincaId, galpones, ocupa
     if (fechaNacimiento > form.fecha_inicio) { toast.error('La fecha de nacimiento no puede ser después de la entrada'); return }
     if (edadASemanas(Number(form.edad) || 0, form.edad_unidad) > 120) { toast.error('La edad al llegar no puede pasar de 120 semanas'); return }
     if (!(contadas > 0)) { toast.error('Escribe cuántas aves entraron'); return }
+    if (!form.origen_aves.trim()) { toast.error('Escribe el proveedor para controlar el precio'); return }
     if (muertasLlegada >= contadas) { toast.error('Las muertas en el transporte no pueden ser tantas como las contadas'); return }
     if (form.semana_postura.trim() !== '' && !(semanaPostura >= 1 && semanaPostura <= 120)) { toast.error('La semana en que empiezan a poner va de 1 a 120'); return }
     if (fechaSalida && fechaSalida <= form.fecha_inicio) { toast.error('La salida debe ser después de la entrada'); return }
@@ -383,6 +385,11 @@ export default function CrearLoteModal({ open, onClose, fincaId, galpones, ocupa
     setLoading(false)
     if (error) { toast.error(error.code === '23505' ? `${galpon.nombre} ya tiene aves` : 'Error al registrar las aves'); return }
     toast.success(`${aves.toLocaleString('es-CO')} aves registradas en ${data.nombre}`)
+    // CB-133: si ya se compraron aves de esta línea a otro proveedor, avisa cuál cuesta menos por ave (solo quien ve dinero)
+    if (verDinero && costo > 0) {
+      const aviso = await avisoDeAves(createClient(), fincaId, linea)
+      if (aviso) toast.info(aviso, { duration: 15000 })
+    }
     avisarCambioRegistro()
     onCreated(data)
     onClose()
@@ -599,7 +606,7 @@ export default function CrearLoteModal({ open, onClose, fincaId, galpones, ocupa
                   {form.consumo_modo === 'kg' && gAveConsumo != null && <>= <strong>{gAveConsumo.toLocaleString('es-CO', { maximumFractionDigits: 1 })} g por ave</strong> para {aves.toLocaleString('es-CO')} aves. </>}
                   {consumoGuia != null && !form.consumo && <>La guía dice {gramosGuia!.toLocaleString('es-CO', { maximumFractionDigits: 1 })} g por ave. <button type="button" className="font-medium text-green-800 hover:underline" onClick={() => set('consumo', String(consumoGuia))}>Usar</button></>}
                 </p>
-                <MensajeGuia gAve={gAveConsumo} guia={gramosGuia} semana={referencia.size > 0 ? semanaLlegada : null} />
+                <MensajeGuia gAve={gAveConsumo} guia={gramosGuia} semana={referencia.size > 0 ? semanaLlegada : null} sinGuia={!!linea && !form.referencia_id} />
               </div>
               <div className="col-span-2 space-y-1 sm:col-span-1">
                 <Label htmlFor="lote-consumo-hasta">Rige hasta *</Label>
@@ -645,6 +652,8 @@ export default function CrearLoteModal({ open, onClose, fincaId, galpones, ocupa
               </p>
 
               {/* 9 · Datos de origen (opcionales) */}
+              {/* CB-133: el proveedor o la incubadora es obligatorio, para comparar el costo por ave entre proveedores */}
+              <div className="col-span-2 space-y-1"><Label>Proveedor o incubadora *</Label><CampoConMemoria value={form.origen_aves} opciones={origenes} recientes={3} onChange={v => set('origen_aves', v)} /></div>
               <div className="col-span-2 border-t pt-3">
                 <button type="button" onClick={() => setMasDatos(v => !v)} className="text-sm font-medium text-green-800 hover:underline">
                   {masDatos ? '▾' : '▸'} Datos de origen del lote (opcional)
@@ -652,7 +661,6 @@ export default function CrearLoteModal({ open, onClose, fincaId, galpones, ocupa
               </div>
               {masDatos && (
                 <>
-                  <div className="space-y-1"><Label>Proveedor o incubadora</Label><CampoConMemoria value={form.origen_aves} opciones={origenes} recientes={3} onChange={v => set('origen_aves', v)} /></div>
                   <div className="space-y-1"><Label>Factura o remisión</Label><Input value={form.factura_remision} onChange={e => set('factura_remision', e.target.value)} /></div>
                   <div className="space-y-1"><Label>Peso promedio al llegar (g)</Label><Input type="number" min="0" value={form.peso_llegada_g} onChange={e => set('peso_llegada_g', e.target.value)} /></div>
                   <div className="space-y-1"><Label>Uniformidad al llegar (%)</Label><Input type="number" min="0" max="100" value={form.uniformidad_llegada_pct} onChange={e => set('uniformidad_llegada_pct', e.target.value)} /></div>

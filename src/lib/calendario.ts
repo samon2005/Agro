@@ -7,11 +7,12 @@ import { fechaDeSemanaDeVida } from '@/lib/referencias'
 import { cargarProgramadas } from '@/lib/programadas'
 import { dbGenerico } from '@/lib/especiesConfig'
 import { obtenerMiembrosFinca } from '@/lib/operarios'
+import { todasLasFilas } from '@/lib/todasLasFilas'
 
 export type CategoriaCalendario =
   | 'vacuna' | 'tratamiento' | 'retiro' | 'recordatorio' | 'desinfeccion' | 'evento'
   | 'pesaje' | 'postura' | 'alimento' | 'entrada' | 'salida' | 'vacio' | 'visita' | 'venta'
-  | 'tarea' | 'turno' | 'equipo' | 'vencimiento' | 'nomina'
+  | 'tarea' | 'turno' | 'equipo' | 'vencimiento' | 'nomina' | 'consumo'
 
 export const CATEGORIAS_CALENDARIO: { v: CategoriaCalendario; t: string; color: string; punto: string }[] = [
   { v: 'vacuna', t: 'Vacunas', color: 'bg-purple-100 text-purple-800', punto: 'bg-purple-500' },
@@ -22,6 +23,7 @@ export const CATEGORIAS_CALENDARIO: { v: CategoriaCalendario; t: string; color: 
   { v: 'desinfeccion', t: 'Desinfecciones', color: 'bg-teal-100 text-teal-800', punto: 'bg-teal-500' },
   { v: 'visita', t: 'Visitas del veterinario', color: 'bg-indigo-100 text-indigo-800', punto: 'bg-indigo-500' },
   { v: 'pesaje', t: 'Pesajes', color: 'bg-gray-200 text-gray-700', punto: 'bg-gray-500' },
+  { v: 'consumo', t: 'Cambios de consumo', color: 'bg-yellow-200 text-yellow-900', punto: 'bg-yellow-600' },
   { v: 'alimento', t: 'Cambio de alimento', color: 'bg-orange-100 text-orange-800', punto: 'bg-orange-500' },
   { v: 'postura', t: 'Inicio de postura', color: 'bg-amber-100 text-amber-800', punto: 'bg-amber-500' },
   { v: 'entrada', t: 'Entrada de aves', color: 'bg-green-100 text-green-800', punto: 'bg-green-600' },
@@ -81,12 +83,13 @@ export async function cargarCalendario(
   const todos = perfil.manejarLotes
   const [lotesRes, vacRes, medRes, recRes, desRes, evRes, pesRes, programadas, vetsRes, ventasRes] = await Promise.all([
     supabase.from('lotes_aves').select('*').eq('finca_id', fincaId),
-    supabase.from('vacunaciones_aves').select('id, lote_id, fecha_aplicacion, vacuna, dosis, proxima_dosis').eq('finca_id', fincaId),
+    // CB-137: la base entrega 1.000 filas por consulta; se pide de a páginas para que no se pierdan actividades
+    todasLasFilas((d, h) => supabase.from('vacunaciones_aves').select('id, lote_id, fecha_aplicacion, vacuna, dosis, proxima_dosis').eq('finca_id', fincaId).order('id').range(d, h)),
     supabase.from('medicaciones_aves').select('id, lote_id, fecha_inicio, fecha_fin, medicamento, dosis, periodo_retiro_dias').eq('finca_id', fincaId),
     supabase.from('recordatorios_medicacion_aves').select('id, lote_id, medicacion_id, fecha, hora, completado').eq('finca_id', fincaId),
-    supabase.from('desinfecciones_aves').select('id, lote_id, fecha, producto').eq('finca_id', fincaId),
+    todasLasFilas((d, h) => supabase.from('desinfecciones_aves').select('id, lote_id, fecha, producto').eq('finca_id', fincaId).order('id').range(d, h)),
     supabase.from('eventos_clinicos_aves').select('id, lote_id, fecha, tipo_evento, descripcion, aves_afectadas, origen, resuelto').eq('finca_id', fincaId),
-    supabase.from('pesos_lote_aves').select('id, lote_id, fecha, peso_promedio_g').eq('finca_id', fincaId),
+    todasLasFilas((d, h) => supabase.from('pesos_lote_aves').select('id, lote_id, fecha, peso_promedio_g').eq('finca_id', fincaId).order('id').range(d, h)),
     cargarProgramadas(supabase, fincaId),
     supabase.from('veterinarios').select('id, nombre').eq('finca_id', fincaId),
     // Ventas sin valores: la base las da a todo el equipo, sin precios ni totales (105)
@@ -131,6 +134,23 @@ export async function cargarCalendario(
     ev.push({ id: `pes-${p.id}`, categoria: 'pesaje', fecha: p.fecha, hasta: null, titulo: `Pesaje: ${Math.round(Number(p.peso_promedio_g))} g`, detalle: null, loteId: p.lote_id, galpon: galpon(p.lote_id), programado: false })
   }
 
+  // ── Cambios de consumo (CB-137): cada vez que se fija lo que come el galpón ──
+  const { data: consumos } = await todasLasFilas((d, h) => supabase.from('produccion_diaria_aves')
+    .select('id, lote_id, fecha, alimento_kg, tipo_alimento_id, consumo_hasta').eq('finca_id', fincaId).not('consumo_hasta', 'is', null).order('id').range(d, h))
+  if (consumos.length) {
+    const { data: alim } = await supabase.from('tipos_alimento_aves').select('id, nombre').eq('finca_id', fincaId)
+    const nombreAlim = new Map((alim ?? []).map(x => [x.id, x.nombre]))
+    for (const c of consumos) {
+      const kg = Number(c.alimento_kg).toLocaleString('es-CO', { maximumFractionDigits: 1 })
+      ev.push({
+        id: `con-${c.id}`, categoria: 'consumo', fecha: c.fecha, hasta: null,
+        titulo: `Consumo: ${kg} kg/día${c.tipo_alimento_id && nombreAlim.get(c.tipo_alimento_id) ? ` de ${nombreAlim.get(c.tipo_alimento_id)}` : ''}`,
+        detalle: c.consumo_hasta ? `Rige hasta el ${new Date(c.consumo_hasta + 'T00:00:00').toLocaleDateString('es-CO', { day: '2-digit', month: 'short', year: 'numeric' })}` : null,
+        loteId: c.lote_id, galpon: galpon(c.lote_id), programado: c.fecha > hoy,
+      })
+    }
+  }
+
   // ── Lo programado a mano: visitas del veterinario (CB-29) y pesajes (CB-33) ──
   const vets = new Map((vetsRes.data ?? []).map(v => [v.id, v.nombre]))
   for (const a of programadas) {
@@ -167,7 +187,7 @@ export async function cargarCalendario(
     if (!vivo && l.fecha_fin) {
       ev.push({ id: `sal-${l.id}`, categoria: 'salida', fecha: l.fecha_fin, hasta: null, titulo: 'Salen las aves', detalle: null, loteId: l.id, galpon: l.nombre, programado: false })
       if (l.vacio_sanitario_hasta && l.vacio_sanitario_hasta > l.fecha_fin) {
-        ev.push({ id: `vac-${l.id}`, categoria: 'vacio', fecha: sumarDias(l.fecha_fin, 1), hasta: l.vacio_sanitario_hasta, titulo: 'Vacío sanitario', detalle: 'Limpieza y desinfección del galpón', loteId: l.id, galpon: l.nombre, programado: l.vacio_sanitario_hasta >= hoy })
+        ev.push({ id: `vacio-${l.id}`, categoria: 'vacio', fecha: sumarDias(l.fecha_fin, 1), hasta: l.vacio_sanitario_hasta, titulo: 'Vacío sanitario', detalle: 'Limpieza y desinfección del galpón', loteId: l.id, galpon: l.nombre, programado: l.vacio_sanitario_hasta >= hoy })
       }
     }
     // Cambios de alimento por edad (en levante, y en postura si la guía los da por semanas, como Lohmann)
@@ -186,7 +206,7 @@ export async function cargarCalendario(
   const quien = (id: string | null) => (id && id === perfil.userId ? 'Tú' : nombre.get(id ?? '') ?? 'Sin responsable')
   let tareasQ = supabase.from('tareas_operarios').select('id, operario_id, descripcion, fecha, estado, labor').eq('finca_id', fincaId)
   if (!todos && perfil.userId) tareasQ = tareasQ.eq('operario_id', perfil.userId)
-  const { data: tareas } = await tareasQ
+  const { data: tareas } = await todasLasFilas((d, h) => tareasQ.order('id').range(d, h))
   for (const t of tareas ?? []) {
     const hecha = t.estado === 'completada'
     ev.push({ id: `tar-${t.id}`, categoria: 'tarea', fecha: t.fecha, hasta: null, titulo: t.descripcion, detalle: quien(t.operario_id), loteId: '', galpon: 'Toda la finca', programado: !hecha })

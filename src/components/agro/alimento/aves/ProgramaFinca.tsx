@@ -40,6 +40,9 @@ export default function ProgramaFinca({ fincaId, lotes, onCambio }: Props) {
   const [nuevo, setNuevo] = useState<string | null>(null)
   const [trabajando, setTrabajando] = useState(false)
   const [quitando, setQuitando] = useState(false)
+  // CB-136: «Usar esta guía»: a qué galpones se les pone como programa en uso
+  const [activando, setActivando] = useState(false)
+  const [marcados, setMarcados] = useState<Set<string>>(new Set())
 
   const recargar = useCallback(async (elegir?: string) => {
     const ls = await cargarLineasReferencia(supabase, fincaId)
@@ -91,6 +94,19 @@ export default function ProgramaFinca({ fincaId, lotes, onCambio }: Props) {
     onCambio?.()
   }
 
+  /** CB-136: el programa elegido pasa a ser el «En uso» de los galpones marcados; el anterior queda como referencia */
+  async function usarEnMarcados() {
+    if (!actual || marcados.size === 0) { toast.error('Marca al menos un galpón'); return }
+    setTrabajando(true)
+    const { error } = await supabase.from('lotes_aves').update({ referencia_id: actual.id }).in('id', [...marcados])
+    setTrabajando(false)
+    if (error) { toast.error('No se pudo activar el programa'); return }
+    setLotesLocal(prev => prev.map(l => (marcados.has(l.id) ? { ...l, referencia_id: actual.id } : l)))
+    toast.success(`${actual.finca_id ? 'El programa' : 'La guía'} quedó «En uso» en ${marcados.size} galpón${marcados.size === 1 ? '' : 'es'}`)
+    setActivando(false)
+    onCambio?.()
+  }
+
   async function quitar() {
     if (!actual?.finca_id) return
     if (!quitando) { setQuitando(true); return }
@@ -105,7 +121,7 @@ export default function ProgramaFinca({ fincaId, lotes, onCambio }: Props) {
   if (cargando) return <Card><CardContent className="py-6 text-sm text-gray-400">Cargando programas…</CardContent></Card>
 
   const items = Object.fromEntries(lineas.map(l => [l.id, nombreLinea(l)]))
-  const sinPrograma: Record<string, string> = { ...items, '': 'Sin programa' }
+  const sinPrograma: Record<string, string> = { ...items, '': 'Elige un programa' }
 
   return (
     <div className="space-y-4">
@@ -139,6 +155,12 @@ export default function ProgramaFinca({ fincaId, lotes, onCambio }: Props) {
                 {quitando ? '¿Quitar este programa?' : <><Ic n="borrar" /> Quitar</>}
               </Button>
             )}
+            {edita && actual && (
+              <Button size="sm" variant="outline" className="border-green-700 text-green-800"
+                onClick={() => { setMarcados(new Set(lotesLocal.filter(l => l.referencia_id !== actual.id).map(l => l.id))); setActivando(v => !v) }}>
+                {actual.finca_id ? 'Usar este programa' : 'Usar esta guía'}
+              </Button>
+            )}
             {edita && nuevo == null && (
               <Button size="sm" variant="outline" onClick={() => setNuevo('')}>+ Programa desde cero</Button>
             )}
@@ -150,11 +172,29 @@ export default function ProgramaFinca({ fincaId, lotes, onCambio }: Props) {
               <Button size="sm" variant="ghost" onClick={() => setNuevo(null)}>Cancelar</Button>
             </div>
           )}
+          {activando && actual && (
+            <div className="space-y-2 rounded-lg bg-green-50 p-3 text-sm">
+              <p className="font-medium text-green-900">¿En qué galpones quedará «En uso»?</p>
+              <div className="flex flex-wrap gap-x-4 gap-y-1">
+                {lotesLocal.map(l => (
+                  <label key={l.id} className="flex items-center gap-1.5">
+                    <input type="checkbox" checked={marcados.has(l.id)} onChange={e => setMarcados(prev => { const n = new Set(prev); if (e.target.checked) n.add(l.id); else n.delete(l.id); return n })} />
+                    {l.nombre}{l.referencia_id === actual.id ? ' (ya lo usa)' : ''}
+                  </label>
+                ))}
+              </div>
+              <p className="text-xs text-green-800">El programa que usaba cada galpón queda como referencia. Cada galpón siempre tiene uno en uso.</p>
+              <div className="flex gap-2">
+                <Button size="sm" onClick={usarEnMarcados} disabled={trabajando}>Confirmar</Button>
+                <Button size="sm" variant="ghost" onClick={() => setActivando(false)}>Cancelar</Button>
+              </div>
+            </div>
+          )}
           {actual && (
             <p className="text-xs text-gray-500">
               {usanActual.length > 0
-                ? `Lo usan: ${usanActual.map(l => l.nombre).join(', ')}.`
-                : 'Ningún galpón lo usa todavía.'}
+                ? <><span className="mr-1.5 rounded-full bg-green-100 px-2 py-0.5 font-medium text-green-800">En uso</span>{usanActual.map(l => l.nombre).join(', ')}.</>
+                : 'Ningún galpón lo usa todavía: queda como referencia.'}
             </p>
           )}
         </CardContent>
@@ -191,7 +231,8 @@ export default function ProgramaFinca({ fincaId, lotes, onCambio }: Props) {
 
       <Card>
         <CardHeader className="pb-2">
-          <CardTitle className="text-sm font-semibold text-gray-700">Qué programa usa cada galpón</CardTitle>
+          <CardTitle className="text-sm font-semibold text-gray-700">Programa «En uso» de cada galpón</CardTitle>
+          <p className="text-xs text-gray-400">Cada galpón tiene uno solo en uso, y es el que da las sugerencias de consumo por edad y peso. Un galpón nuevo arranca con la guía de su línea.</p>
         </CardHeader>
         <CardContent className="space-y-2">
           {lotesLocal.length === 0 ? <p className="text-sm text-gray-400">No hay galpones con aves.</p> : lotesLocal.map(l => (
@@ -200,7 +241,7 @@ export default function ProgramaFinca({ fincaId, lotes, onCambio }: Props) {
               {edita ? (
                 <div className="min-w-[14rem] flex-1 sm:max-w-sm">
                   <Select value={l.referencia_id ?? ''} onValueChange={v => v && usarEnGalpon(l.id, v)} items={sinPrograma}>
-                    <SelectTrigger><SelectValue placeholder="Sin programa" /></SelectTrigger>
+                    <SelectTrigger><SelectValue placeholder="Elige un programa" /></SelectTrigger>
                     <SelectContent>{lineas.map(x => <SelectItem key={x.id} value={x.id}>{nombreLinea(x)}</SelectItem>)}</SelectContent>
                   </Select>
                 </div>

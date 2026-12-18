@@ -13,6 +13,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import type { Database } from '@/types/database'
 import { hoyLocal } from '@/lib/fechas'
 import { recalcularStockAlimentoAves } from '@/lib/inventario'
+import { avisoDeAlimento } from '@/lib/comparacionPrecios'
 import { useVerDinero } from '@/components/agro/RolProvider'
 import CampoConMemoria, { nombreRecordado } from '@/components/agro/CampoConMemoria'
 
@@ -96,6 +97,8 @@ export default function RegistrarEntradaAlimentoModal({ open, onClose, loteId, f
     e.preventDefault()
     if (!form.tipo_alimento_id) { toast.error('Selecciona el alimento'); return }
     if (bultos <= 0) { toast.error('Ingresa cuántos bultos entraron'); return }
+    // CB-133: sin proveedor no se puede controlar el precio
+    if (!form.proveedor.trim()) { toast.error('Escribe el proveedor para controlar el precio'); return }
 
     setLoading(true)
     // Escrito casi igual a uno recordado (mayúsculas, tildes, espacios): se guarda como el recordado
@@ -146,6 +149,11 @@ export default function RegistrarEntradaAlimentoModal({ open, onClose, loteId, f
     setLoading(false)
     if (error) { toast.error('Error al registrar la entrada'); return }
     toast.success(entradaExistente ? 'Entrada actualizada' : `${bultos} bultos agregados al inventario`)
+    // CB-133: si el mismo alimento ya se compró a otro proveedor, avisa cuál sale más barato por kg (solo quien ve dinero)
+    if (verDinero && !entradaExistente && precio > 0) {
+      const aviso = await avisoDeAlimento(supabase, fincaId, form.tipo_alimento_id)
+      if (aviso) toast.info(aviso, { duration: 15000 })
+    }
     onCreated()
     onClose()
   }
@@ -240,7 +248,7 @@ export default function RegistrarEntradaAlimentoModal({ open, onClose, loteId, f
               </div>
             )}
             <div className="space-y-1">
-              <Label>Proveedor</Label>
+              <Label>Proveedor *</Label>
               <CampoConMemoria placeholder="Escribe o elige uno" value={form.proveedor} opciones={proveedores} recientes={3}
                 onChange={v => set('proveedor', v)} />
             </div>

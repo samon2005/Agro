@@ -75,6 +75,8 @@ export default function CompraInventarioModal({ open, onClose, item, pendiente, 
     if (!(cant > 0)) { toast.error('Escribe la cantidad que compraste'); return }
     if (fecha > hoy) { toast.error('La fecha de la compra no puede ser futura'); return }
     if (pendiente && !(Number(total) > 0)) { toast.error('Escribe el precio o el total'); return }
+    // CB-133: el proveedor es obligatorio en cada compra (lo piden todos los perfiles)
+    if (!pendiente && !proveedor.trim()) { toast.error('Escribe el proveedor para controlar el precio'); return }
     setGuardando(true)
     const supabase = createClient()
     const costo = verDinero && Number(total) > 0 ? Number(total) : null
@@ -154,7 +156,7 @@ export default function CompraInventarioModal({ open, onClose, item, pendiente, 
                 <Input id="compra-fecha" type="date" value={fecha} max={hoy} onChange={e => setFecha(e.target.value)} />
               </div>
               <div className="space-y-1.5">
-                <Label htmlFor="compra-prov">Proveedor (opcional)</Label>
+                <Label htmlFor="compra-prov">Proveedor *</Label>
                 <Input id="compra-prov" value={proveedor} onChange={e => setProveedor(e.target.value)} placeholder="Ej: Agroveterinaria" />
               </div>
             </div>

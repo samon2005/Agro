@@ -7,7 +7,9 @@ import { cn } from '@/lib/utils'
  * levante), lo dice en vez de no mostrar nada.
  * CB-101: `semana` es la semana de la guía que se usó; sale en el mensaje.
  */
-export default function MensajeGuia({ gAve, guia, semana }: { gAve: number | null; guia: number | null; semana?: number | null }) {
+export default function MensajeGuia({ gAve, guia, semana, sinGuia }: { gAve: number | null; guia: number | null; semana?: number | null; sinGuia?: boolean }) {
+  // CB-131: una línea sin guía lo dice claro, no deja el espacio vacío
+  if (sinGuia) return <p className="text-xs text-gray-500">Esta línea no tiene guía de consumo: no hay con qué comparar.</p>
   const m = compararConGuia(gAve, guia, semana)
   if (!m) {
     if (guia == null && semana != null && gAve != null && gAve > 0)

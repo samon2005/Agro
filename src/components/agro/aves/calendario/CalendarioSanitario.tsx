@@ -15,6 +15,7 @@ import { CATEGORIAS_CALENDARIO, INFO_CATEGORIA, cargarCalendario, ocurreEn, type
 const TODOS = '__todos__'
 const DIAS_SEMANA = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom']
 const fechaLarga = (f: string) => new Date(f + 'T00:00:00').toLocaleDateString('es-CO', { weekday: 'long', day: 'numeric', month: 'long' })
+const fechaConAnio = (f: string) => new Date(f + 'T00:00:00').toLocaleDateString('es-CO', { day: 'numeric', month: 'short', year: 'numeric' })
 const fechaCorta = (f: string) => new Date(f + 'T00:00:00').toLocaleDateString('es-CO', { day: '2-digit', month: 'short' })
 
 /**
@@ -76,7 +77,15 @@ export default function CalendarioSanitario({ fincaId }: { fincaId: string }) {
   ]
   while (celdas.length % 7) celdas.push(null)
   const delDia = visibles.filter(e => ocurreEn(e, diaSel))
-  const proximos = visibles.filter(e => (e.hasta ?? e.fecha) >= hoy).slice(0, 60)
+  // CB-137: con un filtro puesto, la tarjeta de la derecha lista TODAS las actividades de ese tipo, de cualquier fecha:
+  // lo que viene primero (de la más cercana a la más lejana) y después lo ya hecho (de lo más reciente a lo más viejo)
+  const completa = elegidas.size > 0
+    ? [
+        ...visibles.filter(e => (e.hasta ?? e.fecha) >= hoy),
+        ...visibles.filter(e => (e.hasta ?? e.fecha) < hoy).reverse(),
+      ]
+    : []
+  const proximos = visibles.filter(e => (e.hasta ?? e.fecha) >= hoy).slice(0, elegidas.size > 0 ? 1000 : 60)
   const delMes = visibles.filter(e => e.fecha.slice(0, 7) === mes || (e.hasta && e.fecha.slice(0, 7) <= mes && e.hasta.slice(0, 7) >= mes))
   const proxima = visibles.find(e => e.fecha > hoy && e.fecha.slice(0, 7) !== mes)
   // Solo las categorías que de verdad hay en este perfil, para no mostrar filtros vacíos
@@ -211,10 +220,35 @@ export default function CalendarioSanitario({ fincaId }: { fincaId: string }) {
           </Card>
           <Card>
             <CardContent className="p-4">
-              <p className="mb-1 text-sm font-semibold text-gray-800 first-letter:uppercase">{fechaLarga(diaSel)}</p>
-              {delDia.length === 0
-                ? <p className="text-sm text-gray-400">Sin actividades este día.</p>
-                : <div className="divide-y divide-gray-100">{delDia.map(e => <Fila key={e.id} e={e} />)}</div>}
+              {completa.length > 0 || elegidas.size > 0 ? (
+                <>
+                  <p className="mb-1 text-sm font-semibold text-gray-800">
+                    {[...elegidas].map(c => INFO_CATEGORIA[c].t).join(' · ')} · {completa.length}
+                  </p>
+                  {completa.length === 0
+                    ? <p className="text-sm text-gray-400">No hay actividades de este tipo.</p>
+                    : (
+                      <div className="max-h-[32rem] divide-y divide-gray-100 overflow-y-auto">
+                        {completa.map(e => (
+                          <button key={e.id} type="button" className="block w-full text-left hover:bg-gray-50"
+                            onClick={() => { setMes(e.fecha.slice(0, 7)); setDiaSel(e.fecha) }} title="Ir a ese mes">
+                            <p className="pt-2 text-xs font-semibold text-gray-500">
+                              {fechaConAnio(e.fecha)}{e.hasta ? ` al ${fechaConAnio(e.hasta)}` : ''}
+                            </p>
+                            <Fila e={e} />
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                </>
+              ) : (
+                <>
+                  <p className="mb-1 text-sm font-semibold text-gray-800 first-letter:uppercase">{fechaLarga(diaSel)}</p>
+                  {delDia.length === 0
+                    ? <p className="text-sm text-gray-400">Sin actividades este día.</p>
+                    : <div className="divide-y divide-gray-100">{delDia.map(e => <Fila key={e.id} e={e} />)}</div>}
+                </>
+              )}
             </CardContent>
           </Card>
         </div>

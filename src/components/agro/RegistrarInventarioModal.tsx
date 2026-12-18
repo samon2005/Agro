@@ -15,7 +15,6 @@ import { useVerDinero } from '@/components/agro/RolProvider'
 import { hoyLocal } from '@/lib/fechas'
 import { dbGenerico } from '@/lib/especiesConfig'
 import { normalizaCategoria, CATEGORIAS_FUERA_DE_INVENTARIO, CATEGORIAS_FIJAS, camposDeCategoria, totalCompra, precioDeCompra, registrarCompra, enlazarVacunaConEsquema, TIPOS_FARMACO, tipoFarmaco } from '@/lib/inventario'
-import ComprasDelItem from '@/components/agro/ComprasDelItem'
 import { avisoDeComparacion, necesitaContenido, UNIDADES_CONTENIDO } from '@/lib/comparacionPrecios'
 import { useVacunasFinca, normalizarVacuna } from '@/lib/vacunas'
 
@@ -197,6 +196,8 @@ export default function RegistrarInventarioModal({ open, onClose, fincaId, categ
     const deLista = esVacuna ? vacunasFinca.find(v => normalizarVacuna(v.nombre) === normalizarVacuna(escrito)) : null
     const nombre = deLista?.nombre.trim() ?? escrito
     if (!nombre) { toast.error('Pon el nombre del ítem'); setLoading(false); return }
+    // CB-133: sin proveedor no se puede comparar el precio entre proveedores
+    if (!item && !String(form.get('proveedor') ?? '').trim()) { toast.error('Escribe el proveedor para controlar el precio'); setLoading(false); return }
     const conDosis = esVacuna && unidad !== 'dosis' && Number(dosisPorUnidad) > 0
     const datos = {
       categoria_id: catId,
@@ -208,8 +209,8 @@ export default function RegistrarInventarioModal({ open, onClose, fincaId, categ
       proveedor: form.get('proveedor') as string || null,
       fecha_vencimiento: vence,
       fecha_compra: compra,
-      // En Fármacos la presentación ya no se pide: la dicen el tipo y la unidad (lo guardado se conserva)
-      presentacion: esFarmaco ? item?.presentacion ?? null : (form.get('presentacion') as string || '').trim() || null,
+      // CB-132: la presentación ya no se pide en ninguna categoría (la dicen la unidad y el contenido de cada envase); lo guardado se conserva
+      presentacion: item?.presentacion ?? null,
       tipo_farmaco: esFarmaco ? tipo : null,
       es_vacuna: esVacuna,
       dosis_por_unidad: conDosis ? Number(dosisPorUnidad) : null,
@@ -447,23 +448,15 @@ export default function RegistrarInventarioModal({ open, onClose, fincaId, categ
               )}
 
               <div className="space-y-1.5">
-                <Label htmlFor="proveedor">Proveedor</Label>
-                <Input id="proveedor" name="proveedor" defaultValue={item?.proveedor ?? ''} placeholder="Ej: Agroveterinaria" />
+                <Label htmlFor="proveedor">{item ? 'Proveedor' : 'Proveedor *'}</Label>
+                <Input id="proveedor" name="proveedor" defaultValue={item?.proveedor ?? ''} placeholder="Ej: Agroveterinaria" required={!item} />
               </div>
-
-              {categoria && normalizaCategoria(categoria.nombre) === 'desinfectantes' && (
-                <div className="space-y-1.5">
-                  <Label htmlFor="presentacion">Presentación (opcional)</Label>
-                  <Input id="presentacion" name="presentacion" defaultValue={item?.presentacion ?? ''} placeholder="Ej: tarro de 1 litro" />
-                </div>
-              )}
 
               <div className="space-y-1.5">
                 <Label htmlFor="descripcion">Descripción (opcional)</Label>
                 <Textarea id="descripcion" name="descripcion" defaultValue={item?.descripcion ?? ''} placeholder="Notas adicionales..." rows={2} />
               </div>
 
-              {item && <ComprasDelItem itemId={item.id} unidad={unidad} onCambio={onCreated} />}
             </>
           )}
 

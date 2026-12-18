@@ -1,9 +1,10 @@
 'use client'
 
-import { useEffect, useState, type ReactNode } from 'react'
+import { Fragment, useEffect, useState, type ReactNode } from 'react'
 import { toast } from 'sonner'
 import { createClient } from '@/lib/supabase/client'
 import { useFinca } from '@/components/agro/FincaProvider'
+import ComprasDelItem from '@/components/agro/ComprasDelItem'
 import RegistrarInventarioModal from '@/components/agro/RegistrarInventarioModal'
 import EquiposInventario from '@/components/agro/EquiposInventario'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -99,6 +100,8 @@ export default function InventarioPage() {
   const [confirmandoId, setConfirmandoId] = useState<string | null>(null)
   // CB-111: compras sin costo (las registró quien no ve dinero) y el formulario de compra
   const [sinCosto, setSinCosto] = useState<Record<string, CompraSinCosto[]>>({})
+  // CB-134: el ítem cuyas compras están desplegadas
+  const [abierto, setAbierto] = useState<string | null>(null)
   const [comprando, setComprando] = useState<{ item: Item; pendiente: CompraSinCosto | null } | null>(null)
   // CB-113 y CB-114: marcar una vacuna y vacunar desde el ítem
   const [vacunando, setVacunando] = useState<Item | null>(null)
@@ -350,13 +353,14 @@ export default function InventarioPage() {
                     const bajo = stockBajo(item)
                     const vence = venceEn30(item)
                     return (
-                      <TableRow key={item.id} className={bajo ? 'bg-red-50' : ''}>
+                      <Fragment key={item.id}>
+                      <TableRow className={cn('cursor-pointer', bajo ? 'bg-red-50' : '')} aria-expanded={abierto === item.id}
+                        onClick={e => { if (!(e.target as HTMLElement).closest('button, a, input')) setAbierto(abierto === item.id ? null : item.id) }}>
                         <TableCell>
                           <p className="font-medium">
                             {item.nombre}
                             {(item.es_vacuna || (item.tipo_farmaco && item.tipo_farmaco !== 'otro')) && <Badge className="ml-1.5 bg-purple-100 text-purple-800">{tipoFarmaco(item.tipo_farmaco)?.t ?? 'Vacuna'}</Badge>}
                           </p>
-                          {item.presentacion && <p className="text-xs text-gray-500">{item.presentacion}</p>}
                           {item.es_vacuna && item.dosis_por_unidad && <p className="text-xs text-gray-500">{Number(item.dosis_por_unidad).toLocaleString('es-CO')} dosis por unidad</p>}
                           {item.descripcion && <p className="text-xs text-gray-400">{item.descripcion}</p>}
                         </TableCell>
@@ -439,6 +443,15 @@ export default function InventarioPage() {
                           </div>
                         </TableCell>
                       </TableRow>
+                      {abierto === item.id && (
+                        <TableRow className="hover:bg-transparent">
+                          <TableCell colSpan={12} className="bg-gray-50/60 p-3">
+                            <ComprasDelItem itemId={item.id} unidad={item.unidad_medida ?? ''} onCambio={fetchInventario} soloLectura={soloVer}
+                              onNuevaCompra={soloVer ? undefined : () => setComprando({ item, pendiente: null })} />
+                          </TableCell>
+                        </TableRow>
+                      )}
+                      </Fragment>
                     )
                   })}
                 </TableBody>
