@@ -222,7 +222,14 @@ export async function cargarCalendario(
 
   // ── Vacunas del esquema que todavía no se han puesto (CB-114) ──
   if (todos) {
-    const { data: esquema } = await dbGenerico(supabase).from('vacunas_finca').select('nombre, semana_vida').eq('finca_id', fincaId).eq('en_esquema', true)
+    const { data: esquema } = await dbGenerico(supabase).from('vacunas_finca').select('nombre, semana_vida, inventario_id').eq('finca_id', fincaId).eq('en_esquema', true)
+    // CB-130: las dosis que hay en el Inventario de cada vacuna, para avisar si no alcanzan para las aves
+    const idsInv = ((esquema ?? []) as { inventario_id: string | null }[]).map(v => v.inventario_id).filter((x): x is string => !!x)
+    const dosisHay = new Map<string, number>()
+    if (idsInv.length) {
+      const { data: invs } = await supabase.from('inventario').select('id, cantidad_actual, unidad_medida, dosis_por_unidad').in('id', idsInv)
+      for (const i of invs ?? []) dosisHay.set(i.id, Number(i.cantidad_actual) * (i.unidad_medida !== 'dosis' && Number(i.dosis_por_unidad) > 0 ? Number(i.dosis_por_unidad) : 1))
+    }
     const puestas = new Map<string, Set<string>>()
     for (const v of vacRes.data ?? []) {
       const k = v.vacuna.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim()
@@ -231,12 +238,12 @@ export async function cargarCalendario(
     }
     for (const l of lotes) {
       if (!l.fecha_nacimiento || (l.estado !== 'activo' && l.estado !== 'preparacion')) continue
-      for (const v of (esquema ?? []) as { nombre: string; semana_vida: number | null }[]) {
+      for (const v of (esquema ?? []) as { nombre: string; semana_vida: number | null; inventario_id: string | null }[]) {
         if (v.semana_vida == null) continue
         const k = v.nombre.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim()
         if (puestas.get(l.id)?.has(k)) continue
         const fecha = fechaDeSemanaDeVida(l.fecha_nacimiento, v.semana_vida)
-        ev.push({ id: `vesq-${l.id}-${k}`, categoria: 'vacuna', fecha, hasta: null, titulo: `${v.nombre}${fecha < hoy ? ' (atrasada)' : ''}`, detalle: `Del esquema · semana ${v.semana_vida} de vida`, loteId: l.id, galpon: l.nombre, programado: true })
+        ev.push({ id: `vesq-${l.id}-${k}`, categoria: 'vacuna', fecha, hasta: null, titulo: `${v.nombre}${fecha < hoy ? ' (atrasada)' : ''}`, detalle: `Del esquema · semana ${v.semana_vida} de vida${avisoDosis(v.inventario_id, l.aves_actuales, l.nombre, dosisHay)}`, loteId: l.id, galpon: l.nombre, programado: true })
       }
     }
   }
@@ -261,4 +268,11 @@ export async function cargarCalendario(
 /** ¿El evento cae (o sigue) en ese día? */
 export function ocurreEn(e: EventoCalendario, fecha: string): boolean {
   return e.hasta ? e.fecha <= fecha && fecha <= e.hasta : e.fecha === fecha
+}
+
+/** CB-130: « · Faltan 400 dosis para vacunar las 1.400 aves del Galpón 2» si las dosis del Inventario no alcanzan */
+export function avisoDosis(inventarioId: string | null, aves: number, galpon: string, dosisHay: Map<string, number>): string {
+  if (!inventarioId || !dosisHay.has(inventarioId) || !(aves > 0)) return ''
+  const faltan = Math.ceil(aves - dosisHay.get(inventarioId)!)
+  return faltan > 0 ? ` · Faltan ${faltan.toLocaleString('es-CO')} dosis para vacunar las ${aves.toLocaleString('es-CO')} aves de ${galpon}` : ''
 }

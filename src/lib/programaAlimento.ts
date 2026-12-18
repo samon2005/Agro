@@ -15,6 +15,34 @@ export const CATEGORIAS_FASE: { v: CategoriaFase; t: string }[] = [
 
 export const CATEGORIA_FASE_LABEL = Object.fromEntries(CATEGORIAS_FASE.map(c => [c.v, c.t])) as Record<CategoriaFase, string>
 
+/**
+ * CB-127: cada tipo de alimento tiene su color en toda la app (el mismo en todas las fincas).
+ * `chip` es el sombreado suave (listas, bodega, consumos) y `barra` el color lleno (línea de tiempo del programa).
+ */
+export const COLOR_TIPO_ALIMENTO: Record<string, { chip: string; barra: string }> = {
+  iniciacion: { chip: 'bg-amber-100 text-amber-800', barra: 'bg-amber-400' },
+  crecimiento: { chip: 'bg-green-100 text-green-800', barra: 'bg-green-500' },
+  desarrollo: { chip: 'bg-sky-100 text-sky-800', barra: 'bg-sky-500' },
+  prepostura: { chip: 'bg-violet-100 text-violet-800', barra: 'bg-violet-500' },
+  postura: { chip: 'bg-rose-100 text-rose-800', barra: 'bg-rose-500' },
+}
+const SIN_COLOR = { chip: 'bg-gray-100 text-gray-700', barra: 'bg-gray-400' }
+export const colorDeTipo = (categoria: string | null | undefined) => (categoria && COLOR_TIPO_ALIMENTO[categoria]) || SIN_COLOR
+
+/**
+ * CB-127: los tipos que ofrece «+ Alimento» salen del programa de alimentación que usa la finca
+ * (el de la referencia de sus galpones). Sin programa todavía, salen todos los tipos de fase.
+ */
+export async function cargarTiposDelPrograma(supabase: SupabaseClient<Database>, fincaId: string): Promise<CategoriaFase[]> {
+  const { data: lotes } = await supabase.from('lotes_aves').select('referencia_id').eq('finca_id', fincaId).not('referencia_id', 'is', null)
+  const ids = [...new Set((lotes ?? []).map(l => l.referencia_id).filter((x): x is string => !!x))]
+  if (ids.length === 0) return CATEGORIAS_FASE.map(c => c.v)
+  const { data: fases } = await supabase.from('fases_alimento').select('categoria').in('linea_id', ids)
+  const hay = new Set((fases ?? []).map(f => f.categoria))
+  const tipos = CATEGORIAS_FASE.map(c => c.v).filter(v => hay.has(v))
+  return tipos.length ? tipos : CATEGORIAS_FASE.map(c => c.v)
+}
+
 /** Las fases de una referencia, en orden. */
 export async function cargarFases(supabase: SupabaseClient<Database>, lineaId: string): Promise<FaseAlimento[]> {
   const { data } = await supabase.from('fases_alimento').select('*').eq('linea_id', lineaId).order('orden')

@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useEffect } from 'react'
-import { CATEGORIAS_ALIMENTO_AVES } from '@/lib/programaAlimento'
+import { CATEGORIAS_ALIMENTO_AVES, CATEGORIA_FASE_LABEL, cargarTiposDelPrograma, type CategoriaFase } from '@/lib/programaAlimento'
 import { toast } from 'sonner'
 import { avisarCambioRegistro } from '@/lib/registroFinca'
 import { createClient } from '@/lib/supabase/client'
@@ -29,20 +29,10 @@ const TIPOS_CATEGORIA = CATEGORIAS_ALIMENTO_AVES
 
 const CATEGORIA_LABEL: Record<string, string> = Object.fromEntries(TIPOS_CATEGORIA.map(t => [t.value, t.label]))
 
-function nombreSugerido(marca: string, categoria: string) {
-  return [marca.trim(), CATEGORIA_LABEL[categoria] ?? ''].filter(Boolean).join(' ')
-}
-
-/** El nombre se considera "manual" (no debe autoactualizarse) solo si no coincide con lo que la marca+tipo sugerirían. */
-function esNombreManual(tipo?: TipoAlimento | null) {
-  if (!tipo) return false
-  return tipo.nombre !== nombreSugerido(tipo.marca ?? '', tipo.tipo_alimento_categoria ?? '')
-}
-
 function defaultForm(tipo?: TipoAlimento | null) {
   return {
-    nombre: tipo?.nombre ?? '',
-    marca: tipo?.marca ?? '',
+    // CB-127: el nombre completo (con la marca) se escribe en un solo campo
+    nombre: tipo?.nombre ?? tipo?.marca ?? '',
     tipo_alimento_categoria: tipo?.tipo_alimento_categoria ?? '',
     proteina_bruta_pct: tipo?.proteina_bruta_pct != null ? String(tipo.proteina_bruta_pct) : '',
     grasa_pct: tipo?.grasa_pct != null ? String(tipo.grasa_pct) : '',
@@ -59,36 +49,53 @@ export default function CrearTipoAlimentoModal({ open, onClose, fincaId, tipoExi
   const supabase = createClient()
   const [loading, setLoading] = useState(false)
   const [form, setForm] = useState(() => defaultForm(tipoExistente))
-  const [nombreManual, setNombreManual] = useState(() => esNombreManual(tipoExistente))
+  // CB-127: los tipos salen del programa de alimentación de la finca
+  const [tiposPrograma, setTiposPrograma] = useState<CategoriaFase[]>([])
+  const [avisoRepetido, setAvisoRepetido] = useState(false)
 
-  useEffect(() => { if (open) { setForm(defaultForm(tipoExistente)); setNombreManual(esNombreManual(tipoExistente)) } }, [open, tipoExistente])
+  useEffect(() => { if (open) { setForm(defaultForm(tipoExistente)); setAvisoRepetido(false) } }, [open, tipoExistente])
+  useEffect(() => {
+    if (!open) return
+    let vigente = true
+    cargarTiposDelPrograma(supabase, fincaId).then(t => { if (vigente) setTiposPrograma(t) })
+    return () => { vigente = false }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, fincaId])
+  // El tipo que ya tenía (por ejemplo «Levante» de antes) no se pierde al editar
+  const opcionesTipo = [
+    ...tiposPrograma.map(v => ({ value: v as string, label: CATEGORIA_FASE_LABEL[v] })),
+    ...(tipoExistente?.tipo_alimento_categoria && !tiposPrograma.includes(tipoExistente.tipo_alimento_categoria as CategoriaFase)
+      ? [{ value: tipoExistente.tipo_alimento_categoria, label: CATEGORIA_LABEL[tipoExistente.tipo_alimento_categoria] ?? tipoExistente.tipo_alimento_categoria }] : []),
+  ]
 
   function set(field: string, value: string | null) {
     setForm(prev => ({ ...prev, [field]: value ?? '' }))
   }
 
-  function setMarca(value: string) {
-    setForm(prev => ({ ...prev, marca: value, nombre: nombreManual ? prev.nombre : nombreSugerido(value, prev.tipo_alimento_categoria) }))
-  }
-
+  // Elegir el tipo NO rellena el nombre (CB-127)
   function setCategoria(value: string | null) {
-    setForm(prev => ({ ...prev, tipo_alimento_categoria: value ?? '', nombre: nombreManual ? prev.nombre : nombreSugerido(prev.marca, value ?? '') }))
-  }
-
-  function setNombre(value: string) {
-    setNombreManual(true)
-    set('nombre', value)
+    setForm(prev => ({ ...prev, tipo_alimento_categoria: value ?? '' }))
   }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
-    if (!form.nombre.trim()) { toast.error('El nombre del alimento es requerido'); return }
+    const nombre = form.nombre.trim()
+    if (!nombre) { toast.error('Escribe el nombre completo del alimento'); return }
     if (form.energia_metabolizable_kcal.trim() !== '' && !(Number(form.energia_metabolizable_kcal) > 0)) { toast.error('La energía metabolizable va en kcal/kg, mayor que 0'); return }
 
+    // CB-127: dos alimentos con el mismo nombre completo: avisa una vez y deja guardar si se confirma
+    if (!avisoRepetido) {
+      const { data: iguales } = await supabase.from('tipos_alimento_aves').select('id, nombre').eq('finca_id', fincaId)
+      if ((iguales ?? []).some(t => t.id !== tipoExistente?.id && t.nombre.trim().toLowerCase() === nombre.toLowerCase())) {
+        setAvisoRepetido(true)
+        toast.warning(`Ya hay un alimento llamado «${nombre}». Si es otro distinto, cambia el nombre; si quieres guardarlo igual, toca de nuevo el botón.`, { duration: 9000 })
+        return
+      }
+    }
     setLoading(true)
     const payload = {
-      nombre: form.nombre.trim(),
-      marca: form.marca || null,
+      nombre,
+      marca: nombre,
       tipo_alimento_categoria: form.tipo_alimento_categoria || null,
       proteina_bruta_pct: form.proteina_bruta_pct ? Number(form.proteina_bruta_pct) : null,
       grasa_pct: form.grasa_pct ? Number(form.grasa_pct) : null,
@@ -115,7 +122,7 @@ export default function CrearTipoAlimentoModal({ open, onClose, fincaId, tipoExi
     <Dialog open={open} onOpenChange={v => !v && onClose()}>
       <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>{tipoExistente ? 'Editar Tipo de Alimento' : 'Nuevo Tipo de Alimento'}</DialogTitle>
+          <DialogTitle>{tipoExistente ? 'Editar alimento' : 'Nuevo alimento'}</DialogTitle>
           <p className="text-sm text-gray-500">
             Composición nutricional según la ficha técnica del fabricante. Las entradas de bultos
             se registran en la pestaña Inventario.
@@ -123,27 +130,23 @@ export default function CrearTipoAlimentoModal({ open, onClose, fincaId, tipoExi
         </DialogHeader>
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="grid grid-cols-2 gap-4">
-            <div className="space-y-1">
-              <Label>Marca</Label>
-              <Input placeholder="Ej: Italcol, Contegral..." value={form.marca} onChange={e => setMarca(e.target.value)} />
+            <div className="col-span-2 space-y-1">
+              <Label>Nombre completo (con la marca) *</Label>
+              <Input placeholder="Ej: Soya Postura Gallina Feliz" value={form.nombre} onChange={e => { set('nombre', e.target.value); setAvisoRepetido(false) }} />
             </div>
-            <div className="space-y-1">
+            <div className="col-span-2 space-y-1">
               <Label>Tipo</Label>
               <Select
                 value={form.tipo_alimento_categoria}
                 onValueChange={setCategoria}
-                items={Object.fromEntries(TIPOS_CATEGORIA.map(t => [t.value, t.label]))}
+                items={Object.fromEntries(opcionesTipo.map(t => [t.value, t.label]))}
               >
                 <SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger>
                 <SelectContent>
-                  {TIPOS_CATEGORIA.map(t => <SelectItem key={t.value} value={t.value}>{t.label}</SelectItem>)}
+                  {opcionesTipo.map(t => <SelectItem key={t.value} value={t.value}>{t.label}</SelectItem>)}
                 </SelectContent>
               </Select>
-            </div>
-            <div className="col-span-2 space-y-1">
-              <Label>Nombre del alimento *</Label>
-              <Input placeholder="Se autocompleta con marca + tipo" value={form.nombre} onChange={e => setNombre(e.target.value)} />
-              <p className="text-xs text-gray-400">Se arma solo con la marca y el tipo — puedes escribirlo distinto si lo prefieres</p>
+              <p className="text-xs text-gray-400">Son los tipos del programa de alimentación de la finca.</p>
             </div>
             <div className="space-y-1">
               <Label>Proteína bruta (%)</Label>

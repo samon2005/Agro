@@ -356,7 +356,7 @@ export default function InventarioPage() {
                             {item.nombre}
                             {(item.es_vacuna || (item.tipo_farmaco && item.tipo_farmaco !== 'otro')) && <Badge className="ml-1.5 bg-purple-100 text-purple-800">{tipoFarmaco(item.tipo_farmaco)?.t ?? 'Vacuna'}</Badge>}
                           </p>
-                          {(item.presentacion || item.mecanismo) && <p className="text-xs text-gray-500">{[item.presentacion, item.mecanismo].filter(Boolean).join(' · ')}</p>}
+                          {item.presentacion && <p className="text-xs text-gray-500">{item.presentacion}</p>}
                           {item.es_vacuna && item.dosis_por_unidad && <p className="text-xs text-gray-500">{Number(item.dosis_por_unidad).toLocaleString('es-CO')} dosis por unidad</p>}
                           {item.descripcion && <p className="text-xs text-gray-400">{item.descripcion}</p>}
                         </TableCell>
@@ -365,6 +365,12 @@ export default function InventarioPage() {
                         )}
                         <TableCell className={`font-semibold tabular-nums ${bajo || item.cantidad_actual < 0 ? 'text-red-600' : 'text-gray-900'}`}>
                           {Number(item.cantidad_actual).toLocaleString('es-CO', { maximumFractionDigits: 2 })} {item.unidad_medida ?? ''}
+                          {/* CB-130: la vacuna se controla en dosis, no solo en frascos */}
+                          {item.es_vacuna && Number(item.dosis_por_unidad) > 0 && item.unidad_medida !== 'dosis' && (
+                            <span className="block text-xs font-normal text-purple-700">
+                              {(Number(item.cantidad_actual) * Number(item.dosis_por_unidad)).toLocaleString('es-CO', { maximumFractionDigits: 0 })} dosis
+                            </span>
+                          )}
                         </TableCell>
                         {ver('stock_minimo') && <TableCell className="text-sm text-gray-500">
                           {camposDe(item).stock_minimo !== 'no' && item.cantidad_minima > 0 ? `${Number(item.cantidad_minima).toLocaleString('es-CO')} ${item.unidad_medida ?? ''}` : '—'}

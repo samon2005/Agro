@@ -23,6 +23,7 @@ import { useFinca } from '@/components/agro/FincaProvider'
 import { leerConfigAves } from '@/lib/configAves'
 import { resumenDeGuia } from '@/lib/lineas'
 import MensajeGuia from '@/components/agro/alimento/aves/MensajeGuia'
+import SugerenciaAlimento from '@/components/agro/alimento/aves/SugerenciaAlimento'
 import { agregarVacunaFinca, normalizarVacuna, useVacunasFinca } from '@/lib/vacunas'
 import { BotonMasVacuna, FormAgregarVacuna } from './sanitario/AgregarVacuna'
 import { PROPOSITOS, type Proposito } from '@/lib/lotesAves'
@@ -563,6 +564,12 @@ export default function CrearLoteModal({ open, onClose, fincaId, galpones, ocupa
               <div className="col-span-2 border-t pt-3">
                 <p className="text-sm font-medium text-gray-700"><Ic n="alimento" /> Consumo</p>
                 <p className="text-xs text-gray-400">Lo que comen desde que entran. Luego se cambia en la pestaña Alimento del galpón.</p>
+              </div>
+              <div className="col-span-2">
+                <SugerenciaAlimento
+                  manual={{ fechaNacimiento, referenciaId: form.referencia_id || null, pesoG: Number(form.peso_llegada_g) > 0 ? Number(form.peso_llegada_g) : null, enPostura, nombre: 'este lote' }}
+                  tipos={alimentos} elegidoId={form.alimento_id} onElegir={id => set('alimento_id', id)}
+                />
               </div>
               <div className="space-y-1">
                 <Label>Alimento *</Label>

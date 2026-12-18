@@ -14,7 +14,7 @@ import { hoyLocal } from '@/lib/fechas'
 import { precioDeCompra, registrarCompra, totalCompra } from '@/lib/inventario'
 import { avisoDeComparacion } from '@/lib/comparacionPrecios'
 
-export type ItemCompra = { id: string; nombre: string; unidad_medida: string | null; precio_unitario: number | null }
+export type ItemCompra = { id: string; nombre: string; unidad_medida: string | null; precio_unitario: number | null; es_vacuna?: boolean; dosis_por_unidad?: number | null }
 /** Una compra que quedó sin costo (la registró quien no ve dinero) */
 export type CompraSinCosto = { id: string; cantidad: number; fecha: string }
 
@@ -130,6 +130,12 @@ export default function CompraInventarioModal({ open, onClose, item, pendiente, 
                   <CurrencyInput value={total} onValueChange={cambiaTotal} placeholder="Ej: 45.000" />
                 </div>
               </div>
+              {/* CB-130: la vacuna se compra por frasco y se aplica por dosis: cuánto cuesta cada una */}
+              {item.es_vacuna && Number(item.dosis_por_unidad) > 0 && item.unidad_medida !== 'dosis' && Number(precio) > 0 && (
+                <p className="rounded-md bg-purple-50 px-2 py-1.5 text-xs text-purple-900">
+                  Precio por dosis: <b>$ {(Number(precio) / Number(item.dosis_por_unidad)).toLocaleString('es-CO', { maximumFractionDigits: 2 })}</b> (frasco de {Number(item.dosis_por_unidad).toLocaleString('es-CO')} dosis)
+                </p>
+              )}
               <p className="text-xs text-gray-500">
                 {cant > 0 && Number(total) > 0
                   ? `${cant.toLocaleString('es-CO')} × $ ${Number(precio).toLocaleString('es-CO')} = $ ${Number(total).toLocaleString('es-CO')}. Entra a Finanzas → Costos en la fecha de la compra.`

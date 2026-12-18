@@ -211,7 +211,6 @@ export default function RegistrarInventarioModal({ open, onClose, fincaId, categ
       // En Fármacos la presentación ya no se pide: la dicen el tipo y la unidad (lo guardado se conserva)
       presentacion: esFarmaco ? item?.presentacion ?? null : (form.get('presentacion') as string || '').trim() || null,
       tipo_farmaco: esFarmaco ? tipo : null,
-      mecanismo: esFarmaco ? (form.get('mecanismo') as string || '').trim() || null : null,
       es_vacuna: esVacuna,
       dosis_por_unidad: conDosis ? Number(dosisPorUnidad) : null,
       contenido_envase: pideContenido ? Number(contenido) : null,
@@ -350,12 +349,6 @@ export default function RegistrarInventarioModal({ open, onClose, fincaId, categ
                 )}
               </div>
 
-              {esFarmaco && (
-                <div className="space-y-1.5">
-                  <Label htmlFor="mecanismo">Mecanismo (opcional)</Label>
-                  <Input id="mecanismo" name="mecanismo" defaultValue={item?.mecanismo ?? ''} placeholder="Ej: en el agua, inyectado" />
-                </div>
-              )}
 
               <div className={item ? 'space-y-1.5' : 'grid grid-cols-2 gap-3'}>
                 {!item && (
@@ -415,6 +408,11 @@ export default function RegistrarInventarioModal({ open, onClose, fincaId, categ
                       <CurrencyInput value={total} onValueChange={cambiaTotal} placeholder="Ej: 45.000" />
                     </div>
                   </div>
+                  {esVacuna && Number(dosisPorUnidad) > 0 && unidad !== 'dosis' && Number(precioUnitario) > 0 && (
+                    <p className="rounded-md bg-purple-50 px-2 py-1.5 text-xs text-purple-900">
+                      Precio por dosis: <b>$ {(Number(precioUnitario) / Number(dosisPorUnidad)).toLocaleString('es-CO', { maximumFractionDigits: 2 })}</b> (frasco de {Number(dosisPorUnidad).toLocaleString('es-CO')} dosis)
+                    </p>
+                  )}
                   <p className="text-xs text-gray-500">
                     {cant > 0 && Number(total) > 0
                       ? `${cant.toLocaleString('es-CO')} × $ ${Number(precioUnitario).toLocaleString('es-CO')} = $ ${Number(total).toLocaleString('es-CO')}. Entra a Finanzas como costo en la fecha de la compra.`

@@ -104,6 +104,9 @@ export default function RegistrarVacunacionModal({ open, onClose, loteId, fincaI
   // Si estaba editando, lo que ya había bajado se devuelve antes: no cuenta contra el stock
   const yaDescontado = vacunacionExistente?.inventario_id === inventarioId && vacunacionExistente?.numero_aves ? vacunacionExistente.numero_aves / dosisPorUnidad : 0
   const noAlcanza = !!itemStock && unidadesQueBajan - yaDescontado > Number(itemStock.cantidad_actual) + 1e-9
+  // CB-130: el stock también se ve en dosis, y si no alcanzan para las aves se dice cuántas faltan
+  const dosisHay = itemStock ? Number(itemStock.cantidad_actual) * dosisPorUnidad : 0
+  const faltanDosis = itemStock ? Math.ceil(avesAVacunar - yaDescontado * dosisPorUnidad - dosisHay) : 0
 
   async function agregarALista(nombre: string, semana: number | null): Promise<string | null> {
     const error = await agregarVacunaFinca(fincaId, { vacunas: listaFinca, guardada }, nombre, semana, false)
@@ -247,9 +250,9 @@ export default function RegistrarVacunacionModal({ open, onClose, loteId, fincaI
               <div className="col-span-2">
                 {itemStock ? (
                   <p className={`rounded-lg p-2.5 text-xs ${noAlcanza ? 'bg-amber-50 text-amber-800' : 'bg-purple-50 text-purple-900'}`}>
-                    Sale del Inventario: <b>{itemStock.nombre}</b> (hay {Number(itemStock.cantidad_actual).toLocaleString('es-CO', { maximumFractionDigits: 3 })} {itemStock.unidad_medida ?? ''}).
+                    Sale del Inventario: <b>{itemStock.nombre}</b> (hay {Number(itemStock.cantidad_actual).toLocaleString('es-CO', { maximumFractionDigits: 3 })} {itemStock.unidad_medida ?? ''}{dosisPorUnidad > 1 ? ` · ${dosisHay.toLocaleString('es-CO', { maximumFractionDigits: 0 })} dosis` : ''}).
                     {' '}Al registrar bajan {unidadesQueBajan.toLocaleString('es-CO', { maximumFractionDigits: 3 })} {itemStock.unidad_medida ?? ''} ({avesAVacunar.toLocaleString('es-CO')} aves, {dosisPorUnidad.toLocaleString('es-CO')} {dosisPorUnidad === 1 ? 'dosis' : 'dosis'} por unidad).
-                    {noAlcanza && ' El stock no alcanza: se registra igual y queda en negativo; revisa el Inventario.'}
+                    {noAlcanza && ` Faltan ${Math.max(faltanDosis, 1).toLocaleString('es-CO')} dosis para vacunar las ${avesAVacunar.toLocaleString('es-CO')} aves. Se registra igual y el stock queda en negativo; revisa el Inventario.`}
                   </p>
                 ) : (
                   <p className="rounded-lg bg-gray-50 p-2.5 text-xs text-gray-500">Esta vacuna no está en el Inventario: no se descuenta stock. Agrégala en Inventario → Fármacos con «Es una vacuna» para que baje sola.</p>

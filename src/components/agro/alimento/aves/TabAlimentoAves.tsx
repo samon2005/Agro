@@ -14,7 +14,9 @@ import { toast } from 'sonner'
 import { avisarCambioRegistro } from '@/lib/registroFinca'
 import { avisoCostoVinculado } from '@/lib/eliminarConAviso'
 import CrearTipoAlimentoModal from './CrearTipoAlimentoModal'
+import ChipTipoAlimento from './ChipTipoAlimento'
 import ProgramaAlimentacion from './ProgramaAlimentacion'
+import ProgramaFinca from './ProgramaFinca'
 import EditarRequerimientosModal from './EditarRequerimientosModal'
 import RegistrarConsumoAlimentoModal from './RegistrarConsumoAlimentoModal'
 import HorariosAlimentacion from './HorariosAlimentacion'
@@ -65,7 +67,7 @@ interface RegistroConsumoFinca {
   consumo_hasta: string | null
 }
 
-type SubTab = 'alimento' | 'inventario' | 'balance'
+type SubTab = 'alimento' | 'inventario' | 'balance' | 'programa'
 
 const DEFAULTS = {
   mant_proteina_g: 9, mant_calcio_g: 0.3, mant_fosforo_g: 0.25, mant_grasa_g: 1.5,
@@ -98,7 +100,9 @@ export default function TabAlimentoAves({ lotes, fincaId: fincaDada, loteInicial
   // CB-63: y los tipos de alimento (el Operario los ve, pero no los crea)
   const { manejarLotes: editaConsumo } = usePermisos()
   const [consumoDesdeFinca, setConsumoDesdeFinca] = useState(false)
-  const [subTab, setSubTab] = useState<SubTab>('alimento')
+  // CB-129: «Ver o ajustar el programa» desde el galpón llega aquí con ?tab=programa
+  const [subTab, setSubTab] = useState<SubTab>(() =>
+    !enGalpon && typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('tab') === 'programa' ? 'programa' : 'alimento')
   const router = useRouter()
   const [loteId, setLoteId] = useState(
     loteInicialId && lotes.some(l => l.id === loteInicialId) ? loteInicialId : (lotes[0]?.id ?? '')
@@ -301,7 +305,7 @@ export default function TabAlimentoAves({ lotes, fincaId: fincaDada, loteInicial
   if (loading) return <div className="space-y-3">{[...Array(3)].map((_, i) => <Skeleton key={i} className="h-16 w-full rounded-lg" />)}</div>
 
   const tiposActivos = tipos.filter(t => t.activo)
-  const vacia = tiposActivos.length === 0 && !verDesactivados
+  const vacia = tiposActivos.length === 0 && !verDesactivados && subTab !== 'programa'
   // El alimento que este galpón está consumiendo hoy, con su stock y sus entradas
   const stockActivo = stockAlimento.find(s => s.tipo_alimento_id === alimentoActivo?.alimento_activo_id) ?? null
   const venceActivo = stockActivo ? vencePorTipo[stockActivo.tipo_alimento_id] ?? null : null
@@ -391,6 +395,7 @@ export default function TabAlimentoAves({ lotes, fincaId: fincaDada, loteInicial
     : [
         { id: 'alimento', label: 'Alimentos y consumos' },
         { id: 'inventario', label: 'Inventario' },
+        { id: 'programa', label: 'Programa de alimentación' },
         // El balance es de un galpón con aves
         ...(lote ? [{ id: 'balance' as const, label: 'Balance' }] : []),
       ]
@@ -442,7 +447,7 @@ export default function TabAlimentoAves({ lotes, fincaId: fincaDada, loteInicial
                 <Button
                   className="bg-green-700 hover:bg-green-800 text-white text-sm"
                   disabled={tiposActivos.length === 0}
-                  title={tiposActivos.length === 0 ? 'Primero crea el tipo de alimento' : undefined}
+                  title={tiposActivos.length === 0 ? 'Primero crea un alimento' : undefined}
                   onClick={() => { setConsumoEditar(null); setConsumoDesdeFinca(true); setModalConsumo(true) }}
                 >
                   + Agregar consumo
@@ -450,7 +455,7 @@ export default function TabAlimentoAves({ lotes, fincaId: fincaDada, loteInicial
               )}
               {editaConsumo && (
                 <Button variant="outline" className="text-sm" onClick={() => { setTipoEditar(null); setModalTipo(true) }}>
-                  + Tipo de alimento
+                  + Alimento
                 </Button>
               )}
             </div>
@@ -459,12 +464,12 @@ export default function TabAlimentoAves({ lotes, fincaId: fincaDada, loteInicial
           <Button
             className="bg-green-700 hover:bg-green-800 text-white text-sm"
             disabled={tiposActivos.length === 0}
-            title={tiposActivos.length === 0 ? 'Primero registra un tipo de alimento' : undefined}
+            title={tiposActivos.length === 0 ? 'Primero registra un alimento' : undefined}
             onClick={() => { setEntradaEditar(null); setModalEntrada(true) }}
           >
             + Registrar entrada
           </Button>
-        ) : (
+        ) : subTab === 'programa' ? <span /> : (
           <Button variant="outline" className="text-sm" onClick={() => setModalRequerimientos(true)}><Ic n="meta" /> Requerimientos</Button>
         )}
       </div>
@@ -552,22 +557,25 @@ export default function TabAlimentoAves({ lotes, fincaId: fincaDada, loteInicial
         />
       )}
 
+      {!enGalpon && subTab === 'programa' && (
+        <ProgramaFinca fincaId={fincaId} lotes={lotes} onCambio={onLoteCambiado} />
+      )}
+
       {!enGalpon && subTab === 'alimento' ? (
         <Card>
           <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-semibold text-gray-700">Tipos de alimento registrados</CardTitle>
+            <CardTitle className="text-sm font-semibold text-gray-700">Alimentos registrados</CardTitle>
             <p className="text-xs text-gray-400">El catálogo de la finca: cada galpón escoge de aquí lo que come, y las entradas de cada alimento se registran en Inventario.</p>
           </CardHeader>
           <CardContent className="p-0">
             {tipos.length === 0 ? (
-              <p className="text-sm text-gray-400 p-4">{editaConsumo ? 'Aún no has registrado ningún tipo de alimento. Usa "+ Tipo de alimento" arriba.' : 'La finca no tiene alimento registrado. Avisa al Administrador o Zootecnista.'}</p>
+              <p className="text-sm text-gray-400 p-4">{editaConsumo ? 'Aún no has registrado ningún alimento. Usa "+ Alimento" arriba.' : 'La finca no tiene alimento registrado. Avisa al Administrador o Zootecnista.'}</p>
             ) : (
               <div className="overflow-x-auto">
                 <Table>
                   <TableHeader>
                     <TableRow>
                       <TableHead>Nombre</TableHead>
-                      <TableHead>Marca</TableHead>
                       <TableHead>Tipo</TableHead>
                       <TableHead>Nutrientes</TableHead>
                       <TableHead></TableHead>
@@ -577,8 +585,7 @@ export default function TabAlimentoAves({ lotes, fincaId: fincaDada, loteInicial
                     {tipos.map(t => (
                       <TableRow key={t.id} className={t.activo ? '' : 'opacity-50'}>
                         <TableCell className="font-medium text-sm">{t.nombre}</TableCell>
-                        <TableCell className="text-sm text-gray-600">{t.marca || '—'}</TableCell>
-                        <TableCell className="text-sm text-gray-600">{t.tipo_alimento_categoria ? CATEGORIA_LABEL[t.tipo_alimento_categoria] ?? t.tipo_alimento_categoria : '—'}</TableCell>
+                        <TableCell className="text-sm"><ChipTipoAlimento categoria={t.tipo_alimento_categoria} /></TableCell>
                         <TableCell className="text-xs text-gray-600">
                           {[
                             t.proteina_bruta_pct != null && `Proteína ${fijo(Number(t.proteina_bruta_pct), 1)} %`,
@@ -647,7 +654,7 @@ export default function TabAlimentoAves({ lotes, fincaId: fincaDada, loteInicial
                         <TableCell className="py-2 text-sm font-medium">
                           <Link href={`/aves-ponedoras?lote=${c.lote.id}`} className="text-green-800 hover:underline">{c.lote.nombre}</Link>
                         </TableCell>
-                        <TableCell className="py-2 text-sm text-gray-600">{c.alimento}</TableCell>
+                        <TableCell className="py-2 text-sm text-gray-600">{c.alimento} <ChipTipoAlimento categoria={tipos.find(t => t.id === c.lote.alimento_activo_id)?.tipo_alimento_categoria} className="ml-1" /></TableCell>
                         <TableCell className="py-2 text-right text-sm">{c.kg.toLocaleString('es-CO', { maximumFractionDigits: 1 })}</TableCell>
                         <TableCell className="py-2 text-right text-sm">{fijo(c.bultos, 2)}</TableCell>
                         <TableCell className="py-2 text-right text-sm text-gray-600">{c.gramosAve != null ? `${fijo(c.gramosAve, 1)} g` : '—'}</TableCell>
@@ -677,7 +684,7 @@ export default function TabAlimentoAves({ lotes, fincaId: fincaDada, loteInicial
 
       {subTab === 'alimento' && tiposActivos.length === 0 && (
         <div className="px-4 py-3 rounded-lg border border-amber-200 bg-amber-50">
-          <p className="text-sm font-semibold text-amber-800">Empieza por registrar un tipo de alimento</p>
+          <p className="text-sm font-semibold text-amber-800">Empieza por registrar un alimento</p>
           <p className="text-xs text-amber-700 mt-0.5">
             {enGalpon
               ? <>El catálogo de alimento es de la finca: créalo en <Link href="/alimento" className="font-medium underline">Alimento</Link> (menú izquierdo) y vuelve aquí a registrar el consumo.</>
@@ -780,9 +787,9 @@ export default function TabAlimentoAves({ lotes, fincaId: fincaDada, loteInicial
         <>
           {tiposActivos.length === 0 && (
             <div className="px-4 py-3 rounded-lg border border-amber-200 bg-amber-50">
-              <p className="text-sm font-semibold text-amber-800">Primero registra un tipo de alimento</p>
+              <p className="text-sm font-semibold text-amber-800">Primero registra un alimento</p>
               <p className="text-xs text-amber-700 mt-0.5">
-                El inventario se maneja por tipo de alimento: créalo en la pestaña Alimentos y consumos y vuelve aquí.
+                El inventario se maneja por alimento: créalo en la pestaña Alimentos y consumos y vuelve aquí.
               </p>
             </div>
           )}
@@ -814,7 +821,7 @@ export default function TabAlimentoAves({ lotes, fincaId: fincaDada, loteInicial
                     key={s.tipo_alimento_id}
                     tono={sinEntrada || s.bultos_disponibles <= 0 || (dias != null && dias <= 7) ? 'red' : 'amber'}
                     icono="alimento"
-                    etiqueta={s.nombre}
+                    etiqueta={<>{s.nombre} <ChipTipoAlimento categoria={tipos.find(t => t.id === s.tipo_alimento_id)?.tipo_alimento_categoria} className="ml-1" /></>}
                     valor={
                       sinEntrada
                         ? <span className="text-xl text-red-700">Sin entradas</span>
@@ -1112,6 +1119,7 @@ export default function TabAlimentoAves({ lotes, fincaId: fincaDada, loteInicial
             consumoActualKg={alimentoActivo?.consumo_activo_kg}
             nombreGalpon={lote.nombre}
             stock={stockAlimento}
+            onCrearAlimento={!enGalpon && editaConsumo ? () => { setModalConsumo(false); setTipoEditar(null); setModalTipo(true) } : undefined}
             galpones={consumoDesdeFinca ? lotes.map(l => ({ id: l.id, nombre: l.nombre, aves_actuales: l.aves_actuales, consumo_activo_kg: l.consumo_activo_kg })) : undefined}
             onCreated={() => {
               // Desde el galpón, el galpón se refresca solo (ya puede registrar días);

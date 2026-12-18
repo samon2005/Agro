@@ -94,7 +94,7 @@ export default function RegistrarEntradaAlimentoModal({ open, onClose, loteId, f
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
-    if (!form.tipo_alimento_id) { toast.error('Selecciona el tipo de alimento'); return }
+    if (!form.tipo_alimento_id) { toast.error('Selecciona el alimento'); return }
     if (bultos <= 0) { toast.error('Ingresa cuántos bultos entraron'); return }
 
     setLoading(true)
@@ -180,7 +180,7 @@ export default function RegistrarEntradaAlimentoModal({ open, onClose, loteId, f
         </DialogHeader>
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="space-y-1">
-            <Label>Tipo de alimento *</Label>
+            <Label>Alimento *</Label>
             <Select
               value={form.tipo_alimento_id}
               onValueChange={v => {

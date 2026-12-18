@@ -17,6 +17,7 @@ import { useReferencia } from '@/lib/useReferencia'
 import { semanaDeVida } from '@/lib/referencias'
 import { gramosGuiaEnSemana } from '@/lib/consumoGuia'
 import MensajeGuia from './MensajeGuia'
+import SugerenciaAlimento from './SugerenciaAlimento'
 
 type TipoAlimento = Database['public']['Tables']['tipos_alimento_aves']['Row']
 type ProduccionDiaria = Database['public']['Tables']['produccion_diaria_aves']['Row']
@@ -46,6 +47,8 @@ interface Props {
   stock?: StockAlimentoAves[]
   /** CB-35: desde Alimento (toda la finca) se elige el galpón aquí */
   galpones?: { id: string; nombre: string; aves_actuales: number; consumo_activo_kg: number | null }[]
+  /** CB-128: si no hay alimento del tipo sugerido, abre «+ Alimento» */
+  onCrearAlimento?: () => void
   onCreated: () => void
 }
 
@@ -64,7 +67,7 @@ function defaultForm(c?: ProduccionDiaria | null, aves = 0) {
 
 export default function RegistrarConsumoAlimentoModal({
   open, onClose, loteId, fincaId, tiposAlimento, consumoExistente,
-  requerimientos, enPostura, avesActuales: avesProp = 0, posturaFraccion = 0, consumoActualKg: consumoProp, nombreGalpon: nombreProp, stock, galpones, onCreated,
+  requerimientos, enPostura, avesActuales: avesProp = 0, posturaFraccion = 0, consumoActualKg: consumoProp, nombreGalpon: nombreProp, stock, galpones, onCrearAlimento, onCreated,
 }: Props) {
   const supabase = createClient()
   const [galponId, setGalponId] = useState(loteId)
@@ -247,6 +250,12 @@ export default function RegistrarConsumoAlimentoModal({
               </select>
               {avesActuales <= 0 && <p className="text-xs text-amber-700">Este galpón no tiene aves.</p>}
             </div>
+          )}
+          {open && !consumoExistente && (
+            <SugerenciaAlimento
+              key={loteDestino} loteId={loteDestino} tipos={tiposAlimento} elegidoId={form.tipo_alimento_id}
+              onElegir={id => set('tipo_alimento_id', id)} onCrear={onCrearAlimento}
+            />
           )}
           <div className="space-y-1">
             <Label>Alimento *</Label>
