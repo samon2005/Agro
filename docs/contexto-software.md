@@ -1,8 +1,8 @@
 # Contexto del software · En Granja
 
-Qué hace la app: pantallas, campos, roles y fórmulas. Describe la app con CB-01 a CB-36, CB-61 a CB-86, CB-88 a CB-119 y CB-121 a CB-124 publicados.
+Qué hace la app: pantallas, campos, roles y fórmulas. Describe la app con CB-01 a CB-36, CB-61 a CB-86, CB-88 a CB-119 y CB-121 a CB-124 publicados (incluido CB-120 nuevo).
 
-**Publicado el:** 17 de diciembre de 2026 (segundo lote del día: CB-124)
+**Publicado el:** 17 de diciembre de 2026 (segundo lote del día: CB-120 y CB-124)
 
 **Cómo usar este archivo**
 - Cada sección empieza con `##` y su número. Cuando cambie una pantalla, se manda la sección completa con el mismo nombre para reemplazarla.
@@ -277,6 +277,8 @@ Una fila por semana. Las semanas se cuentan desde la entrada en levante y desde 
 
 ### 6.4 Otras pestañas del galpón
 - **Alimento:** tipos de alimento, entradas a bodega, consumo diario y programa de alimentación por edad. "Ver o cambiar programa": si es la guía oficial, "Hacer el programa de la finca" crea una copia propia que se puede editar.
+  - **Ventana para ver (CB-120):** tabla con Fase, Tipo, **Semanas** («1 a 8»; una sola se lee «Semana 18»), **Cambia por** (peso de cambio en g, o la postura/puntos bajo el pico en las de postura), el rango de gramos por ave al día que dice la guía en esas semanas (si la guía lo trae) y la nota completa. La fase que le toca hoy al galpón (por la edad o la postura, CB-101) sale marcada «Hoy» y la siguiente «Sigue».
+  - **Ventana «Ajustar fases» (CB-120):** cada fase es una tarjeta igual a las demás, con cada casilla con su nombre siempre visible: Nombre de la fase, Tipo, Desde la semana, Hasta la semana y, según el tipo, **Peso de cambio (g)** (crecimiento) o **Postura mínima (%)** y **Puntos bajo el pico** (postura), cada una con un texto de ayuda. La nota se ve completa. Quitar es una papelera que pide confirmar («¿Quitar fase?»). Si las semanas de dos fases se cruzan, sale un aviso amarillo (no impide guardar).
   - **Registrar consumo** (CB-36 y CB-73): se escribe en **g por ave al día** o en **kg del galpón**. **kg/día = g por ave × aves actuales ÷ 1.000** (990 aves × 115 g = 113,85 kg). En kg muestra los gramos: **g por ave = kg × 1.000 ÷ aves** (100 kg con 990 aves = 101,0 g). Los kg quedan fijos desde ese día hasta el próximo cambio (no se recalculan solos cuando mueren aves).
   - **Semana de la guía** (CB-101, en toda la app: Registrar aves, Agregar consumo, Registrar día, Pesajes, Radar, metas, Programa de alimentación y Calendario): **semana = días de edad ÷ 7, redondeando hacia arriba, mínimo 1**. Días 0 a 7 = semana 1; 106 a 112 = semana 16; desde 113 = semana 17. Un lote que llega con **16 semanas** está en la **semana 16** (antes la app usaba la 17). Lo guardado no cambia; solo la comparación.
   - **Comparación con la guía** (CB-73 y CB-101): con la guía de la línea en la semana de vida de "Rige desde" (promedio del mínimo y el máximo), y dice qué semana usó: "Faltan 8,5 g por ave frente a la guía (18,5 g, semana 3)", "Sobran …" o "Igual a la guía (18,5 g por ave)" si la diferencia es menor de 2 g. No bloquea. Si el galpón tiene guía pero esa semana no trae consumo, dice "La guía de la línea no trae consumo para la semana N: no hay con qué comparar" (CB-86).
@@ -924,6 +926,5 @@ Cada una se contesta con sí/no o con A/B. Entre paréntesis, lo que hace la app
 97. **CB-118 · Tipos de fármaco:** ¿está completa la lista Vacuna, Antibiótico, Antiparasitario, Vitamina y suplemento, Antiinflamatorio, Otro? Sí / No, cuál falta o sobra (Hoy: esos seis)
 98. **CB-123 · Fármacos y Sanitario:** ¿está bien que Fármacos y Desinfectantes salgan separados de Sanitario? Sí / No, juntos (Hoy: separados)
 99. **CB-124 · Sugeridas:** ¿la lista debajo del campo Nombre, con el esquema primero, es lo que querías? Sí / No, cómo prefieres verlas (Hoy: lista al tocar el campo)
-100. **CB-120 · Dibujo:** ¿te sirven los dibujos de las dos ventanas del programa (ver y ajustar fases)? Sí, programar / No, cambiar (Hoy: sin programar; esperando tu respuesta)
-101. **CB-120 · Alimento por fase:** hoy el programa no dice cuánto alimento toca; la guía sí trae gramos por ave en cada semana. ¿Mostramos en la tabla el rango de la guía para cada fase? Sí / No (Hoy: no se muestra)
-102. **CB-120 · Un programa por galpón:** hoy cada galpón usa su propia copia del programa (la guía no se toca). ¿Prefieres uno solo para toda la finca? Sí, uno para toda la finca / No, uno por galpón (Hoy: uno por galpón)
+100. **CB-120 · Alimento por fase:** la tabla muestra el rango de gramos por ave al día que trae la guía para las semanas de cada fase. ¿Te sirve así? Sí / No, quitarlo (Hoy: se muestra cuando la guía lo trae)
+101. **CB-120 · Un programa por galpón:** hoy cada galpón usa su propia copia del programa (la guía no se toca). ¿Prefieres uno solo para toda la finca? Sí, uno para toda la finca / No, uno por galpón (Hoy: uno por galpón)
