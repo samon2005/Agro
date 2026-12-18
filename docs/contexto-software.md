@@ -1,8 +1,8 @@
 # Contexto del software · En Granja
 
-Qué hace la app: pantallas, campos, roles y fórmulas. Describe la app con CB-01 a CB-36, CB-61 a CB-86, CB-88 a CB-119 y CB-121 a CB-123 publicados.
+Qué hace la app: pantallas, campos, roles y fórmulas. Describe la app con CB-01 a CB-36, CB-61 a CB-86, CB-88 a CB-119 y CB-121 a CB-124 publicados.
 
-**Publicado el:** 17 de diciembre de 2026
+**Publicado el:** 17 de diciembre de 2026 (segundo lote del día: CB-124)
 
 **Cómo usar este archivo**
 - Cada sección empieza con `##` y su número. Cuando cambie una pantalla, se manda la sección completa con el mismo nombre para reemplazarla.
@@ -661,7 +661,7 @@ Pestañas: Producción, Ambiental, Sanitario, Ventas, Finanzas, Equipos y Estad�
 - **Agregar categoría:** botón arriba. Pide el nombre y **qué datos piden sus ítems** (CB-108): Stock mínimo, Fecha de vencimiento y Fecha de compra, para marcar; los marcados salen opcionales. Sin ninguno marcado, sus ítems solo piden nombre y cantidad. No deja repetir ni crear "Huevos", "Alimento" o "Equipos". Sale como un cuadro nuevo, vacío. Las categorías propias que ya existían siguen pidiendo los tres.
 - **+ Agregar ítem** (CB-109): desde **General**, el formulario empieza por **1. Categoría \*** y sigue con **2. Nombre del ítem \***; los demás campos salen al elegir la categoría y sin categoría no guarda. Debajo de la categoría salen sus ejemplos; sin elegir dice "Si no sabes dónde va, usa Insumos generales". Elegir **Equipos** cierra el formulario y lleva a la pestaña Equipos (+ Registrar equipo). Desde la pestaña de una categoría (**+ Agregar ítem a Fármacos**) ya viene elegida: el título dice "Agregar al Inventario · Fármacos" y empieza por el nombre. Al guardar: "Ítem registrado en Empaque".
 - Avisa stock bajo y lo que vence en 30 días, solo en las categorías que usan ese campo.
-- **Orden del formulario** (CB-118): Nombre; en Fármacos, **¿Qué tipo de fármaco es? \*** y **Mecanismo** (opcional); Cantidad comprada; Unidad de medida; (vacuna) Dosis que trae cada frasco; Precio por unidad y Total de la compra; Stock mínimo; Fecha de compra; Vencimiento; Proveedor; Descripción.
+- **Orden del formulario** (CB-118 y CB-124): en Fármacos, primero **¿Qué tipo de fármaco es? \*** y después **Nombre del ítem**, y debajo **Mecanismo** (opcional); en las demás categorías empieza por el nombre. Sigue: Cantidad comprada; Unidad de medida; (vacuna) Dosis que trae cada frasco; Precio por unidad y Total de la compra; Stock mínimo; Fecha de compra; Vencimiento; Proveedor; Descripción.
 - **Editar un ítem** (CB-119): el **lápiz** de cada fila abre el mismo formulario con los datos puestos; se cambia todo, también la categoría. La cantidad no se escribe a mano: abajo, en **Compras registradas**, cada compra se corrige (cantidad, fecha, precio, total) o se elimina, y el stock y Finanzas se ajustan. Quien no ve dinero no ve ni cambia precios. Pueden editar los mismos que agregan (todos menos el Dueño en "Solo ver resultados"). Cambiar el nombre de una vacuna la enlaza con la del nombre nuevo sin quitar la anterior de la lista.
 - **Sin nada registrado** (CB-97): si la finca no tiene ningún ítem ni ningún equipo, la pestaña General es una pantalla completa (como la de Alimento): **"Aún no hay nada en el inventario"**, "Agrega tu primer ítem: fármacos, desinfectantes, empaque, equipos o insumos generales" y el botón grande **Agregar ítem**, que abre el formulario de siempre.
   - Una categoría vacía (por ejemplo Fármacos) muestra lo mismo, más corto: "Aún no hay nada en Fármacos" y **Agregar ítem a Fármacos**.
@@ -686,6 +686,7 @@ Pestañas: Producción, Ambiental, Sanitario, Ventas, Finanzas, Equipos y Estad�
 | Otro | todas las de su lista |
 
   - Los fármacos que eran vacuna quedaron como **Vacuna**; los demás, como **Otro**.
+  - **Nombre sugerido para vacunas** (CB-124): con el tipo **Vacuna**, al tocar **Nombre del ítem** salen las vacunas de la lista de la finca: primero las marcadas **Va en el esquema** (con "Del esquema · semana N") y después las demás; al escribir se filtran. Al tocar una, el nombre queda exacto y la vacuna se une a la de la lista. Se puede escribir una vacuna nueva ("Vacuna nueva: queda en la lista de la finca, pero no entra sola al esquema"). Con otros tipos no salen sugerencias. Sugerir no mete la vacuna al esquema (CB-121). Al editar el ítem, el tipo también va primero.
   - **Vacuna** (CB-113): un fármaco viejo se marca con **Marcar vacuna** en su fila o editándolo. Registrar una vacunación (Sanitario → Vacunaciones) descuenta una dosis por ave del stock (aves ÷ dosis por unidad); corregir o borrar la vacunación devuelve el stock. Si no alcanza, avisa pero deja registrar. Si la vacuna está en Inventario, la vacunación no pide costo (ya se pagó en la compra).
 - **Una sola vacuna** (CB-114): la vacuna del esquema, la del Inventario y la de la vacunación son la misma (se unen por el nombre). Al agregarla desde Inventario queda en la lista de vacunas de la finca. El botón **Vacunar** de la fila de una vacuna abre el registro con el galpón a elegir y la vacuna puesta.
 
@@ -924,3 +925,7 @@ Cada una se contesta con sí/no o con A/B. Entre paréntesis, lo que hace la app
 98. **CB-120 · Qué se enreda:** ¿A) el programa por edad, B) registrar el consumo, C) las fechas Rige desde y Rige hasta? (Hoy: sin cambios)
 99. **CB-120 · Propuesta:** ¿registramos el consumo en una sola ventana (galpón, alimento y cantidad), con las fechas ya puestas y plegadas? Sí / No (Hoy: no)
 100. **CB-123 · Fármacos y Sanitario:** ¿está bien que Fármacos y Desinfectantes salgan separados de Sanitario? Sí / No, juntos (Hoy: separados)
+101. **CB-124 · Sugeridas:** ¿la lista debajo del campo Nombre, con el esquema primero, es lo que querías? Sí / No, cómo prefieres verlas (Hoy: lista al tocar el campo)
+102. **CB-120 · Dibujo:** ¿te sirven los dibujos de las dos ventanas del programa (ver y ajustar fases)? Sí, programar / No, cambiar (Hoy: sin programar; esperando tu respuesta)
+103. **CB-120 · Alimento por fase:** hoy el programa no dice cuánto alimento toca; la guía sí trae gramos por ave en cada semana. ¿Mostramos en la tabla el rango de la guía para cada fase? Sí / No (Hoy: no se muestra)
+104. **CB-120 · Un programa por galpón:** hoy cada galpón usa su propia copia del programa (la guía no se toca). ¿Prefieres uno solo para toda la finca? Sí, uno para toda la finca / No, uno por galpón (Hoy: uno por galpón)
