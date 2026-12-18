@@ -919,13 +919,11 @@ Cada una se contesta con sí/no o con A/B. Entre paréntesis, lo que hace la app
 94. **CB-116 · Contador y Recolector:** ¿está bien que vean el Calendario con solo lo suyo (nómina y ventas / sus tareas y turnos)? Sí / No (Hoy: sí)
 95. **CB-117 · Editar equipos:** ¿quién puede editar un equipo? Sí, todos los que ven Inventario / No, solo quienes manejan los galpones (Hoy: todos menos "Solo ver resultados")
 
-**De CB-118 a CB-123**
+**De CB-118 a CB-124**
 96. **CB-118 · Mecanismo:** ¿A) es cómo actúa el fármaco o B) cómo se aplica (en el agua, inyectado, en spray)? (Hoy: texto libre, sirve para las dos)
 97. **CB-118 · Tipos de fármaco:** ¿está completa la lista Vacuna, Antibiótico, Antiparasitario, Vitamina y suplemento, Antiinflamatorio, Otro? Sí / No, cuál falta o sobra (Hoy: esos seis)
-98. **CB-120 · Qué se enreda:** ¿A) el programa por edad, B) registrar el consumo, C) las fechas Rige desde y Rige hasta? (Hoy: sin cambios)
-99. **CB-120 · Propuesta:** ¿registramos el consumo en una sola ventana (galpón, alimento y cantidad), con las fechas ya puestas y plegadas? Sí / No (Hoy: no)
-100. **CB-123 · Fármacos y Sanitario:** ¿está bien que Fármacos y Desinfectantes salgan separados de Sanitario? Sí / No, juntos (Hoy: separados)
-101. **CB-124 · Sugeridas:** ¿la lista debajo del campo Nombre, con el esquema primero, es lo que querías? Sí / No, cómo prefieres verlas (Hoy: lista al tocar el campo)
+98. **CB-123 · Fármacos y Sanitario:** ¿está bien que Fármacos y Desinfectantes salgan separados de Sanitario? Sí / No, juntos (Hoy: separados)
+99. **CB-124 · Sugeridas:** ¿la lista debajo del campo Nombre, con el esquema primero, es lo que querías? Sí / No, cómo prefieres verlas (Hoy: lista al tocar el campo)
 102. **CB-120 · Dibujo:** ¿te sirven los dibujos de las dos ventanas del programa (ver y ajustar fases)? Sí, programar / No, cambiar (Hoy: sin programar; esperando tu respuesta)
 103. **CB-120 · Alimento por fase:** hoy el programa no dice cuánto alimento toca; la guía sí trae gramos por ave en cada semana. ¿Mostramos en la tabla el rango de la guía para cada fase? Sí / No (Hoy: no se muestra)
 104. **CB-120 · Un programa por galpón:** hoy cada galpón usa su propia copia del programa (la guía no se toca). ¿Prefieres uno solo para toda la finca? Sí, uno para toda la finca / No, uno por galpón (Hoy: uno por galpón)
