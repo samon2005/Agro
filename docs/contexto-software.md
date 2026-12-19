@@ -1,6 +1,6 @@
 # Contexto del software · En Granja
 
-Qué hace la app: pantallas, campos, roles y fórmulas. Describe la app con CB-01 a CB-36, CB-61 a CB-86, CB-88 a CB-119 y CB-121 a CB-139 publicados (incluido CB-120 nuevo), y los cambios del 19 de diciembre de 2026 (programa de alimentación, líneas de la finca, secciones por persona y Mi perfil), la nueva página de Alimento y las fases propias de la finca.
+Qué hace la app: pantallas, campos, roles y fórmulas. Describe la app con CB-01 a CB-36, CB-61 a CB-86, CB-88 a CB-119 y CB-121 a CB-139 publicados (incluido CB-120 nuevo), y los cambios del 19 de diciembre de 2026 (programa de alimentación, líneas de la finca, secciones por persona y Mi perfil), la nueva página de Alimento y las fases propias de la finca, el nuevo diseño de Galpones, Huevos de la finca y las pestañas de Alimento, y la comparación general de proveedores.
 
 **Publicado el:** 19 de diciembre de 2026 (nueva estética con el menú arriba, accesos «¿Qué necesitas hoy?», buscador y animaciones; CB-138 y CB-139); 18 de diciembre (CB-131 a CB-137 en la segunda tanda del día; CB-126 a CB-130 en la primera; el día antes: CB-120, CB-124 y CB-125)
 
@@ -217,7 +217,11 @@ Registrar aves se abre desde un galpón vacío con el botón **Registrar aves**;
 
 ## 6. Galpones → pestañas del galpón
 
-Pestañas: Producción, Alimento, Ambiental, Sanitario, Equipos, Pesajes, Resumen semanal, Rentabilidad (solo quien ve dinero) y Estadísticas. El Recolector solo ve Producción.
+**Cómo se ve** (19 dic): franja verde con un solo botón principal, **Registrar aves**, y **Opciones** (Galpones y finca, Importar Excel, Visitas, Lotes anteriores y «Ver…» de cada lote que ya salió). Debajo, las tarjetas de los galpones y una tarjeta del galpón elegido con **Aves, Semana de vida, Línea y Sale**, más el botón **Acciones del lote** (Editar datos, Cambiar para qué están, Cambiar o programar la salida, Trasladar y Vender aves).
+
+Las pestañas van en 5 grupos, y lo de cada grupo sale debajo: **Producción**; **Alimento**; **Sanidad** (Sanitario); **Galpón** (Ambiental, Equipos, Pesajes); **Informes** (Resumen semanal, Rentabilidad —solo quien ve dinero—, Estadísticas, Análisis). El Recolector solo ve Producción.
+
+En Producción queda a la vista **Registrar día**; **Metas, Configurar galpón e Importar Excel** están en **Opciones**. Ya no está el botón repetido «Registrar este día» dentro de «Lo de hoy».
 
 ### 6.1 Producción → Registrar día
 
@@ -373,6 +377,7 @@ Una fila por semana. Las semanas se cuentan desde la entrada en levante y desde 
 ## 7. Huevos de la finca y Ventas de la finca (aves)
 
 - **Huevos de la finca:** el saldo de huevo por tamaño = lo puesto por todos los galpones (también los lotes cerrados) − lo vendido.
+  - **Cómo se ve** (19 dic): franja verde con 3 cifras (Disponibles, Puestos, Vendidos); gráfica **Huevos puestos** por **Días** (últimos 30 con registro), **Semanas** (12) o **Meses** (12), que incluye lo importado; gráfica **Por tamaño** (puestos y vendidos) con lo que hay en bodega de cada uno; y **Lo que ha puesto cada galpón** con barras y porcentaje.
 - **Ventas de la finca** (solo quien ve dinero): ventas y encargos de huevo de toda la finca, por tamaño.
   - Cada cliente puede tener precio propio o contrato. El precio de una venta es el del cliente (si su contrato rige en esa fecha) o, si no, el de la finca.
   - Cada venta puede recibir pagos parciales.
@@ -648,6 +653,7 @@ Pestañas: Producción, Ambiental, Sanitario, Ventas, Finanzas, Equipos y Estad�
 - **Espera a la información de la finca** (CB-62; solo aves ponedoras): si a la finca le falta la ubicación o un galpón, sale **"Completa la información de la finca primero"**, dice qué falta y trae el botón **Datos de la finca** (Dueño y Administrador). A los demás les dice que avisen al Dueño o al Administrador. Una finca que ya tiene alimento o lotes no se bloquea.
 - **Sin alimento** (CB-82 y CB-96; aves): si la finca no tiene ningún alimento activo, la pestaña Alimento (de la finca y de cada galpón) es una **pantalla completa**, con el mismo estilo de Galpones sin alimento: ícono, **"Aún no hay alimento registrado"**, "Registra el primer alimento para seguir con los lotes" y el botón grande **Registrar alimento**, que abre la misma ventana de + Tipo de alimento. Quien no puede crear alimento lee "Avisa al Administrador o Zootecnista para que registre el alimento", sin botón. Con un alimento activo vuelve la pantalla normal.
   - Si la finca tiene alimentos, pero todos desactivados, cuenta como sin alimento. En Alimento de la finca sale además **Ver los alimentos desactivados**, para volver a activarlos.
+- **Pestañas de Alimento** (19 dic): Alimentos en tarjetas con sus nutrientes en cifras grandes; Consumos con barras y el historial por mes; Bodega con tarjetas de existencias y los movimientos en línea de tiempo; Programa como línea de tiempo por fases; Balance con barras frente al requerimiento.
 - Bodega, tipos de alimento y consumo de cada galpón o corral. El consumo vigente se descuenta solo cada día.
 - **+ Alimento** (CB-127; antes "+ Tipo de alimento"; en toda la app, lo que era un "tipo de alimento" ahora es un **alimento**): en aves se usa aunque la finca no tenga lotes, y solo lo ven Administrador, Zootecnista y Asesor (CB-63); el Operario ve la lista sin botones para crear, editar o borrar. Ya **no hay campo Nombre del alimento**: el **Nombre completo (con la marca) \*** se escribe en un solo campo (ej.: "Soya Postura Gallina Feliz") y sale en toda la app. El **Tipo** se elige entre los tipos del programa de alimentación de la finca y **no rellena el nombre**. Cada tipo tiene su **color fijo** en toda la app (lista de alimentos, bodega, consumos activos, programa y sugerencia), igual en todas las fincas. Si ya hay un alimento con el mismo nombre completo, avisa y deja guardar si se toca de nuevo. Campos: nombre completo, tipo, proteína, grasa, calcio, fósforo, **Energía metabolizable (kcal/kg)** (CB-34; opcional; 0 o negativo no guarda), precio por bulto (solo quien ve dinero) y peso del bulto. La lista de alimentos muestra los nutrientes: "Proteína 16,5 % · Calcio 4 % · … · EM 2.750 kcal/kg". La EM todavía no entra al balance nutricional.
 - **Página de Alimento de la finca (aves)** (rediseño): arriba, franja verde con los botones **+ Consumo**, **+ Entrada** y **+ Alimento** (según el rol). Pestañas: **Inicio**, Alimentos, Consumos, Bodega y entradas, Programa de alimentación y Balance.
@@ -737,6 +743,7 @@ Pestañas: Producción, Ambiental, Sanitario, Ventas, Finanzas, Equipos y Estad�
 
 **Finanzas** (Administrador, Contador, Asesor)
 - **Cómo se ve** (19 dic): franja verde con el título y los botones **Registrar costo** y **Registrar venta**, las 4 cifras grandes (Ventas, Costos, Utilidad, Margen) montadas sobre la franja, y debajo las pestañas, los filtros y las tablas.
+- **Proveedores** (19 dic, pestaña nueva; «Con quién sale más barato»): junta todas las compras de la finca, sin importar la fecha, y compara el **último precio de cada proveedor** por cada cosa: insumos, vacunas y fármacos del Inventario (por ml, g, dosis o unidad), alimento de todas las especies (por kg), aves y pollitos (por ave) y vacunaciones pagadas sin inventario (por ave). Arriba dice qué proveedor es el más barato en más cosas; abajo, cada producto del más barato al más caro, y lo comprado a un solo proveedor. No compara gastos sueltos ni medicaciones sin inventario (no tienen cantidad). Lo mismo se reconoce por el nombre. El aviso al guardar sale también al crear un lote de pollo y en las entradas de alimento de cerdos y pollo.
 - **General:** Ventas, Costos, Utilidad = ventas − costos, Margen = utilidad ÷ ventas × 100, la utilidad mes a mes y el costo por huevo de cada galpón.
 - **Costos:** arriba, «En qué se va la plata»: solo las categorías con gasto, de mayor a menor, con barra y porcentaje; al tocar una se filtra la tabla. Ventas tiene lo mismo («De dónde entra la plata»). Categorías: Pollitas/Lechones/Pollitos (compra de animales), Alimento, Servicios públicos, Mano de obra, Mantenimiento, Sanitario, Equipos, las categorías de Inventario que tengan compras (CB-123: Fármacos, Desinfectantes, Empaque, Insumos generales o las propias) y Otro. **Sanitario** queda para vacunaciones, tratamientos y desinfecciones registrados en los galpones. Los costos generales de la finca se reparten entre los lotes.
 - **Ventas:**
