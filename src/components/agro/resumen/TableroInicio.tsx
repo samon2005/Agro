@@ -312,7 +312,7 @@ export function ContenidoInicio({ d, finca, fincas, nombre, avisos, pestanas, es
   return (
     <>
       <EntradaResumen nombre={nombre} lugar={[finca.nombre, finca.municipio].filter(Boolean).join(' · ')}
-        frase={frase} boton={boton} cifras={cifras} alertas={alertas} pestanas={pestanas} avisos={avisos} />
+        frase={frase} boton={boton} onEditarFinca={p.configurarFinca ? onEditarFinca : undefined} cifras={cifras} alertas={alertas} pestanas={pestanas} avisos={avisos} />
 
       <div className="my-8"><Atajos especies={especies} /></div>
 

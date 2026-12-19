@@ -16,6 +16,8 @@ interface Props {
   /** Lo que pasa hoy, en una frase */
   frase: string
   boton: { texto: string; href: string } | null
+  /** Solo para quien configura la finca */
+  onEditarFinca?: () => void
   cifras: CifraEntrada[]
   alertas: AlertaBandeja[]
   /** Las pestañas por especie, en las fincas que tienen varias */
@@ -43,7 +45,7 @@ function saludo() {
 }
 
 /** La entrada del Resumen: saludo, el botón del día, las cifras grandes y lo que hay que atender. */
-export default function EntradaResumen({ nombre, lugar, frase, boton, cifras, alertas, pestanas, avisos }: Props) {
+export default function EntradaResumen({ nombre, lugar, frase, boton, onEditarFinca, cifras, alertas, pestanas, avisos }: Props) {
   const [todas, setTodas] = useState(false)
   const lista = [...alertas].sort((a, b) => ORDEN[a.nivel] - ORDEN[b.nivel])
   const vistas = todas ? lista : lista.slice(0, 3)
@@ -67,12 +69,20 @@ export default function EntradaResumen({ nombre, lugar, frase, boton, cifras, al
               <h1 className="mt-4 text-3xl font-bold tracking-tight text-white md:text-[2.75rem] md:leading-tight">{saludo()}{nombre ? <>, <span className="text-yema-400">{conMayuscula(nombre)}</span></> : ''}</h1>
               <p className="mt-1.5 text-base text-green-100/90">{frase}</p>
             </div>
-            {boton && (
-              <Link href={boton.href} className="group inline-flex h-12 items-center gap-3 rounded-full bg-yema-400 pr-2 pl-6 text-sm font-semibold text-tinta shadow-lg shadow-black/20 hover:bg-yema-300">
-                {boton.texto}
-                <span aria-hidden className="flex size-8 items-center justify-center rounded-full bg-tinta text-yema-400 transition-transform group-hover:translate-x-0.5">→</span>
-              </Link>
-            )}
+            <div className="flex flex-wrap items-center gap-2">
+              {onEditarFinca && (
+                <button type="button" onClick={onEditarFinca}
+                  className="inline-flex h-12 items-center gap-2 rounded-full bg-white/10 px-5 text-sm font-semibold text-white ring-1 ring-white/25 transition-colors hover:bg-white/20">
+                  <Ic n="ubicacion" className="size-4 text-yema-400" /> Editar finca
+                </button>
+              )}
+              {boton && (
+                <Link href={boton.href} className="group inline-flex h-12 items-center gap-3 rounded-full bg-yema-400 pr-2 pl-6 text-sm font-semibold text-tinta shadow-lg shadow-black/20 hover:bg-yema-300">
+                  {boton.texto}
+                  <span aria-hidden className="flex size-8 items-center justify-center rounded-full bg-tinta text-yema-400 transition-transform group-hover:translate-x-0.5">→</span>
+                </Link>
+              )}
+            </div>
           </div>
         </div>
 

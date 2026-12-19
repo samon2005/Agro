@@ -218,7 +218,7 @@ Registrar aves se abre desde un galpón vacío con el botón **Registrar aves**;
 ## 6. Galpones → pestañas del galpón
 
 **Cómo se ve** (19 dic): franja verde con **Registrar aves** y las tarjetas de los galpones montadas encima. Los demás botones van en **desplegables por categoría** (si a una categoría le queda una sola opción, sale como botón normal):
-- Arriba: **Finca** (Galpones y finca, Visitas) y **Datos** (Importar Excel, Lotes anteriores).
+- Arriba: **Editar galpones** (abre solo los galpones: nombre, medida y agregar; los datos de la finca ya no se editan desde aquí), **Visitas** y **Datos** (Importar Excel, Lotes anteriores). Los datos de la finca se editan con **Editar finca** en el Resumen (junto a «Registrar el día», para quien configura la finca) o en el menú de la cuenta → Datos de la finca.
 - En la tarjeta del galpón (Aves, Semana de vida, Línea, Sale): **Datos del lote** (Editar datos, Cambiar para qué están) y **Movimientos** (Programar o cambiar la salida, Trasladar, Vender aves).
 - Secciones: **Producción** (Producción, Resumen semanal, Pesajes), **Alimento**, **Cuidado** (Sanitario, Ambiental, Equipos) e **Informes** (Rentabilidad —solo quien ve dinero—, Estadísticas, Análisis). La categoría abierta queda en verde con el nombre de la sección. El Recolector solo ve Producción.
 

@@ -295,8 +295,10 @@ export default function AvesPonedorasPage() {
               <Ic n="mas" className="size-4" /> Registrar aves
             </button>
           )}
-          <MenuGrupo estilo="franja" icono="ajustes" texto="Finca" acciones={[
-            manejarLotes && { texto: 'Galpones y finca', icono: 'ajustes', onClick: () => setModalFinca(true) },
+          <MenuGrupo estilo="franja" icono="ajustes" texto="Editar galpones" acciones={[
+            manejarLotes && { texto: 'Editar galpones', icono: 'ajustes', onClick: () => setModalFinca(true) },
+          ]} />
+          <MenuGrupo estilo="franja" icono="desinfeccion" texto="Visitas" acciones={[
             !soloProduccion && { texto: 'Visitas', icono: 'desinfeccion', onClick: () => setModalVisitas(true) },
           ]} />
           <MenuGrupo estilo="franja" icono="diario" texto="Datos" acciones={[
@@ -582,6 +584,7 @@ export default function AvesPonedorasPage() {
       />
 
       <EditarFincaModal
+        soloGalpones
         open={modalFinca}
         onClose={() => setModalFinca(false)}
         finca={fincaActual}

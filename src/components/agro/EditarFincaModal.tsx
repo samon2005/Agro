@@ -50,6 +50,8 @@ interface Props {
   onUpdated: () => void
   /** Se llama después de borrar la finca, para que la pantalla se recargue */
   onDeleted?: () => void
+  /** Desde Galpones: solo los galpones, sin los datos de la finca */
+  soloGalpones?: boolean
 }
 
 /** Cómo se nombra cada especie al mostrar lo que produce la finca. */
@@ -66,7 +68,7 @@ const CLIMAS = [
   { value: 'paramo', label: 'Páramo (> 3.000 msnm)' },
 ]
 
-export default function EditarFincaModal({ open, onClose, finca, onUpdated, onDeleted }: Props) {
+export default function EditarFincaModal({ open, onClose, finca, onUpdated, onDeleted, soloGalpones }: Props) {
   const supabase = createClient()
   const [loading, setLoading] = useState(false)
   const [form, setForm] = useState({
@@ -214,6 +216,23 @@ export default function EditarFincaModal({ open, onClose, finca, onUpdated, onDe
     toast.success('Datos de la finca guardados')
     onUpdated()
     onClose()
+  }
+
+  if (soloGalpones) {
+    return (
+      <Dialog open={open} onOpenChange={v => !v && onClose()}>
+        <DialogContent className="max-h-[90vh] max-w-lg overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle><Ic n="ajustes" /> Editar galpones</DialogTitle>
+            <p className="text-sm text-gray-500">Los lugares fijos donde entran las aves. Agrega uno cuando se construya, o corrige su nombre o su medida.</p>
+          </DialogHeader>
+          <GalponesFinca fincaId={finca.id} especie="aves_ponedoras" onCambio={onUpdated} />
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={onClose}>Cerrar</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    )
   }
 
   return (
