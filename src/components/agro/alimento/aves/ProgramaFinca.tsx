@@ -11,6 +11,8 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog'
 import { Ic } from '@/components/ui/icon'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
+import { ChevronDownIcon } from 'lucide-react'
 import {
   LINEAS_PONEDORAS, cargarLineasReferencia, cargarReferencia, lineasDeLaFinca, referenciaParaLinea, semanaDeVida,
   type FilaReferencia, type LineaReferencia,
@@ -209,24 +211,36 @@ export default function ProgramaFinca({ fincaId, lotes, onCambio }: Props) {
 
   const activos = lotes.filter(l => l.estado !== 'finalizado' && l.estado !== 'vendido')
   const lineas = lineasDeLaFinca(fincaActual?.lineas_geneticas, activos.map(l => l.linea_genetica))
-  const lineaActual = lineas.includes(linea) ? linea : lineas[0] ?? ''
-
+  
   const recargar = useCallback(async () => { setProgramas(await cargarLineasReferencia(createClient(), fincaId)) }, [fincaId])
   useEffect(() => { recargar() }, [recargar])
 
   if (!programas) return <Card><CardContent className="py-6 text-sm text-gray-400">Cargando programas…</CardContent></Card>
 
   const deLote = (l: LoteAves) => asignados[l.id] ?? l.referencia_id ?? ''
+  const oficiales = programas.filter(p => !p.finca_id)
+  const guiaDe = (x: string) => referenciaParaLinea(oficiales, x)
+  // A la vista, solo las líneas con un programa activo; lo demás queda en Otras Guías
+  const conPrograma = activos.filter(deLote).map(g => LINEAS_PONEDORAS.find(x => guiaDe(x)?.id === deLote(g)) ?? g.linea_genetica)
+  const conAves = activos.map(g => g.linea_genetica)
+  const principales = [...new Set((conPrograma.some(Boolean) ? conPrograma : conAves.some(Boolean) ? conAves : lineas).filter((x): x is string => Boolean(x)))]
+  const lineaActual = linea || principales[0] || lineas[0] || ''
+  const pestanas = principales.includes(lineaActual) || !lineaActual ? principales : [...principales, lineaActual]
+  const otrasLineas = LINEAS_PONEDORAS.filter(x => !pestanas.includes(x) && guiaDe(x))
   const galpones = activos.filter(l => l.linea_genetica === lineaActual)
-  const oficial = referenciaParaLinea(programas.filter(p => !p.finca_id), lineaActual)
+  const oficial = guiaDe(lineaActual)
   // Los programas de esta línea: su guía, los de la finca y lo que estén usando sus galpones
   const opciones = programas.filter(p => p.id === oficial?.id || p.finca_id || galpones.some(g => deLote(g) === p.id))
-  const enUso = new Set(galpones.map(deLote).filter(Boolean))
+  const enUso = new Set(activos.map(deLote).filter(Boolean))
   const visto = opciones.find(p => p.id === elegido) ?? opciones.find(p => enUso.has(p.id)) ?? opciones[0] ?? null
+  const aLaVista = opciones.filter(p => enUso.has(p.id) || p.id === visto?.id)
+  const otrosProgramas = opciones.filter(p => !aLaVista.includes(p))
+  const galponesDe = visto ? activos.filter(g => deLote(g) === visto.id) : []
+  const ver = (x: string, programa = '') => { setLinea(x); setElegido(programa); setActivando(false) }
   // Los gramos salen de la tabla semanal: la del programa o, si es propio, la de la guía de la línea
   const tablaId = visto ? (visto.finca_id ? visto.basada_en ?? oficial?.id ?? visto.id : visto.id) : null
   const hoy = hoyLocal()
-  const aqui = galpones.filter(g => visto && deLote(g) === visto.id && g.fecha_nacimiento)
+  const aqui = galponesDe.filter(g => g.fecha_nacimiento)
     .map(g => ({ nombre: g.nombre, vida: semanaDeVida(g.fecha_nacimiento!, hoy) ?? 0 }))
 
   async function activar() {
@@ -289,8 +303,8 @@ export default function ProgramaFinca({ fincaId, lotes, onCambio }: Props) {
     <div className="space-y-4">
       {/* Línea genética */}
       <div className="flex flex-wrap gap-2" role="tablist">
-        {lineas.map(x => (
-          <button key={x} role="tab" aria-selected={x === lineaActual} onClick={() => { setLinea(x); setElegido(''); setActivando(false) }}
+        {pestanas.map(x => (
+          <button key={x} role="tab" aria-selected={x === lineaActual} onClick={() => ver(x)}
             className={cn('rounded-2xl border px-5 py-3 text-left transition-colors', x === lineaActual ? 'border-green-700 bg-green-700 text-white' : 'border-gray-200 bg-white text-gray-700 hover:border-green-600')}>
             <span className="block text-lg font-semibold leading-tight">{x}</span>
             <span className={cn('block text-xs', x === lineaActual ? 'text-green-100' : 'text-gray-400')}>
@@ -298,6 +312,21 @@ export default function ProgramaFinca({ fincaId, lotes, onCambio }: Props) {
             </span>
           </button>
         ))}
+        {otrasLineas.length + otrosProgramas.length > 0 && (
+          <DropdownMenu>
+            <DropdownMenuTrigger className="inline-flex items-center gap-2 rounded-2xl border border-dashed border-gray-300 bg-white px-5 py-3 font-semibold text-gray-600 hover:border-green-600 hover:text-tinta">
+              Otras Guías <ChevronDownIcon className="size-4 opacity-60" />
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="start" className="w-64 rounded-2xl p-1.5">
+              {otrosProgramas.map(p => (
+                <DropdownMenuItem key={p.id} onClick={() => ver(lineaActual, p.id)} className="cursor-pointer rounded-xl px-3 py-2.5 text-sm">{nombrePrograma(p)}</DropdownMenuItem>
+              ))}
+              {otrasLineas.map(x => (
+                <DropdownMenuItem key={x} onClick={() => ver(x)} className="cursor-pointer rounded-xl px-3 py-2.5 text-sm">Guía {x}</DropdownMenuItem>
+              ))}
+            </DropdownMenuContent>
+          </DropdownMenu>
+        )}
       </div>
 
       <section className="superficie space-y-4 rounded-3xl p-5 md:p-6">
@@ -306,7 +335,7 @@ export default function ProgramaFinca({ fincaId, lotes, onCambio }: Props) {
               <p className="text-xl font-semibold text-gray-900">{visto ? nombrePrograma(visto) : 'Sin programa para esta línea'}</p>
               <p className="text-sm text-gray-500">
                 {visto && enUso.has(visto.id)
-                  ? <><span className="mr-1.5 rounded-full bg-green-600 px-2.5 py-0.5 text-xs font-semibold text-white">Activo</span>{galpones.filter(g => deLote(g) === visto.id).map(g => g.nombre).join(', ')}</>
+                  ? <><span className="mr-1.5 rounded-full bg-green-600 px-2.5 py-0.5 text-xs font-semibold text-white">Activo</span>{galponesDe.map(g => g.nombre).join(', ')}</>
                   : 'Solo de consulta: ningún galpón lo tiene activo.'}
               </p>
             </div>
@@ -318,9 +347,9 @@ export default function ProgramaFinca({ fincaId, lotes, onCambio }: Props) {
             )}
           </div>
 
-          {opciones.length > 1 && (
+          {aLaVista.length > 1 && (
             <div className="flex flex-wrap gap-1.5">
-              {opciones.map(p => (
+              {aLaVista.map(p => (
                 <button key={p.id} onClick={() => setElegido(p.id)} aria-pressed={p.id === visto?.id}
                   className={cn('rounded-full px-3 py-1.5 text-sm', p.id === visto?.id ? 'bg-gray-900 text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200')}>
                   {nombrePrograma(p)}{enUso.has(p.id) ? ' · activo' : ''}
