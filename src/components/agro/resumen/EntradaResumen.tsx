@@ -56,7 +56,7 @@ export default function EntradaResumen({ nombre, lugar, frase, boton, cifras, al
           <div aria-hidden className="pointer-events-none absolute inset-0 -z-10 max-md:overflow-x-clip">
             <div className="absolute -top-24 right-0 size-80 rounded-full bg-yema-400/15 blur-3xl" />
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/marca/engranja-simbolo-sobre-monte.svg" alt="" className="absolute right-0 -bottom-16 size-72 opacity-[0.1] motion-safe:animate-[spin_90s_linear_infinite] md:right-40 md:size-96" />
+            <img src="/marca/engranja-simbolo-sobre-monte.svg" alt="" className="absolute right-0 -bottom-16 size-72 opacity-[0.13] motion-safe:animate-[spin_24s_linear_infinite] md:right-40 md:size-96" />
           </div>
           {pestanas && <div className="mb-6">{pestanas}</div>}
           <div className="flex flex-wrap items-end justify-between gap-5">
