@@ -813,7 +813,7 @@ Pestañas: Producción, Ambiental, Sanitario, Ventas, Finanzas, Equipos y Estad�
 
 ## 13.1 Panel del equipo Engranja (/empresa)
 
-Solo para Samuel y José (19 dic). Para los demás la dirección no existe. Entra la cuenta que se enlaza a mano en la base; no basta con registrarse con el correo. Al iniciar sesión, el equipo llega a este panel; **Ir a la app** lleva al Resumen.
+Solo para Samuel y José (19 dic). Con otra cuenta sale «Esta cuenta no tiene acceso», con los botones **Cambiar de Cuenta** e **Ir a la App**. Entra la cuenta que se enlaza a mano en la base; no basta con registrarse con el correo. Al iniciar sesión, el equipo llega a este panel; **Ir a la app** lleva al Resumen.
 - **Resumen:** fincas creadas, activas en 7 días, aves, prospectos abiertos, embudo, próximos pasos y metas.
 - **Fincas:** todas las de la app, de consulta, con dueño, aves, personas y último registro. Se anota su estado (Sin clasificar, Cliente, Piloto, De prueba, Inactiva) y notas.
 - **Prospectos:** persona, finca, celular (abre WhatsApp), correo, municipio, especie, animales, etapa (Nuevo, Contactado, Demostración, Propuesta, Ganado, Perdido), próximo paso, fecha y responsable.

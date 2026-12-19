@@ -1,7 +1,8 @@
-import { notFound, redirect } from 'next/navigation'
+import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import { dbGenerico } from '@/lib/especiesConfig'
 import PanelEmpresa from '@/components/agro/empresa/PanelEmpresa'
+import SinAcceso from '@/components/agro/empresa/SinAcceso'
 
 export const metadata = { title: 'Equipo Engranja' }
 
@@ -11,7 +12,7 @@ export default async function EmpresaPage() {
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) redirect('/login')
   const { data: esEquipo } = await dbGenerico(supabase).rpc('es_equipo_engranja')
-  // Para quien no es del equipo la página no existe
-  if (esEquipo !== true) notFound()
+  // Con otra cuenta abierta se ofrece cambiarla; los datos igual los cierra la base
+  if (esEquipo !== true) return <SinAcceso correo={user.email ?? ''} />
   return <PanelEmpresa />
 }
