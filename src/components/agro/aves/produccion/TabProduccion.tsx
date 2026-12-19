@@ -2,6 +2,7 @@
 
 import { PlegableMovil } from '@/components/ui/plegable-movil'
 import type { MetasLote } from '@/lib/registroAves'
+import { MenuGrupo } from '@/components/ui/menu-grupo'
 import { Widget, Cuadricula, ANCHO, AccionWidget } from '@/components/ui/widgets/Widget'
 import { Anillo, BarraMeta, Cifra, MiniBarras, TextoEstado } from '@/components/ui/widgets/Medidores'
 import { CalendarioMes } from '@/components/ui/widgets/Calendario'
@@ -677,19 +678,11 @@ export default function TabProduccion({ loteActual, onLoteUpdated, onLoteDeleted
           {/* CB-14 y CB-102: las metas propias del lote, a la vista. Antes se escondían
               mientras el lote estaba en levante (estado "preparacion"), que es justo
               cuando se registran las aves; ahora salen con cualquier lote. */}
-          <Button onClick={() => setMetasOpen(true)} variant="outline">
-            <Ic n="meta" /> Metas
-          </Button>
-          {manejarLotes && (
-            <Button onClick={() => setConfigOpen(true)} variant="outline">
-              <Ic n="ajustes" /> Configurar galpón
-            </Button>
-          )}
-          {manejarLotes && onImportarExcel && (
-            <Button onClick={onImportarExcel} variant="outline" title="Cargar días viejos desde el Excel de registro">
-              <Ic n="diario" /> Importar Excel
-            </Button>
-          )}
+          <MenuGrupo icono="ajustes" texto="Configurar" className="h-9" acciones={[
+            { texto: 'Metas', icono: 'meta', onClick: () => setMetasOpen(true) },
+            manejarLotes && { texto: 'Configurar galpón', icono: 'ajustes', onClick: () => setConfigOpen(true) },
+            manejarLotes && onImportarExcel && { texto: 'Importar Excel', icono: 'diario', onClick: onImportarExcel },
+          ]} />
           {!enPostura && !cerrado && loteActual.proposito !== 'venta_levante' && (
             <Button
               onClick={abrirInicioPostura}

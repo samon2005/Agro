@@ -8,7 +8,7 @@ import { useFinca } from '@/components/agro/FincaProvider'
 import { cn } from '@/lib/utils'
 import { SelectorUnidades, type Unidad } from '@/components/ui/widgets/Selector'
 import FranjaSeccion from '@/components/ui/widgets/FranjaSeccion'
-import { BotonAccion } from '@/components/ui/boton-accion'
+import { MenuGrupo } from '@/components/ui/menu-grupo'
 import { BandejaAlertas } from '@/components/ui/widgets/Alertas'
 import CrearLoteModal from '@/components/agro/aves/CrearLoteModal'
 import LotesAnterioresModal from '@/components/agro/aves/LotesAnterioresModal'
@@ -62,6 +62,13 @@ const TABS: { id: Tab; label: string; icon: NombreIcono }[] = [
   { id: 'estadisticas', label: 'Estadísticas', icon: 'grafica' },
   // Todo el lote: mejor y peor mes, mortalidad frente a la guía, gráficas, con filtro de tiempo
   { id: 'analisis', label: 'Análisis', icon: 'idea' },
+]
+
+const GRUPOS_TABS: { label: string; icon: NombreIcono; ids: Tab[] }[] = [
+  { label: 'Producción', icon: 'tendencia', ids: ['produccion', 'semanal', 'pesajes'] },
+  { label: 'Alimento', icon: 'alimento', ids: ['alimento'] },
+  { label: 'Cuidado', icon: 'vacuna', ids: ['sanitario', 'ambiental', 'equipos'] },
+  { label: 'Informes', icon: 'grafica', ids: ['rentabilidad', 'estadisticas', 'analisis'] },
 ]
 
 const fechaLarga = (f: string) => new Date(f + 'T00:00:00').toLocaleDateString('es-CO', { day: 'numeric', month: 'short', year: 'numeric' })
@@ -288,10 +295,14 @@ export default function AvesPonedorasPage() {
               <Ic n="mas" className="size-4" /> Registrar aves
             </button>
           )}
-          {manejarLotes && <BotonFranja icono="diario" texto="Importar Excel" onClick={() => setImportarPara('nuevo')} />}
-          {!soloProduccion && cerrados.length > 0 && <BotonFranja icono="agenda" texto={`Lotes anteriores (${cerrados.length})`} onClick={() => setVerAnteriores(true)} />}
-          {!soloProduccion && <BotonFranja icono="desinfeccion" texto="Visitas" onClick={() => setModalVisitas(true)} />}
-          {manejarLotes && <BotonFranja icono="ajustes" texto="Galpones y finca" onClick={() => setModalFinca(true)} />}
+          <MenuGrupo estilo="franja" icono="ajustes" texto="Finca" acciones={[
+            manejarLotes && { texto: 'Galpones y finca', icono: 'ajustes', onClick: () => setModalFinca(true) },
+            !soloProduccion && { texto: 'Visitas', icono: 'desinfeccion', onClick: () => setModalVisitas(true) },
+          ]} />
+          <MenuGrupo estilo="franja" icono="diario" texto="Datos" acciones={[
+            manejarLotes && { texto: 'Importar Excel', icono: 'diario', onClick: () => setImportarPara('nuevo') },
+            !soloProduccion && cerrados.length > 0 && { texto: `Lotes anteriores (${cerrados.length})`, icono: 'agenda', onClick: () => setVerAnteriores(true) },
+          ]} />
         </>}
       />
 
@@ -384,12 +395,16 @@ export default function AvesPonedorasPage() {
             ))}
           </dl>
           {!esCerrado(loteActual) && (manejarLotes || puedeVerCostos) && (
-            <div className="mt-4 grid grid-cols-2 gap-2 border-t border-gray-100 pt-4 sm:grid-cols-3 xl:grid-cols-5">
-              {manejarLotes && <BotonAccion icono="editar" texto="Editar datos del lote" onClick={() => setEditarRegistro(true)} />}
-              {manejarLotes && <BotonAccion icono="ciclo" texto="Cambiar para qué están" onClick={() => setAccionLote('proposito')} />}
-              {manejarLotes && <BotonAccion icono="calendario" texto={loteActual.fecha_salida_programada ? 'Cambiar la salida' : 'Programar salida'} onClick={() => setCambiarSalida(true)} />}
-              {manejarLotes && <BotonAccion icono="flecha" texto="Trasladar a otro galpón" onClick={() => setAccionLote('traslado')} />}
-              {puedeVerCostos && <BotonAccion icono="recibo" texto="Vender aves" onClick={() => setVenderAves(true)} />}
+            <div className="mt-4 flex flex-wrap gap-2 border-t border-gray-100 pt-4">
+              <MenuGrupo icono="editar" texto="Datos del lote" acciones={[
+                manejarLotes && { texto: 'Editar datos del lote', icono: 'editar', onClick: () => setEditarRegistro(true) },
+                manejarLotes && { texto: 'Cambiar para qué están', icono: 'ciclo', onClick: () => setAccionLote('proposito') },
+              ]} />
+              <MenuGrupo icono="flecha" texto="Movimientos" acciones={[
+                manejarLotes && { texto: loteActual.fecha_salida_programada ? 'Cambiar la salida' : 'Programar salida', icono: 'calendario', onClick: () => setCambiarSalida(true) },
+                manejarLotes && { texto: 'Trasladar a otro galpón', icono: 'flecha', onClick: () => setAccionLote('traslado') },
+                puedeVerCostos && { texto: 'Vender aves', icono: 'recibo', onClick: () => setVenderAves(true) },
+              ]} />
             </div>
           )}
         </section>
@@ -437,17 +452,15 @@ export default function AvesPonedorasPage() {
         <>
           {/* Tab bar */}
           <div className="space-y-5">
-            {/* Todas las secciones del galpón, cada una con su ícono */}
-            <div className="superficie grid grid-cols-3 gap-1 rounded-3xl p-1.5 sm:grid-cols-5 xl:grid-cols-10">
-              {tabsVisibles.map(tab => {
-                const activo = activeTab === tab.id
+            {/* Las secciones del galpón, por categorías */}
+            <div className="superficie grid grid-cols-4 gap-1 rounded-3xl p-1.5 sm:flex sm:w-fit sm:flex-wrap">
+              {GRUPOS_TABS.map(g => {
+                const tabs = g.ids.flatMap(id => tabsVisibles.filter(t => t.id === id))
+                const elegida = tabs.find(t => t.id === activeTab)
                 return (
-                  <button key={tab.id} type="button" onClick={() => setActiveTab(tab.id)} aria-pressed={activo}
-                    className={cn('flex min-w-0 flex-col items-center gap-1.5 rounded-2xl px-1 py-2.5 text-center text-xs leading-tight font-semibold transition-colors',
-                      activo ? 'bg-monte text-white' : 'text-gray-600 hover:bg-gray-100 hover:text-tinta')}>
-                    <Ic n={tab.icon} className={cn('size-5', activo ? 'text-yema-400' : 'text-monte')} />
-                    {tab.label}
-                  </button>
+                  <MenuGrupo key={g.label} estilo="seccion" icono={g.icon} activa={Boolean(elegida)}
+                    texto={elegida && tabs.length > 1 ? elegida.label : g.label}
+                    acciones={tabs.map(t => ({ texto: t.label, icono: t.icon, elegida: t.id === activeTab, onClick: () => setActiveTab(t.id) }))} />
                 )
               })}
             </div>
@@ -575,15 +588,5 @@ export default function AvesPonedorasPage() {
         onUpdated={() => { refetchFinca(); fetchLotes() }}
       />
     </div>
-  )
-}
-
-/** Una acción sobre la franja verde */
-function BotonFranja({ icono, texto, onClick }: { icono: NombreIcono; texto: string; onClick: () => void }) {
-  return (
-    <button type="button" onClick={onClick}
-      className="inline-flex h-11 items-center gap-2 rounded-full bg-white/10 px-4 text-sm font-semibold text-white ring-1 ring-white/25 transition-colors hover:bg-white/20">
-      <Ic n={icono} className="size-4 text-yema-400" /> {texto}
-    </button>
   )
 }
