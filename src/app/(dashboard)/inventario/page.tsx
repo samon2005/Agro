@@ -1,5 +1,6 @@
 'use client'
 
+import { necesitaContenido } from '@/lib/comparacionPrecios'
 import { Fragment, useEffect, useState, type ReactNode } from 'react'
 import { toast } from 'sonner'
 import { createClient } from '@/lib/supabase/client'
@@ -369,11 +370,12 @@ export default function InventarioPage() {
                         )}
                         <TableCell className={`font-semibold tabular-nums ${bajo || item.cantidad_actual < 0 ? 'text-red-600' : 'text-gray-900'}`}>
                           {Number(item.cantidad_actual).toLocaleString('es-CO', { maximumFractionDigits: 2 })} {item.unidad_medida ?? ''}
-                          {/* CB-133: el stock también se ve en contenido: «15 tarros · 15 litros» */}
+                          {/* CB-133 y CB-139: en envases y en contenido: «10 cajas · 3.000 cubetas» */}
                           {Number(item.contenido_envase) > 0 && item.contenido_unidad && !item.es_vacuna && (
-                            <span className="block text-xs font-normal text-gray-500">
-                              {(Number(item.cantidad_actual) * Number(item.contenido_envase)).toLocaleString('es-CO', { maximumFractionDigits: 2 })} {item.contenido_unidad}
-                            </span>
+                            <> · {(Number(item.cantidad_actual) * Number(item.contenido_envase)).toLocaleString('es-CO', { maximumFractionDigits: 2 })} {item.contenido_unidad}</>
+                          )}
+                          {!(Number(item.contenido_envase) > 0) && necesitaContenido(item.unidad_medida, !!item.es_vacuna) && (
+                            <span className="block text-xs font-normal text-amber-700">Falta cuánto trae cada envase</span>
                           )}
                           {/* CB-130: la vacuna se controla en dosis, no solo en frascos */}
                           {item.es_vacuna && Number(item.dosis_por_unidad) > 0 && item.unidad_medida !== 'dosis' && (

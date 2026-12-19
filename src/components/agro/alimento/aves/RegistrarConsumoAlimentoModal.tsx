@@ -302,6 +302,15 @@ export default function RegistrarConsumoAlimentoModal({
                 {avesActuales <= 0 && <p className="text-xs text-gray-600">El galpón no tiene aves: no se puede pasar a g por ave.</p>}
               </>
             )}
+            {gramosGuia != null && (form.modo === 'g_ave' || avesActuales > 0) && (
+              <p className="text-xs text-gray-600">
+                La guía dice {gramosGuia.toLocaleString('es-CO', { maximumFractionDigits: 1 })} g por ave.{' '}
+                <button type="button" className="font-medium text-green-800 hover:underline"
+                  onClick={() => form.modo === 'g_ave'
+                    ? set('g_ave', String(Math.round(gramosGuia * 10) / 10))
+                    : set('alimento_kg', String(Math.round(gramosGuia * avesActuales / 100) / 10))}>Usar</button>
+              </p>
+            )}
             <MensajeGuia gAve={gAve} guia={gramosGuia} semana={referencia.size > 0 ? semanaGuia : null} sinGuia={datosLote?.id === loteDestino && !datosLote.referencia_id} />
             <p className="text-xs text-gray-400">
               Es el total del galpón por día. En Horarios de alimentación decides cómo se raciona.

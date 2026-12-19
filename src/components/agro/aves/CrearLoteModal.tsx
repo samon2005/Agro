@@ -23,6 +23,7 @@ import { avisoDeAves } from '@/lib/comparacionPrecios'
 import { useFinca } from '@/components/agro/FincaProvider'
 import { leerConfigAves } from '@/lib/configAves'
 import { resumenDeGuia } from '@/lib/lineas'
+import { gramosGuiaEnSemana } from '@/lib/consumoGuia'
 import MensajeGuia from '@/components/agro/alimento/aves/MensajeGuia'
 import SugerenciaAlimento from '@/components/agro/alimento/aves/SugerenciaAlimento'
 import { agregarVacunaFinca, normalizarVacuna, useVacunasFinca } from '@/lib/vacunas'
@@ -266,10 +267,7 @@ export default function CrearLoteModal({ open, onClose, fincaId, galpones, ocupa
   // Lo que la guía dice que come un ave a la edad con que llega, para todo el galpón
   // CB-101: la misma regla de toda la app (16 semanas = semana 16; 113 días = semana 17)
   const semanaLlegada = fechaNacimiento ? semanaDeVida(fechaNacimiento, form.fecha_inicio) : null
-  const filaGuiaLlegada = semanaLlegada != null ? referencia.get(semanaLlegada) : undefined
-  const gramosGuia = filaGuiaLlegada?.consumo_min_g != null && filaGuiaLlegada?.consumo_max_g != null
-    ? (Number(filaGuiaLlegada.consumo_min_g) + Number(filaGuiaLlegada.consumo_max_g)) / 2
-    : filaGuiaLlegada?.consumo_min_g != null ? Number(filaGuiaLlegada.consumo_min_g) : null
+  const gramosGuia = gramosGuiaEnSemana(referencia, semanaLlegada)
   const consumoGuia = gramosGuia == null ? null : form.consumo_modo === 'g_ave' ? Math.round(gramosGuia * 10) / 10
     : aves > 0 ? Math.round((gramosGuia * aves) / 100) / 10 : null
   // El consumo en kg del galpón: directo, o g por ave × aves ÷ 1.000
@@ -576,7 +574,7 @@ export default function CrearLoteModal({ open, onClose, fincaId, galpones, ocupa
               </div>
               <div className="col-span-2">
                 <SugerenciaAlimento
-                  manual={{ fechaNacimiento, referenciaId: form.referencia_id || null, pesoG: Number(form.peso_llegada_g) > 0 ? Number(form.peso_llegada_g) : null, enPostura, nombre: 'este lote' }}
+                  manual={{ fechaNacimiento, referenciaId: form.referencia_id || null, linea, pesoG: Number(form.peso_llegada_g) > 0 ? Number(form.peso_llegada_g) : null, enPostura, nombre: 'este lote' }}
                   tipos={alimentos} elegidoId={form.alimento_id} onElegir={id => set('alimento_id', id)}
                 />
               </div>
@@ -606,7 +604,7 @@ export default function CrearLoteModal({ open, onClose, fincaId, galpones, ocupa
                 <p className="text-xs text-gray-500">
                   {form.consumo_modo === 'g_ave' && consumoKg != null && consumoKg > 0 && <>= <strong>{consumoKg.toLocaleString('es-CO', { maximumFractionDigits: 2 })} kg/día</strong> para {aves.toLocaleString('es-CO')} aves. </>}
                   {form.consumo_modo === 'kg' && gAveConsumo != null && <>= <strong>{gAveConsumo.toLocaleString('es-CO', { maximumFractionDigits: 1 })} g por ave</strong> para {aves.toLocaleString('es-CO')} aves. </>}
-                  {consumoGuia != null && !form.consumo && <>La guía dice {gramosGuia!.toLocaleString('es-CO', { maximumFractionDigits: 1 })} g por ave. <button type="button" className="font-medium text-green-800 hover:underline" onClick={() => set('consumo', String(consumoGuia))}>Usar</button></>}
+                  {consumoGuia != null && <>La guía dice {gramosGuia!.toLocaleString('es-CO', { maximumFractionDigits: 1 })} g por ave. <button type="button" className="font-medium text-green-800 hover:underline" onClick={() => set('consumo', String(consumoGuia))}>Usar</button></>}
                 </p>
                 <MensajeGuia gAve={gAveConsumo} guia={gramosGuia} semana={referencia.size > 0 ? semanaLlegada : null} sinGuia={!!linea && !form.referencia_id} />
               </div>

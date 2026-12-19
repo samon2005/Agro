@@ -394,7 +394,12 @@ export default function RegistrarInventarioModal({ open, onClose, fincaId, categ
                       </SelectContent>
                     </Select>
                   </div>
-                  <p className="text-xs text-blue-800">Cuánto trae un {unidad ? unidad.replace(/s$/, '') : 'envase'}, para saber cuánto cuesta cada {contenidoUnidad === 'litros' ? 'ml' : contenidoUnidad === 'kg' ? 'g' : contenidoUnidad} y comparar proveedores.</p>
+                  <p className="text-xs text-blue-800">Cuánto trae cada envase, para saber cuánto cuesta cada {contenidoUnidad === 'litros' ? 'ml' : contenidoUnidad === 'kg' ? 'g' : contenidoUnidad === 'unidades' ? 'unidad' : ['cubetas', 'bandejas', 'bolsas'].includes(contenidoUnidad) ? contenidoUnidad.slice(0, -1) : contenidoUnidad} y comparar proveedores.</p>
+                  {cant > 0 && Number(contenido) > 0 && (
+                    <p className="text-xs font-medium text-gray-800">
+                      {cant.toLocaleString('es-CO')} {unidad} · {(cant * Number(contenido)).toLocaleString('es-CO', { maximumFractionDigits: 2 })} {contenidoUnidad}
+                    </p>
+                  )}
                 </div>
               )}
 

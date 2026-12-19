@@ -19,7 +19,7 @@ interface Props {
   /** Galpón que ya existe: de él salen la edad, el programa y el último peso */
   loteId?: string
   /** Aves que se están registrando (todavía no hay galpón): sus datos vienen del formulario */
-  manual?: { fechaNacimiento: string | null; referenciaId: string | null; pesoG: number | null; enPostura?: boolean; nombre?: string }
+  manual?: { fechaNacimiento: string | null; referenciaId: string | null; linea?: string; pesoG: number | null; enPostura?: boolean; nombre?: string }
   tipos: TipoAlimento[]
   /** Alimento elegido hoy, para marcarlo */
   elegidoId?: string
@@ -73,6 +73,14 @@ export default function SugerenciaAlimento({ loteId, manual, tipos, elegidoId, o
   const sug = lista.length && fechaNac
     ? faseSugerida(lista, { vida, enPostura: !!enPostura, fechaNacimiento: fechaNac, posturas: filas.filter(f => f.etapa === 'postura').map(f => f.posturaPct), pesoG })
     : null
+  // CB-138: si no puede sugerir por falta de guía o de programa, lo dice en vez de dejar el hueco
+  const sinGuia = loteId ? actual != null && !actual.referencia_id : !!manual?.linea && !manual.referenciaId
+  const sinPrograma = !!referenciaId && fases?.id === referenciaId && lista.length === 0
+  if (sinGuia || sinPrograma) return (
+    <p className="rounded-lg border border-gray-200 bg-gray-50 p-3 text-xs text-gray-600">
+      {sinGuia ? 'Esta línea no tiene guía' : 'La guía de esta línea no trae programa de alimentación'}: no se puede sugerir el alimento.
+    </p>
+  )
   if (!sug) return null
 
   // Si la fase cambia por peso y el último peso ya lo alcanzó, le toca la siguiente
