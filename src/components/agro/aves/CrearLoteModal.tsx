@@ -32,6 +32,7 @@ import { PROPOSITOS, type Proposito } from '@/lib/lotesAves'
 import {
   LLEGADAS, EDAD_TIPICA, DESCRIPCION_PROPOSITO, metasParaGuardarLote, metasSugeridas, recordatoriosDelLote, type Llegada,
 } from '@/lib/registroAves'
+import ProgramaDelGalpon from '@/components/agro/alimento/aves/ProgramaDelGalpon'
 import SelectorReferencia from './referencias/SelectorReferencia'
 import { usePermisos, useVerDinero } from '@/components/agro/RolProvider'
 
@@ -149,6 +150,8 @@ export default function CrearLoteModal({ open, onClose, fincaId, galpones, ocupa
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, galponInicialId, fincaId])
 
+  // Al crear un programa de la finca, el selector de guías vuelve a leer la lista
+  const [programasCreados, setProgramasCreados] = useState(0)
   const referencia = useReferencia(form.referencia_id)
   const { vacunas: vacunasFinca, guardada: listaGuardada } = useVacunasFinca(fincaId)
   // CB-85: quien define el esquema agrega aquí mismo una vacuna que no está en la lista
@@ -511,9 +514,13 @@ export default function CrearLoteModal({ open, onClose, fincaId, galpones, ocupa
                 </Select>
                 {form.linea_genetica === OTRA && <Input className="mt-1" placeholder="Nombre de la línea" value={form.linea_otra} onChange={e => set('linea_otra', e.target.value)} />}
               </div>
-              <SelectorReferencia key={plantillaAplicada} fincaId={fincaId} lineaGenetica={linea} value={form.referencia_id}
-                onChange={v => set('referencia_id', v)} seguirLinea={plantillaAplicada === 0}
+              <SelectorReferencia key={`${plantillaAplicada}-${programasCreados}`} fincaId={fincaId} lineaGenetica={linea} value={form.referencia_id}
+                onChange={v => set('referencia_id', v)} seguirLinea={plantillaAplicada === 0 && programasCreados === 0}
                 etiqueta="Guía para comparar" ayuda="La guía de la línea o la tabla propia de la finca: así se compara lo esperado con lo real." />
+              <div className="col-span-2">
+                <ProgramaDelGalpon fincaId={fincaId} lineaGenetica={linea} value={form.referencia_id}
+                  onChange={v => set('referencia_id', v)} onCreado={() => setProgramasCreados(n => n + 1)} />
+              </div>
               <div className="col-span-2">
                 <LoNormalDeLaLinea referenciaId={form.referencia_id || null} aves={aves || null} />
               </div>

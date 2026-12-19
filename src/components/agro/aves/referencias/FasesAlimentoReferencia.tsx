@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { Ic } from '@/components/ui/icon'
-import { CATEGORIAS_FASE, CATEGORIA_FASE_LABEL, cargarFases, type CategoriaFase, type FaseAlimento } from '@/lib/programaAlimento'
+import { CATEGORIAS_FASE, nombreEtapa, cargarFases, type CategoriaFase, type FaseAlimento } from '@/lib/programaAlimento'
 
 interface Props {
   lineaId: string
@@ -31,8 +31,12 @@ interface Borrador {
   peso: string
   posturaMin: string
   bajoPico: string
+  gramos: string
   notas: string
 }
+
+/** La opción «Otra» del tipo: la etapa la escribe la finca */
+const OTRA = '__otra'
 
 const texto = (v: number | null) => (v == null ? '' : String(Number(v)))
 
@@ -40,7 +44,7 @@ function aBorrador(f: FaseAlimento): Borrador {
   return {
     id: f.id, nombre: f.nombre, categoria: f.categoria,
     desde: texto(f.desde_semana), hasta: texto(f.hasta_semana), peso: texto(f.peso_cambio_g),
-    posturaMin: texto(f.postura_min), bajoPico: texto(f.bajo_pico), notas: f.notas ?? '',
+    posturaMin: texto(f.postura_min), bajoPico: texto(f.bajo_pico), gramos: texto(f.consumo_g), notas: f.notas ?? '',
   }
 }
 
@@ -102,8 +106,12 @@ export default function FasesAlimentoReferencia({ lineaId, editable, onGuardadas
     const num = (s: string) => (s.trim() === '' ? null : Number(s.replace(',', '.')))
     const filas = []
     for (const [i, b] of borrador.entries()) {
+      // Una etapa escrita a mano que ya existe en el sistema se guarda como la del sistema
+      const escrita = b.categoria === OTRA ? '' : b.categoria.trim()
+      const etapa = CATEGORIAS_FASE.find(c => c.t.toLowerCase() === escrita.toLowerCase())?.v ?? escrita
+      if (!etapa) { toast.error(`Fase ${i + 1}: escribe el nombre de la etapa`); return }
       const fila = {
-        linea_id: lineaId, orden: i + 1, nombre: b.nombre.trim(), categoria: b.categoria,
+        linea_id: lineaId, orden: i + 1, nombre: b.nombre.trim() || nombreEtapa(etapa), categoria: etapa, consumo_g: num(b.gramos),
         desde_semana: num(b.desde), hasta_semana: num(b.hasta), peso_cambio_g: num(b.peso),
         postura_min: num(b.posturaMin), bajo_pico: num(b.bajoPico), notas: b.notas.trim() || null,
       }
@@ -145,7 +153,9 @@ export default function FasesAlimentoReferencia({ lineaId, editable, onGuardadas
   }
 
   if (lista == null) return null
-  const conConsumo = !!consumoDeFase && lista.some(f => consumoDeFase(f) != null)
+  // Los gramos de la fase mandan; si no tiene, lo que diga la guía
+  const gramosDe = (f: FaseAlimento) => (f.consumo_g != null ? `${Number(f.consumo_g).toLocaleString('es-CO')} g` : consumoDeFase?.(f) ?? null)
+  const conConsumo = lista.some(f => gramosDe(f) != null)
 
   return (
     <div className="space-y-2">
@@ -173,7 +183,7 @@ export default function FasesAlimentoReferencia({ lineaId, editable, onGuardadas
                     <th className="px-2 py-1.5 text-left font-medium">Tipo</th>
                     <th className="px-2 py-1.5 text-left font-medium">Semanas</th>
                     <th className="px-2 py-1.5 text-left font-medium">Cambia por</th>
-                    {conConsumo && <th className="px-2 py-1.5 text-left font-medium">Guía: g por ave al día</th>}
+                    {conConsumo && <th className="px-2 py-1.5 text-left font-medium">Gramos por ave al día</th>}
                     <th className="px-2 py-1.5 text-left font-medium">Nota</th>
                   </tr>
                 </thead>
@@ -188,10 +198,10 @@ export default function FasesAlimentoReferencia({ lineaId, editable, onGuardadas
                           {hoy && <span className="ml-1.5 rounded-full bg-green-600 px-1.5 py-0.5 text-[10px] font-semibold text-white">Hoy</span>}
                           {sigue && <span className="ml-1.5 rounded-full bg-gray-200 px-1.5 py-0.5 text-[10px] font-medium text-gray-600">Sigue</span>}
                         </td>
-                        <td className="px-2 py-1.5 text-gray-600">{CATEGORIA_FASE_LABEL[f.categoria]}</td>
+                        <td className="px-2 py-1.5 text-gray-600">{nombreEtapa(f.categoria)}</td>
                         <td className="px-2 py-1.5 whitespace-nowrap text-gray-600">{semanasDeFase(f)}</td>
                         <td className="px-2 py-1.5 text-gray-600">{cambiaPorDeFase(f)}</td>
-                        {conConsumo && <td className="px-2 py-1.5 whitespace-nowrap text-gray-600">{consumoDeFase!(f) ?? '—'}</td>}
+                        {conConsumo && <td className="px-2 py-1.5 whitespace-nowrap text-gray-600">{gramosDe(f) ?? '—'}</td>}
                         <td className="px-2 py-1.5 whitespace-pre-line text-gray-500">{f.notas}</td>
                       </tr>
                     )
@@ -232,17 +242,25 @@ export default function FasesAlimentoReferencia({ lineaId, editable, onGuardadas
                   <Campo className="col-span-2" etiqueta="Tipo">
                     <select
                       className="h-9 w-full rounded-md border border-gray-200 bg-white px-2 text-sm"
-                      value={b.categoria}
+                      value={CATEGORIAS_FASE.some(c => c.v === b.categoria) ? b.categoria : OTRA}
                       onChange={e => cambiar(i, 'categoria', e.target.value)}
                     >
                       {CATEGORIAS_FASE.map(c => <option key={c.v} value={c.v}>{c.t}</option>)}
+                      <option value={OTRA}>Otra (escribirla)</option>
                     </select>
+                    {!CATEGORIAS_FASE.some(c => c.v === b.categoria) && (
+                      <Input className="mt-1 h-9 text-sm" placeholder="Nombre de la etapa" maxLength={40}
+                        value={b.categoria === OTRA ? '' : b.categoria} onChange={e => cambiar(i, 'categoria', e.target.value || OTRA)} />
+                    )}
                   </Campo>
                   <Campo etiqueta="Desde la semana" ayuda={esPostura ? 'Solo si la fase va por la edad del ave.' : 'Semana de vida en que empieza.'}>
                     <Input className="h-9 text-sm" inputMode="numeric" value={b.desde} onChange={e => cambiar(i, 'desde', e.target.value)} />
                   </Campo>
                   <Campo etiqueta="Hasta la semana" ayuda={esPostura ? 'Solo si la fase va por la edad del ave.' : 'Semana de vida en que termina.'}>
                     <Input className="h-9 text-sm" inputMode="numeric" value={b.hasta} onChange={e => cambiar(i, 'hasta', e.target.value)} />
+                  </Campo>
+                  <Campo className="col-span-2" etiqueta="Gramos por ave al día" ayuda="Lo que debe comer cada ave en esta fase. Si lo dejas vacío, se usa la guía.">
+                    <Input className="h-9 text-sm" inputMode="decimal" value={b.gramos} onChange={e => cambiar(i, 'gramos', e.target.value)} />
                   </Campo>
                   {!esPostura ? (
                     <Campo className="col-span-2" etiqueta="Peso de cambio (g)" ayuda="Si el ave llega a este peso, pasa a la fase siguiente aunque no haya llegado la semana.">
@@ -273,7 +291,7 @@ export default function FasesAlimentoReferencia({ lineaId, editable, onGuardadas
           <div className="flex flex-wrap justify-between gap-2">
             <Button
               type="button" variant="outline" size="sm"
-              onClick={() => setBorrador(prev => [...(prev ?? []), { nombre: '', categoria: 'postura', desde: '', hasta: '', peso: '', posturaMin: '', bajoPico: '', notas: '' }])}
+              onClick={() => setBorrador(prev => [...(prev ?? []), { nombre: '', categoria: 'postura', desde: '', hasta: '', peso: '', posturaMin: '', bajoPico: '', gramos: '', notas: '' }])}
             >
               <Ic n="mas" /> Agregar fase
             </Button>

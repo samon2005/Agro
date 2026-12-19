@@ -12,7 +12,7 @@ import Link from 'next/link'
 import { semanasDeFase } from '@/components/agro/aves/referencias/FasesAlimentoReferencia'
 import { useResumenSemanal } from '@/lib/useResumenSemanal'
 import {
-  alimentoSirveParaFase, cargarFases, colorDeTipo, faseSugerida, CATEGORIA_FASE_LABEL, CATEGORIAS_ALIMENTO_AVES, type FaseAlimento,
+  alimentoSirveParaFase, cargarFases, colorDeTipo, faseSugerida, nombreEtapa, CATEGORIAS_ALIMENTO_AVES, type FaseAlimento,
 } from '@/lib/programaAlimento'
 import type { Database } from '@/types/database'
 
@@ -205,7 +205,7 @@ export default function ProgramaAlimentacion({ lote: loteProp, consumoKgDia, ali
             {sirve === false && alimento && (
               <p className="rounded-lg bg-amber-50 px-3 py-2 text-amber-800">
                 <Ic n="aviso" /> Está comiendo <strong>{alimento.nombre}</strong> ({CATEGORIA_ALIMENTO[alimento.tipo_alimento_categoria ?? ''] ?? 'sin fase'}),
-                pero a esta edad le corresponde {CATEGORIA_FASE_LABEL[sugerida!.fase.categoria].toLowerCase()}. Posible cambio de alimento.
+                pero a esta edad le corresponde {nombreEtapa(sugerida!.fase.categoria).toLowerCase()}. Posible cambio de alimento.
               </p>
             )}
             {sugerida?.notaPeso && <p className="rounded-lg bg-blue-50 px-3 py-2 text-blue-800"><Ic n="bascula" /> {sugerida.notaPeso}</p>}

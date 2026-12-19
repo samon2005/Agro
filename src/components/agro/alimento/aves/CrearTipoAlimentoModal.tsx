@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useEffect } from 'react'
-import { CATEGORIAS_ALIMENTO_AVES, CATEGORIA_FASE_LABEL, cargarTiposDelPrograma, type CategoriaFase } from '@/lib/programaAlimento'
+import { CATEGORIAS_ALIMENTO_AVES, nombreEtapa, cargarTiposDelPrograma, type CategoriaFase } from '@/lib/programaAlimento'
 import { toast } from 'sonner'
 import { avisarCambioRegistro } from '@/lib/registroFinca'
 import { createClient } from '@/lib/supabase/client'
@@ -63,7 +63,7 @@ export default function CrearTipoAlimentoModal({ open, onClose, fincaId, tipoExi
   }, [open, fincaId])
   // El tipo que ya tenía (por ejemplo «Levante» de antes) no se pierde al editar
   const opcionesTipo = [
-    ...tiposPrograma.map(v => ({ value: v as string, label: CATEGORIA_FASE_LABEL[v] })),
+    ...tiposPrograma.map(v => ({ value: v as string, label: nombreEtapa(v) })),
     ...(tipoExistente?.tipo_alimento_categoria && !tiposPrograma.includes(tipoExistente.tipo_alimento_categoria as CategoriaFase)
       ? [{ value: tipoExistente.tipo_alimento_categoria, label: CATEGORIA_LABEL[tipoExistente.tipo_alimento_categoria] ?? tipoExistente.tipo_alimento_categoria }] : []),
   ]

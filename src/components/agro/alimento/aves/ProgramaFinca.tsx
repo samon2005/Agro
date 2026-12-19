@@ -15,7 +15,7 @@ import {
   LINEAS_PONEDORAS, cargarLineasReferencia, cargarReferencia, lineasDeLaFinca, referenciaParaLinea, semanaDeVida,
   type FilaReferencia, type LineaReferencia,
 } from '@/lib/referencias'
-import { CATEGORIA_FASE_LABEL, cargarFases, colorDeTipo, type FaseAlimento } from '@/lib/programaAlimento'
+import { nombreEtapa, cargarFases, colorDeTipo, type FaseAlimento } from '@/lib/programaAlimento'
 import FasesAlimentoReferencia, { cambiaPorDeFase } from '@/components/agro/aves/referencias/FasesAlimentoReferencia'
 import { hoyLocal } from '@/lib/fechas'
 import { cn } from '@/lib/utils'
@@ -34,6 +34,8 @@ const nombrePrograma = (l: LineaReferencia) => (l.finca_id ? l.nombre : `Guía $
 
 /** g por ave al día que dice la guía en las semanas de la fase */
 function consumoDe(f: FaseAlimento, tabla: Map<number, FilaReferencia>): string | null {
+  // Los gramos que la finca puso en la fase mandan sobre la tabla
+  if (f.consumo_g != null) return `${Number(f.consumo_g).toLocaleString('es-CO')}`
   if (f.desde_semana == null) return null
   const valores: number[] = []
   for (let s = f.desde_semana; s <= (f.hasta_semana ?? 120); s++) {
@@ -73,7 +75,7 @@ function VistaPrograma({ programaId, tablaId, aqui }: { programaId: string; tabl
             <div className="space-y-3 p-4">
               <div className="flex items-start justify-between gap-2">
                 <p className="text-base font-semibold leading-tight text-gray-900">{f.nombre}</p>
-                <span className={cn('shrink-0 rounded-full px-2.5 py-0.5 text-xs font-medium', color.chip)}>{CATEGORIA_FASE_LABEL[f.categoria]}</span>
+                <span className={cn('shrink-0 rounded-full px-2.5 py-0.5 text-xs font-medium', color.chip)}>{nombreEtapa(f.categoria)}</span>
               </div>
               <div>
                 <p className="text-xs uppercase tracking-wide text-gray-400">{f.desde_semana == null ? 'Se define por' : f.hasta_semana == null ? 'Desde la semana' : 'Semanas'}</p>

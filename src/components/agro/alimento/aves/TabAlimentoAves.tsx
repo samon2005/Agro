@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { todasLasFilas } from '@/lib/todasLasFilas'
 import { createClient } from '@/lib/supabase/client'
 import { useRol, usePermisos } from '@/components/agro/RolProvider'
@@ -34,6 +34,7 @@ import { fijo } from '@/lib/numeros'
 import { consumoDefinido, diaMes, leerVigencias, DIAS_AVISO_CONSUMO } from '@/lib/vigenciaConsumo'
 import { sumarDias } from '@/lib/cierreSemanal'
 import PantallaVacia from '@/components/agro/comun/PantallaVacia'
+import ResumenAlimento, { type BloqueResumen } from './ResumenAlimento'
 
 type LoteAves = Database['public']['Tables']['lotes_aves']['Row']
 type ProduccionDiaria = Database['public']['Tables']['produccion_diaria_aves']['Row']
@@ -56,6 +57,8 @@ interface Props {
   modo?: 'finca' | 'galpon'
   /** Avisa que cambió el alimento o el consumo del galpón, para refrescarlo */
   onLoteCambiado?: () => void
+  /** En la finca: la cabeza de la página (la franja), que aquí se llena con los botones */
+  cabeza?: (acciones: ReactNode) => ReactNode
 }
 
 /** Un registro de consumo de cualquier galpón de la finca, para el movimiento de bultos. */
@@ -67,7 +70,7 @@ interface RegistroConsumoFinca {
   consumo_hasta: string | null
 }
 
-type SubTab = 'alimento' | 'inventario' | 'balance' | 'programa'
+type SubTab = 'resumen' | 'alimento' | 'consumos' | 'inventario' | 'balance' | 'programa'
 
 const DEFAULTS = {
   mant_proteina_g: 9, mant_calcio_g: 0.3, mant_fosforo_g: 0.25, mant_grasa_g: 1.5,
@@ -91,7 +94,7 @@ const NUTRIENTES = [
   { key: 'fosforo', label: 'Fósforo', pctKey: 'fosforo_pct' as const, mantKey: 'mant_fosforo_g' as const, prodKey: 'prod_fosforo_g' as const },
 ]
 
-export default function TabAlimentoAves({ lotes, fincaId: fincaDada, loteInicialId, modo = 'finca', onLoteCambiado }: Props) {
+export default function TabAlimentoAves({ lotes, fincaId: fincaDada, loteInicialId, modo = 'finca', onLoteCambiado, cabeza }: Props) {
   const enGalpon = modo === 'galpon'
   const supabase = createClient()
   const rol = useRol()
@@ -102,7 +105,7 @@ export default function TabAlimentoAves({ lotes, fincaId: fincaDada, loteInicial
   const [consumoDesdeFinca, setConsumoDesdeFinca] = useState(false)
   // CB-129: «Ver o ajustar el programa» desde el galpón llega aquí con ?tab=programa
   const [subTab, setSubTab] = useState<SubTab>(() =>
-    !enGalpon && typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('tab') === 'programa' ? 'programa' : 'alimento')
+    !enGalpon && typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('tab') === 'programa' ? 'programa' : enGalpon ? 'alimento' : 'resumen')
   const router = useRouter()
   const [loteId, setLoteId] = useState(
     loteInicialId && lotes.some(l => l.id === loteInicialId) ? loteInicialId : (lotes[0]?.id ?? '')
@@ -302,7 +305,7 @@ export default function TabAlimentoAves({ lotes, fincaId: fincaDada, loteInicial
     )
   }
 
-  if (loading) return <div className="space-y-3">{[...Array(3)].map((_, i) => <Skeleton key={i} className="h-16 w-full rounded-lg" />)}</div>
+  if (loading) return <div className="space-y-4">{cabeza?.(null)}{[...Array(3)].map((_, i) => <Skeleton key={i} className="h-16 w-full rounded-lg" />)}</div>
 
   const tiposActivos = tipos.filter(t => t.activo)
   const vacia = tiposActivos.length === 0 && !verDesactivados && subTab !== 'programa'
@@ -393,15 +396,98 @@ export default function TabAlimentoAves({ lotes, fincaId: fincaDada, loteInicial
         { id: 'balance', label: 'Balance' },
       ]
     : [
-        { id: 'alimento', label: 'Alimentos y consumos' },
-        { id: 'inventario', label: 'Inventario' },
+        { id: 'resumen', label: 'Inicio' },
+        { id: 'alimento', label: 'Alimentos' },
+        { id: 'consumos', label: 'Consumos' },
+        { id: 'inventario', label: 'Bodega y entradas' },
         { id: 'programa', label: 'Programa de alimentación' },
         // El balance es de un galpón con aves
         ...(lote ? [{ id: 'balance' as const, label: 'Balance' }] : []),
       ]
 
+  // ---- La cabeza de la página, en la finca: los tres registros siempre a la mano ----
+  const nuevoConsumo = () => { setConsumoEditar(null); setConsumoDesdeFinca(true); setModalConsumo(true) }
+  const nuevaEntrada = () => { setEntradaEditar(null); setModalEntrada(true) }
+  const nuevoAlimento = () => { setTipoEditar(null); setModalTipo(true) }
+  const puedeConsumo = editaConsumo && lotes.length > 0
+  const sinAlimento = tiposActivos.length === 0
+  const botonVidrio = 'h-11 rounded-full bg-white/10 px-5 font-semibold text-white ring-1 ring-white/25 hover:bg-white/20'
+  const acciones = vacia ? null : (
+    <>
+      {puedeConsumo && (
+        <Button onClick={nuevoConsumo} disabled={sinAlimento} className="h-11 rounded-full bg-yema-400 px-5 font-semibold text-tinta shadow-lg shadow-black/20 hover:bg-yema-300">
+          <Ic n="mas" /> Consumo
+        </Button>
+      )}
+      <Button onClick={nuevaEntrada} disabled={sinAlimento} className={botonVidrio}><Ic n="mas" /> Entrada</Button>
+      {editaConsumo && <Button onClick={nuevoAlimento} className={botonVidrio}><Ic n="mas" /> Alimento</Button>}
+    </>
+  )
+
+  // ---- Inicio: lo esencial de cada parte ----
+  const numero = (n: number, decimales = 1) => n.toLocaleString('es-CO', { maximumFractionDigits: decimales })
+  const bodega = alimentosEnBodega.map(s => {
+    const kgDia = lotes.filter(l => l.alimento_activo_id === s.tipo_alimento_id).reduce((suma, l) => suma + Number(l.consumo_activo_kg ?? 0), 0)
+    const dias = kgDia > 0 && s.bultos_disponibles > 0 ? Math.floor((s.bultos_disponibles * s.peso_bulto_kg) / kgDia) : null
+    return { ...s, kgDia, dias }
+  })
+  const galponesSinConsumo = lotes.filter(l => !consumosActivos.some(c => c.lote.id === l.id))
+  const bloques: BloqueResumen[] = enGalpon ? [] : [
+    {
+      titulo: 'Consumo', icono: 'alimento',
+      cifra: numero(consumosActivos.reduce((s, c) => s + c.kg, 0)), unidad: 'kg al día en toda la finca',
+      vacio: 'Ningún galpón tiene consumo registrado todavía.',
+      filas: [
+        ...consumosActivos.map(c => ({
+          clave: c.lote.id, nombre: c.lote.nombre,
+          nota: `${c.alimento}${c.gramosAve != null ? ` · ${fijo(c.gramosAve, 1)} g por gallina` : ''}`,
+          valor: c.hasta && c.hasta < hoyStr ? 'Venció' : `${numero(c.kg)} kg`, mal: !!c.hasta && c.hasta < hoyStr,
+        })),
+        ...galponesSinConsumo.map(l => ({ clave: l.id, nombre: l.nombre, nota: 'Sin consumo registrado', valor: 'Falta', mal: true })),
+      ],
+      detalle: 'Ver consumos e historial', onDetalle: () => setSubTab('consumos'),
+      accion: puedeConsumo ? { texto: 'Consumo', onClick: nuevoConsumo, disabled: sinAlimento } : undefined,
+    },
+    {
+      titulo: 'Bodega', icono: 'caja',
+      cifra: numero(bodega.reduce((s, b) => s + Math.max(0, b.bultos_disponibles), 0)), unidad: 'bultos disponibles',
+      vacio: 'No hay alimento en bodega. Registra una entrada para empezar.',
+      filas: bodega.map(b => ({
+        clave: b.tipo_alimento_id, nombre: b.nombre,
+        nota: b.bultos_entrados === 0 ? 'Sin entradas registradas' : b.dias != null ? `Alcanza ${b.dias} día${b.dias === 1 ? '' : 's'}` : b.bultos_disponibles <= 0 ? 'Se acabó' : 'Ningún galpón lo está comiendo',
+        valor: `${numero(Math.max(0, b.bultos_disponibles))} bultos`,
+        mal: b.bultos_disponibles <= 0 || (b.dias != null && b.dias <= 7),
+      })),
+      detalle: 'Ver entradas y movimiento', onDetalle: () => setSubTab('inventario'),
+      accion: { texto: 'Entrada', onClick: nuevaEntrada, disabled: sinAlimento },
+    },
+    {
+      titulo: 'Alimentos', icono: 'hoja',
+      cifra: String(tiposActivos.length), unidad: tiposActivos.length === 1 ? 'alimento registrado' : 'alimentos registrados',
+      vacio: 'Aún no has registrado ningún alimento.',
+      filas: tiposActivos.map(t => ({
+        clave: t.id, nombre: t.nombre,
+        nota: <ChipTipoAlimento categoria={t.tipo_alimento_categoria} />,
+        valor: t.proteina_bruta_pct != null ? `${fijo(Number(t.proteina_bruta_pct), 1)} % proteína` : '—',
+      })),
+      detalle: 'Ver alimentos y nutrientes', onDetalle: () => setSubTab('alimento'),
+      accion: editaConsumo ? { texto: 'Alimento', onClick: nuevoAlimento } : undefined,
+    },
+    {
+      titulo: 'Programa', icono: 'calendario',
+      cifra: String(lotes.length), unidad: lotes.length === 1 ? 'galpón con aves' : 'galpones con aves',
+      vacio: 'Cuando haya aves en los galpones, aquí sale su programa.',
+      filas: lotes.map(l => ({ clave: l.id, nombre: l.nombre, nota: l.linea_genetica ?? 'Sin línea genética', valor: `${numero(l.aves_actuales, 0)} aves` })),
+      detalle: 'Ver programa de alimentación', onDetalle: () => setSubTab('programa'),
+    },
+  ]
+
+  // El historial de consumos de toda la finca, del más nuevo al más viejo
+  const historialFinca = [...registrosFinca].sort((a, b) => b.fecha.localeCompare(a.fecha)).slice(0, 30)
+
   return (
     <div className="space-y-4">
+      {!enGalpon && cabeza?.(acciones)}
       {/* CB-96: sin alimento activo, la pestaña es una pantalla completa, como Galpones sin alimento */}
       {vacia && (
         <PantallaVacia icono="alimento" titulo="Aún no hay alimento registrado"
@@ -415,80 +501,64 @@ export default function TabAlimentoAves({ lotes, fincaId: fincaDada, loteInicial
         </PantallaVacia>
       )}
       {!vacia && (<>
-      <div className="flex items-center justify-between flex-wrap gap-2">
-        {/* En el general solo el balance se mira galpón por galpón */}
-        {!enGalpon && subTab === 'balance' ? (
-          <div className="flex items-center gap-2">
-            <span className="text-sm text-gray-500">Galpón:</span>
-            <select
-              className="text-sm border border-gray-200 rounded-lg px-2 py-1.5"
-              value={loteId || lote?.id}
-              onChange={e => setLoteId(e.target.value)}
-            >
+      {!enGalpon && (
+        <div className="superficie flex w-fit max-w-full gap-1 overflow-x-auto rounded-full p-1 [scrollbar-width:none]">
+          {subTabItems.map(item => (
+            <button key={item.id} type="button" onClick={() => setSubTab(item.id)}
+              className={cn('shrink-0 rounded-full px-4 py-2 text-sm font-semibold transition-colors', subTab === item.id ? 'bg-monte text-white' : 'text-gray-500 hover:bg-gray-100 hover:text-tinta')}>
+              {item.label}
+            </button>
+          ))}
+        </div>
+      )}
+
+      {!enGalpon && subTab === 'balance' && (
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <label className="flex items-center gap-2 text-sm text-gray-500">
+            Galpón:
+            <select className="h-9 rounded-full border border-gray-200 bg-white px-3 text-sm text-tinta" value={loteId || lote?.id} onChange={e => setLoteId(e.target.value)}>
               {lotes.map(l => <option key={l.id} value={l.id}>{l.nombre}</option>)}
             </select>
-          </div>
-        ) : <span />}
-        {subTab === 'alimento' ? (
-          enGalpon ? (
-            editaConsumo ? (
+          </label>
+          <Button variant="outline" className="rounded-full text-sm" onClick={() => setModalRequerimientos(true)}><Ic n="meta" /> Requerimientos</Button>
+        </div>
+      )}
+
+      {enGalpon && (
+        <>
+          <div className="flex items-center justify-end flex-wrap gap-2">
+            {subTab === 'balance' ? (
+              <Button variant="outline" className="text-sm" onClick={() => setModalRequerimientos(true)}><Ic n="meta" /> Requerimientos</Button>
+            ) : editaConsumo ? (
               <Button
                 className="bg-green-700 hover:bg-green-800 text-white text-sm"
-                disabled={tiposActivos.length === 0}
-                title={tiposActivos.length === 0 ? 'Primero crea el alimento en Alimento (menú de arriba)' : undefined}
+                disabled={sinAlimento}
+                title={sinAlimento ? 'Primero crea el alimento en Alimento (menú de arriba)' : undefined}
                 onClick={() => { setConsumoEditar(null); setConsumoDesdeFinca(false); setModalConsumo(true) }}
               >
                 + Registrar consumo
               </Button>
-            ) : <span />
-          ) : (
-            <div className="flex flex-wrap gap-2">
-              {editaConsumo && lotes.length > 0 && (
-                <Button
-                  className="bg-green-700 hover:bg-green-800 text-white text-sm"
-                  disabled={tiposActivos.length === 0}
-                  title={tiposActivos.length === 0 ? 'Primero crea un alimento' : undefined}
-                  onClick={() => { setConsumoEditar(null); setConsumoDesdeFinca(true); setModalConsumo(true) }}
-                >
-                  + Agregar consumo
-                </Button>
-              )}
-              {editaConsumo && (
-                <Button variant="outline" className="text-sm" onClick={() => { setTipoEditar(null); setModalTipo(true) }}>
-                  + Alimento
-                </Button>
-              )}
-            </div>
-          )
-        ) : subTab === 'inventario' ? (
-          <Button
-            className="bg-green-700 hover:bg-green-800 text-white text-sm"
-            disabled={tiposActivos.length === 0}
-            title={tiposActivos.length === 0 ? 'Primero registra un alimento' : undefined}
-            onClick={() => { setEntradaEditar(null); setModalEntrada(true) }}
-          >
-            + Registrar entrada
-          </Button>
-        ) : subTab === 'programa' ? <span /> : (
-          <Button variant="outline" className="text-sm" onClick={() => setModalRequerimientos(true)}><Ic n="meta" /> Requerimientos</Button>
-        )}
-      </div>
-
+            ) : null}
+          </div>
       {/* Mini-tabs */}
-      <div className="flex flex-wrap gap-x-2 border-b border-gray-200 pb-0">
-        {subTabItems.map(item => (
-          <button
-            key={item.id}
-            onClick={() => setSubTab(item.id)}
-            className={cn(
-              'px-3 sm:px-4 py-2 text-sm font-medium border-b-2 -mb-px transition-colors',
-              subTab === item.id ? 'border-green-600 text-green-700' : 'border-transparent text-gray-500 hover:text-gray-700'
-            )}
-          >
-            {item.label}
-          </button>
-        ))}
-      </div>
+        <div className="flex flex-wrap gap-x-2 border-b border-gray-200 pb-0">
+          {subTabItems.map(item => (
+            <button
+              key={item.id}
+              onClick={() => setSubTab(item.id)}
+              className={cn(
+                'px-3 sm:px-4 py-2 text-sm font-medium border-b-2 -mb-px transition-colors',
+                subTab === item.id ? 'border-green-600 text-green-700' : 'border-transparent text-gray-500 hover:text-gray-700'
+              )}
+            >
+              {item.label}
+            </button>
+          ))}
+        </div>
+        </>
+      )}
+
+      {!enGalpon && subTab === 'resumen' && <ResumenAlimento bloques={bloques} />}
 
       {/* CB-64: el consumo que rige y hasta cuándo */}
       {enGalpon && subTab === 'alimento' && lote && consumoDelGalpon > 0 && (() => {
@@ -562,9 +632,9 @@ export default function TabAlimentoAves({ lotes, fincaId: fincaDada, loteInicial
       )}
 
       {!enGalpon && subTab === 'alimento' ? (
-        <Card>
+        <Card className="rounded-3xl pt-5">
           <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-semibold text-gray-700">Alimentos registrados</CardTitle>
+            <CardTitle className="text-lg font-bold text-tinta">Alimentos registrados</CardTitle>
             <p className="text-xs text-gray-400">El catálogo de la finca: cada galpón escoge de aquí lo que come, y las entradas de cada alimento se registran en Inventario.</p>
           </CardHeader>
           <CardContent className="p-0">
@@ -624,10 +694,10 @@ export default function TabAlimentoAves({ lotes, fincaId: fincaDada, loteInicial
         </Card>
       ) : null}
 
-      {!enGalpon && subTab === 'alimento' && (
-        <Card>
+      {!enGalpon && subTab === 'consumos' && (
+        <Card className="rounded-3xl pt-5">
           <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-semibold text-gray-700">Consumos activos</CardTitle>
+            <CardTitle className="text-lg font-bold text-tinta">Consumos activos</CardTitle>
             <p className="text-xs text-gray-400">
               Lo que come cada galpón hoy. El consumo y los horarios se manejan en la pestaña Alimento de cada galpón.
             </p>
@@ -682,7 +752,44 @@ export default function TabAlimentoAves({ lotes, fincaId: fincaDada, loteInicial
         </Card>
       )}
 
-      {subTab === 'alimento' && tiposActivos.length === 0 && (
+      {!enGalpon && subTab === 'consumos' && (
+        <Card className="rounded-3xl pt-5">
+          <CardHeader className="pb-2">
+            <CardTitle className="text-lg font-bold text-tinta">Historial de consumos</CardTitle>
+            <p className="text-xs text-gray-400">Los últimos 30 consumos registrados en los galpones.</p>
+          </CardHeader>
+          <CardContent className="p-0">
+            {historialFinca.length === 0 ? <p className="p-4 text-sm text-gray-400">Todavía no hay consumos registrados.</p> : (
+              <div className="max-h-[28rem] overflow-auto">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Fecha</TableHead>
+                      <TableHead>Galpón</TableHead>
+                      <TableHead>Alimento</TableHead>
+                      <TableHead className="text-right">Kg al día</TableHead>
+                      <TableHead>Rige hasta</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {historialFinca.map((r, i) => (
+                      <TableRow key={`${r.lote_id}-${r.fecha}-${i}`}>
+                        <TableCell className="py-2 text-sm whitespace-nowrap">{fmt(r.fecha)}</TableCell>
+                        <TableCell className="py-2 text-sm font-medium">{nombrePorLote.get(r.lote_id) ?? 'Galpón cerrado'}</TableCell>
+                        <TableCell className="py-2 text-sm text-gray-600">{r.tipo_alimento_id ? nombrePorTipo.get(r.tipo_alimento_id) ?? '—' : '—'}</TableCell>
+                        <TableCell className="py-2 text-right text-sm tabular-nums">{numero(r.alimento_kg)}</TableCell>
+                        <TableCell className="py-2 text-sm text-gray-600">{r.consumo_hasta ? fmt(r.consumo_hasta) : '—'}</TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      )}
+
+      {(subTab === 'alimento' || subTab === 'resumen') && tiposActivos.length === 0 && (
         <div className="px-4 py-3 rounded-lg border border-amber-200 bg-amber-50">
           <p className="text-sm font-semibold text-amber-800">Empieza por registrar un alimento</p>
           <p className="text-xs text-amber-700 mt-0.5">
@@ -728,7 +835,7 @@ export default function TabAlimentoAves({ lotes, fincaId: fincaDada, loteInicial
       {enGalpon && subTab === 'alimento' && (
           <Card>
             <CardHeader className="pb-2">
-              <CardTitle className="text-sm font-semibold text-gray-700">Consumo registrado</CardTitle>
+              <CardTitle className="text-lg font-bold text-tinta">Consumo registrado</CardTitle>
               <p className="text-xs text-gray-400">
                 Cada consumo rige desde su fecha hasta &quot;Rige hasta&quot;, o hasta que se registre otro antes.
               </p>
@@ -789,7 +896,7 @@ export default function TabAlimentoAves({ lotes, fincaId: fincaDada, loteInicial
             <div className="px-4 py-3 rounded-lg border border-amber-200 bg-amber-50">
               <p className="text-sm font-semibold text-amber-800">Primero registra un alimento</p>
               <p className="text-xs text-amber-700 mt-0.5">
-                El inventario se maneja por alimento: créalo en la pestaña Alimentos y consumos y vuelve aquí.
+                El inventario se maneja por alimento: créalo con el botón «Alimento» de arriba y vuelve aquí.
               </p>
             </div>
           )}
@@ -851,7 +958,7 @@ export default function TabAlimentoAves({ lotes, fincaId: fincaDada, loteInicial
 
           <Card>
             <CardHeader className="pb-2">
-              <CardTitle className="text-sm font-semibold text-gray-700">Movimiento de bultos</CardTitle>
+              <CardTitle className="text-lg font-bold text-tinta">Movimiento de bultos</CardTitle>
               <p className="text-xs text-gray-400">
                 Lo que entró a la finca y lo que se comieron los galpones, con los bultos que van quedando
                 {filtroTipo !== 'todos' ? ` de ${nombrePorTipo.get(filtroTipo) ?? 'este alimento'}` : ' entre todos los alimentos'}.
@@ -904,7 +1011,7 @@ export default function TabAlimentoAves({ lotes, fincaId: fincaDada, loteInicial
 
           <Card>
             <CardHeader className="pb-2">
-              <CardTitle className="text-sm font-semibold text-gray-700">Entradas de alimento</CardTitle>
+              <CardTitle className="text-lg font-bold text-tinta">Entradas de alimento</CardTitle>
               <p className="text-xs text-gray-400">
                 El alimento llega a la finca: de una entrada pueden comer varios galpones. Cada entrada queda como costo en Finanzas.
               </p>
@@ -1002,7 +1109,7 @@ export default function TabAlimentoAves({ lotes, fincaId: fincaDada, loteInicial
           {/* Balance nutricional */}
           <Card>
             <CardHeader className="pb-2">
-              <CardTitle className="text-sm font-semibold text-gray-700">Balance Nutricional del Día</CardTitle>
+              <CardTitle className="text-lg font-bold text-tinta">Balance Nutricional del Día</CardTitle>
               <p className="text-xs text-gray-400">
                 <strong>Requerimiento</strong> = lo que el ave necesita (mantenimiento + producción según % de postura).{' '}
                 <strong>Consumo registrado</strong> = lo que realmente comió, calculado del alimento consumido × su composición.

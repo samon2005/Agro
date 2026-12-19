@@ -672,9 +672,9 @@ export interface Database {
         Relationships: []
       }
       fases_alimento: {
-        Row: { id: string; linea_id: string; orden: number; nombre: string; categoria: 'iniciacion' | 'crecimiento' | 'desarrollo' | 'prepostura' | 'postura'; desde_semana: number | null; hasta_semana: number | null; peso_cambio_g: number | null; postura_min: number | null; bajo_pico: number | null; notas: string | null }
-        Insert: { id?: string; linea_id: string; orden: number; nombre: string; categoria: 'iniciacion' | 'crecimiento' | 'desarrollo' | 'prepostura' | 'postura'; desde_semana?: number | null; hasta_semana?: number | null; peso_cambio_g?: number | null; postura_min?: number | null; bajo_pico?: number | null; notas?: string | null }
-        Update: { id?: string; linea_id?: string; orden?: number; nombre?: string; categoria?: 'iniciacion' | 'crecimiento' | 'desarrollo' | 'prepostura' | 'postura'; desde_semana?: number | null; hasta_semana?: number | null; peso_cambio_g?: number | null; postura_min?: number | null; bajo_pico?: number | null; notas?: string | null }
+        Row: { id: string; linea_id: string; orden: number; nombre: string; categoria: string; desde_semana: number | null; hasta_semana: number | null; peso_cambio_g: number | null; postura_min: number | null; bajo_pico: number | null; notas: string | null; consumo_g: number | null }
+        Insert: { id?: string; linea_id: string; orden: number; nombre: string; categoria: string; desde_semana?: number | null; hasta_semana?: number | null; peso_cambio_g?: number | null; postura_min?: number | null; bajo_pico?: number | null; notas?: string | null; consumo_g?: number | null }
+        Update: { id?: string; linea_id?: string; orden?: number; nombre?: string; categoria?: string; desde_semana?: number | null; hasta_semana?: number | null; peso_cambio_g?: number | null; postura_min?: number | null; bajo_pico?: number | null; notas?: string | null; consumo_g?: number | null }
         Relationships: []
       }
       veterinarios: {

@@ -6,6 +6,7 @@ export type FaseAlimento = Database['public']['Tables']['fases_alimento']['Row']
 export type CategoriaFase = FaseAlimento['categoria']
 
 export const CATEGORIAS_FASE: { v: CategoriaFase; t: string }[] = [
+  { v: 'preinicio', t: 'Pre-inicio' },
   { v: 'iniciacion', t: 'Iniciación' },
   { v: 'crecimiento', t: 'Crecimiento' },
   { v: 'desarrollo', t: 'Desarrollo' },
@@ -15,11 +16,15 @@ export const CATEGORIAS_FASE: { v: CategoriaFase; t: string }[] = [
 
 export const CATEGORIA_FASE_LABEL = Object.fromEntries(CATEGORIAS_FASE.map(c => [c.v, c.t])) as Record<CategoriaFase, string>
 
+/** El nombre de una etapa: el del sistema o, si la finca la creó, tal como la escribió */
+export const nombreEtapa = (v: string) => CATEGORIA_FASE_LABEL[v] ?? v
+
 /**
  * CB-127: cada tipo de alimento tiene su color en toda la app (el mismo en todas las fincas).
  * `chip` es el sombreado suave (listas, bodega, consumos) y `barra` el color lleno (línea de tiempo del programa).
  */
 export const COLOR_TIPO_ALIMENTO: Record<string, { chip: string; barra: string }> = {
+  preinicio: { chip: 'bg-orange-100 text-orange-800', barra: 'bg-orange-400' },
   iniciacion: { chip: 'bg-amber-100 text-amber-800', barra: 'bg-amber-400' },
   crecimiento: { chip: 'bg-green-100 text-green-800', barra: 'bg-green-500' },
   desarrollo: { chip: 'bg-sky-100 text-sky-800', barra: 'bg-sky-500' },
@@ -34,12 +39,18 @@ export const colorDeTipo = (categoria: string | null | undefined) => (categoria 
  * (el de la referencia de sus galpones). Sin programa todavía, salen todos los tipos de fase.
  */
 export async function cargarTiposDelPrograma(supabase: SupabaseClient<Database>, fincaId: string): Promise<CategoriaFase[]> {
-  const { data: lotes } = await supabase.from('lotes_aves').select('referencia_id').eq('finca_id', fincaId).not('referencia_id', 'is', null)
-  const ids = [...new Set((lotes ?? []).map(l => l.referencia_id).filter((x): x is string => !!x))]
+  const [{ data: lotes }, { data: propios }] = await Promise.all([
+    supabase.from('lotes_aves').select('referencia_id').eq('finca_id', fincaId).not('referencia_id', 'is', null),
+    supabase.from('lineas_referencia').select('id').eq('finca_id', fincaId),
+  ])
+  // Los de los galpones y los programas que la finca creó
+  const ids = [...new Set([...(lotes ?? []).map(l => l.referencia_id), ...(propios ?? []).map(l => l.id)].filter((x): x is string => !!x))]
   if (ids.length === 0) return CATEGORIAS_FASE.map(c => c.v)
   const { data: fases } = await supabase.from('fases_alimento').select('categoria').in('linea_id', ids)
   const hay = new Set((fases ?? []).map(f => f.categoria))
-  const tipos = CATEGORIAS_FASE.map(c => c.v).filter(v => hay.has(v))
+  const delSistema = CATEGORIAS_FASE.map(c => c.v)
+  // Primero las del sistema, en su orden, y después las que creó la finca
+  const tipos = [...delSistema.filter(v => hay.has(v)), ...[...hay].filter(v => !delSistema.includes(v))]
   return tipos.length ? tipos : CATEGORIAS_FASE.map(c => c.v)
 }
 

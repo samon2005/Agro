@@ -6,7 +6,7 @@ import { hoyLocal } from '@/lib/fechas'
 import { semanaDeVida } from '@/lib/referencias'
 import { useResumenSemanal } from '@/lib/useResumenSemanal'
 import {
-  cargarFases, faseSugerida, CATEGORIA_FASE_LABEL, CATEGORIAS_ALIMENTO_AVES, type FaseAlimento,
+  cargarFases, faseSugerida, nombreEtapa, CATEGORIAS_ALIMENTO_AVES, type FaseAlimento,
 } from '@/lib/programaAlimento'
 import type { Database } from '@/types/database'
 import ChipTipoAlimento from './ChipTipoAlimento'
@@ -87,7 +87,7 @@ export default function SugerenciaAlimento({ loteId, manual, tipos, elegidoId, o
   const porPeso = !enPostura && sug.fase.peso_cambio_g != null && pesoG != null && pesoG >= Number(sug.fase.peso_cambio_g) && sug.siguiente != null
   const fase = porPeso ? sug.siguiente! : sug.fase
   const delTipo = tipos.filter(t => t.activo && t.tipo_alimento_categoria === fase.categoria)
-  const etiquetaTipo = CATEGORIA_FASE_LABEL[fase.categoria]
+  const etiquetaTipo = nombreEtapa(fase.categoria)
   const quien = nombre ? `este galpón` : 'estas aves'
   const edad = vida != null ? `aves de ${vida} semana${vida === 1 ? '' : 's'}${pesoG != null ? `, ${pesoReal && actual ? 'último peso' : 'peso'} ${Math.round(pesoG)} g` : ''}` : ''
 

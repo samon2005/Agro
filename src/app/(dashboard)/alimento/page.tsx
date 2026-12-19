@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { useFinca } from '@/components/agro/FincaProvider'
 import { useVerDinero } from '@/components/agro/RolProvider'
@@ -16,6 +16,7 @@ import { ESPECIES_FINCA, unaSolaEspecie, type EspecieFinca } from '@/lib/especie
 import { CONFIG_ESPECIES } from '@/lib/especiesConfig'
 import type { Database } from '@/types/database'
 import { Ic } from '@/components/ui/icon'
+import FranjaSeccion from '@/components/ui/widgets/FranjaSeccion'
 
 type LoteAves = Database['public']['Tables']['lotes_aves']['Row']
 type LoteSimple = { id: string; finca_id: string; nombre: string }
@@ -99,34 +100,32 @@ export default function AlimentoPage() {
   const conUbicacion = fincaConUbicacion(fincaActual)
   const esperaFinca = !fincaActual.registro_completo_en && !avesHay.empezada && !(conUbicacion && avesHay.galpones)
 
+  const cabeza = (acciones: ReactNode) => (
+    <div className="space-y-4">
+      <FranjaSeccion corta titulo="Alimento" acciones={acciones}
+        detalle={`${verDinero ? 'Consumo, bodega y costos' : 'Consumo y bodega'} de ${fincaActual.nombre}`} />
+      {/* Con una sola especie no hay entre qué elegir: la barra sobra */}
+      {!unaSolaEspecie(fincaActual.tipo_produccion) && (
+        <div className="superficie flex w-fit max-w-full gap-1 overflow-x-auto rounded-full p-1">
+          {ESPECIES_FINCA.filter(e => especies.includes(e.value)).map(esp => (
+            <button key={esp.value} onClick={() => setEspecieActiva(esp.value)}
+              className={cn('inline-flex shrink-0 items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold transition-colors',
+                especieActiva === esp.value ? 'bg-green-50 text-monte' : 'text-gray-500 hover:text-tinta')}>
+              <Ic n={esp.icon} className="size-4" /> {esp.label}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  )
+
   return (
-    <div className="p-4 md:p-8">
+    <div className="space-y-4 p-4 md:p-8">
       {modalFinca && (
         <EditarFincaModal open onClose={() => { setModalFinca(false); fetchLotes(true) }} finca={fincaActual} onUpdated={refetch} />
       )}
-      <div className="mb-6">
-        <h2 className="font-heading text-2xl md:text-3xl font-medium text-gray-900">Alimento
-        </h2>
-        <p className="text-gray-500 mt-1">
-          {verDinero ? 'Consumo, costos y balance nutricional' : 'Consumo y balance nutricional'}{especies.length > 1 ? ' por especie' : ''}
-        </p>
-      </div>
-
-      {/* Con una sola especie no hay entre qué elegir: la barra sobra */}
-      <div className={cn('flex gap-2 border-b border-gray-200 mb-6', unaSolaEspecie(fincaActual.tipo_produccion) && 'hidden')}>
-        {ESPECIES_FINCA.filter(e => especies.includes(e.value)).map(esp => (
-          <button
-            key={esp.value}
-            onClick={() => setEspecieActiva(esp.value)}
-            className={cn(
-              'inline-flex items-center gap-2 px-4 py-2.5 text-sm font-medium border-b-2 -mb-px transition-colors',
-              especieActiva === esp.value ? 'border-green-600 text-green-700' : 'border-transparent text-gray-500 hover:text-gray-700'
-            )}
-          >
-            <Ic n={esp.icon} className="size-4" /> {esp.label}
-          </button>
-        ))}
-      </div>
+      {/* En ponedoras la franja la pinta la pestaña, con sus botones */}
+      {!(especieActiva === 'aves_ponedoras' && !loadingLotes && !esperaFinca) && cabeza(null)}
 
       {especieActiva === 'aves_ponedoras' && (
         loadingLotes ? (
@@ -134,7 +133,7 @@ export default function AlimentoPage() {
         ) : esperaFinca ? (
           <FincaPrimero faltaUbicacion={!conUbicacion} faltanGalpones={!avesHay.galpones} onEditarFinca={() => setModalFinca(true)} />
         ) : (
-          <TabAlimentoAves key={loteInicial ?? 'todos'} modo="finca" fincaId={fincaActual.id} lotes={lotesAves} onLoteCambiado={() => fetchLotes(true)} loteInicialId={loteInicial} />
+          <TabAlimentoAves key={loteInicial ?? 'todos'} cabeza={cabeza} modo="finca" fincaId={fincaActual.id} lotes={lotesAves} onLoteCambiado={() => fetchLotes(true)} loteInicialId={loteInicial} />
         )
       )}
 
