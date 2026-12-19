@@ -811,6 +811,16 @@ Pestañas: Producción, Ambiental, Sanitario, Ventas, Finanzas, Equipos y Estad�
 
 ---
 
+## 13.1 Panel del equipo Engranja (/empresa)
+
+Solo para Samuel y José (19 dic). Para los demás la dirección no existe. Entra la cuenta que se enlaza a mano en la base; no basta con registrarse con el correo. Al iniciar sesión, el equipo llega a este panel; **Ir a la app** lleva al Resumen.
+- **Resumen:** fincas creadas, activas en 7 días, aves, prospectos abiertos, embudo, próximos pasos y metas.
+- **Fincas:** todas las de la app, de consulta, con dueño, aves, personas y último registro. Se anota su estado (Sin clasificar, Cliente, Piloto, De prueba, Inactiva) y notas.
+- **Prospectos:** persona, finca, celular (abre WhatsApp), correo, municipio, especie, animales, etapa (Nuevo, Contactado, Demostración, Propuesta, Ganado, Perdido), próximo paso, fecha y responsable.
+- **Plan 2027:** misión, visión, valores y metas con su avance. Lo cargado es un borrador para cambiar.
+
+---
+
 ## 14. Lo que depende de la fecha de hoy
 
 Se calcula con la fecha **real** del celular o computador, no con la del registro. En una granja simulada atrasada no cuadra con el día simulado y **no es una falla**:
