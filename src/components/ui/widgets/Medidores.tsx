@@ -39,7 +39,7 @@ export function Anillo({ pct, centro, sub, tamano = 112, grosor = 10, estado = '
       <svg width={tamano} height={tamano} className="-rotate-90">
         <circle cx={tamano / 2} cy={tamano / 2} r={r} fill="none" stroke={PISTA} strokeWidth={grosor} />
         {p > 0 && (
-          <circle cx={tamano / 2} cy={tamano / 2} r={r} fill="none" stroke={COLOR[pct == null ? 'vacio' : estado]} strokeWidth={grosor}
+          <circle className="anillo-se-llena" cx={tamano / 2} cy={tamano / 2} r={r} fill="none" stroke={COLOR[pct == null ? 'vacio' : estado]} strokeWidth={grosor}
             strokeLinecap="round" strokeDasharray={`${(p / 100) * c} ${c}`} />
         )}
       </svg>
@@ -80,7 +80,7 @@ export function BarraMeta({ etiqueta, valor, pct, estado = 'normal', marca, nota
         <span className="shrink-0 font-semibold text-gray-900 tabular-nums">{valor}</span>
       </div>
       <div className="relative h-2 rounded-full" style={{ background: PISTA }}>
-        <div className="h-2 rounded-full" style={{ width: `${p}%`, background: COLOR[pct == null ? 'vacio' : estado] }} />
+        <div className="barra-se-llena h-2 rounded-full" style={{ width: `${p}%`, background: COLOR[pct == null ? 'vacio' : estado] }} />
         {marca != null && <span className="absolute -top-1 h-4 w-[3px] rounded-full bg-gray-800" style={{ left: `calc(${Math.max(0, Math.min(100, marca))}% - 1.5px)` }} />}
       </div>
       {nota && <p className="mt-1 text-[0.6875rem] text-gray-400">{nota}</p>}
@@ -145,7 +145,7 @@ export function MiniBarras({ valores, etiquetas, alto = 48, formato = v => v.toL
         const tono = tonos[Math.round((i / Math.max(1, n - 1)) * (tonos.length - 1))]
         return (
           <div key={i} className="group relative flex h-full flex-1 items-end" title={`${etiquetas?.[i] ?? ''}${etiquetas?.[i] ? ': ' : ''}${v == null ? 'sin registro' : formato(v)}`}>
-            <div className="w-full rounded-t-[5px] rounded-b-[2px] transition-opacity group-hover:opacity-80"
+            <div className="barra-crece w-full rounded-t-[5px] rounded-b-[2px] transition-opacity group-hover:opacity-80"
               style={{ height: v == null || v <= 0 ? 3 : `${Math.max(6, (v / max) * 100)}%`, background: v == null || v <= 0 ? '#eef3ea' : tono }} />
           </div>
         )

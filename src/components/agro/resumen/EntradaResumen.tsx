@@ -4,6 +4,7 @@ import { useState, type ReactNode } from 'react'
 import Link from 'next/link'
 import { cn } from '@/lib/utils'
 import { Ic, type NombreIcono } from '@/components/ui/icon'
+import NumeroAnimado from '@/components/ui/numero-animado'
 import type { AlertaBandeja } from '@/components/ui/widgets/Alertas'
 
 export interface CifraEntrada { titulo: string; icono: NombreIcono; valor: string; nota?: string; mal?: boolean; href?: string }
@@ -30,8 +31,8 @@ const conMayuscula = (n: string) => n.charAt(0).toLocaleUpperCase('es-CO') + n.s
 /** La unidad (kg, %) va más pequeña que el número */
 function Valor({ texto }: { texto: string }) {
   const partes = texto.match(/^(.*\d)\s?(kg|%|mil|M)$/)
-  if (!partes) return texto
-  return <>{partes[1]}<span className="ml-1 text-lg font-semibold text-gray-400">{partes[2]}</span></>
+  if (!partes) return <NumeroAnimado texto={texto} />
+  return <><NumeroAnimado texto={partes[1]} /><span className="ml-1 text-lg font-semibold text-gray-400">{partes[2]}</span></>
 }
 
 function saludo() {
@@ -52,10 +53,10 @@ export default function EntradaResumen({ nombre, lugar, frase, boton, cifras, al
         {/* La franja verde llega de lado a lado, aunque el contenido vaya centrado */}
         <div className="relative isolate -mx-4 -mt-4 px-4 pt-7 pb-20 text-white [border-image:linear-gradient(180deg,#0f4630,#185a3e)_fill_0//0_100vmax] [clip-path:inset(0_-100vmax)] md:-mx-8 md:-mt-8 md:px-8 md:pt-9">
           {/* El símbolo de la marca, muy suave, llena el lado derecho */}
-          <div aria-hidden className="pointer-events-none absolute inset-0 -z-10">
+          <div aria-hidden className="pointer-events-none absolute inset-0 -z-10 max-md:overflow-x-clip">
             <div className="absolute -top-24 right-0 size-80 rounded-full bg-yema-400/15 blur-3xl" />
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/marca/engranja-simbolo-color.svg" alt="" className="absolute right-0 -bottom-16 size-72 opacity-[0.07] brightness-0 invert md:right-40 md:size-96" />
+            <img src="/marca/engranja-simbolo-sobre-monte.svg" alt="" className="absolute right-0 -bottom-16 size-72 opacity-[0.1] motion-safe:animate-[spin_90s_linear_infinite] md:right-40 md:size-96" />
           </div>
           {pestanas && <div className="mb-6">{pestanas}</div>}
           <div className="flex flex-wrap items-end justify-between gap-5">
@@ -75,7 +76,7 @@ export default function EntradaResumen({ nombre, lugar, frase, boton, cifras, al
 
         {cifras.length > 0 && (
           <div className={cn('relative -mt-12 grid grid-cols-2 gap-3 md:gap-4', cifras.length === 4 ? 'lg:grid-cols-4' : cifras.length === 3 && 'md:grid-cols-3')}>
-            {cifras.map(c => {
+            {cifras.map((c, i) => {
               const dentro = (
                 <>
                   <div className="flex items-center gap-2.5">
@@ -88,10 +89,11 @@ export default function EntradaResumen({ nombre, lugar, frase, boton, cifras, al
                   <p className="mt-1 min-h-4 text-xs text-gray-500">{c.nota}</p>
                 </>
               )
-              const clase = 'superficie block min-w-0 rounded-2xl p-4 md:p-5'
+              const clase = 'superficie entra-en-fila block min-w-0 rounded-2xl p-4 md:p-5'
+              const turno = { animationDelay: `${i * 70}ms` }
               return c.href
-                ? <Link key={c.titulo} href={c.href} className={cn(clase, 'transition-transform hover:-translate-y-0.5')}>{dentro}</Link>
-                : <div key={c.titulo} className={clase}>{dentro}</div>
+                ? <Link key={c.titulo} href={c.href} style={turno} className={cn(clase, 'hover:-translate-y-0.5')}>{dentro}</Link>
+                : <div key={c.titulo} style={turno} className={clase}>{dentro}</div>
             })}
           </div>
         )}
@@ -108,10 +110,13 @@ export default function EntradaResumen({ nombre, lugar, frase, boton, cifras, al
             )}
           </div>
           <ul className="grid gap-4 md:grid-cols-3">
-            {vistas.map(a => (
-              <li key={a.id} className="superficie flex flex-col justify-between gap-4 rounded-2xl p-5">
+            {vistas.map((a, i) => (
+              <li key={a.id} style={{ animationDelay: `${150 + i * 80}ms` }} className="superficie entra-en-fila flex flex-col justify-between gap-4 rounded-2xl p-5">
                 <div className="flex items-start gap-2.5">
-                  <span className={cn('mt-1.5 size-2.5 shrink-0 rounded-full', PUNTO[a.nivel])} aria-label={a.nivel} />
+                  <span className="relative mt-1.5 size-2.5 shrink-0" aria-label={a.nivel}>
+                    {a.nivel === 'urgente' && <span aria-hidden className="absolute inset-0 rounded-full bg-red-500 opacity-60 motion-safe:animate-ping" />}
+                    <span className={cn('absolute inset-0 rounded-full', PUNTO[a.nivel])} />
+                  </span>
                   <p className="font-medium text-gray-800">{a.texto}</p>
                 </div>
                 {a.accion?.href && <Link href={a.accion.href} className="pl-5 text-sm font-semibold text-monte hover:underline">{a.accion.texto} →</Link>}

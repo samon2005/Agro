@@ -20,6 +20,7 @@ import { cargarFinanzasFinca } from '@/lib/finanzas'
 import { recalcularStockAlimentoAves, leerStockAlimentoAves, esDeInventario, type StockAlimentoAves } from '@/lib/inventario'
 import { ESPECIES_FINCA, nombreSeccion, type EspecieFinca } from '@/lib/especies'
 import { usoCorralLabel } from '@/lib/instalaciones'
+import Atajos from '@/components/agro/resumen/Atajos'
 import EntradaResumen, { type CifraEntrada } from '@/components/agro/resumen/EntradaResumen'
 import NavesResumen, { resumenNaves } from '@/components/agro/resumen/NavesResumen'
 import CierreSemanal from '@/components/agro/resumen/CierreSemanal'
@@ -312,6 +313,8 @@ export function ContenidoInicio({ d, finca, fincas, nombre, avisos, pestanas, es
     <>
       <EntradaResumen nombre={nombre} lugar={[finca.nombre, finca.municipio].filter(Boolean).join(' · ')}
         frase={frase} boton={boton} cifras={cifras} alertas={alertas} pestanas={pestanas} />
+
+      <div className="my-8"><Atajos especies={especies} /></div>
 
       {avisos}
 

@@ -100,7 +100,7 @@ export function Pildora({ children, tono = 'gris', icono }: { children: ReactNod
 
 /** La cuadrícula de 12 columnas de los tableros */
 export function Cuadricula({ children, className }: { children: ReactNode; className?: string }) {
-  return <div className={cn('grid grid-cols-12 gap-3 sm:gap-4', className)}>{children}</div>
+  return <div className={cn('cuadricula grid grid-cols-12 gap-3 sm:gap-4', className)}>{children}</div>
 }
 
 /** Cuántas columnas ocupa un widget: en celular siempre todo el ancho */

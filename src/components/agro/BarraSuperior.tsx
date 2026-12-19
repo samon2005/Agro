@@ -14,6 +14,8 @@ import { toast } from 'sonner'
 import { dbGenerico } from '@/lib/especiesConfig'
 import { permisos, NOMBRE_ROL } from '@/lib/roles'
 import NotificacionesPanel from './NotificacionesPanel'
+import Buscador, { type Destino } from './Buscador'
+import { atajosDe } from '@/lib/atajos'
 import { ESPECIES_FINCA, nombreSeccion, type EspecieFinca } from '@/lib/especies'
 
 interface Item { href: string; label: string; icon: NombreIcono }
@@ -92,6 +94,13 @@ export default function BarraSuperior({ user }: { user: User }) {
       : ve('nomina') ? [{ href: '/operarios', label: 'Nómina', icon: 'equipo' as const }] : []),
   ]
 
+  // El buscador (⌘K): las secciones del menú, con lo que se suele querer hacer en cada una
+  const atajos = rolListo ? atajosDe({ ve: puede.ve, especies: especiesFinca, soloVer: vista.soloResultados }) : []
+  const destinos: Destino[] = [
+    ...navItems.map(i => ({ href: i.href, titulo: i.label, icono: i.icon, detalle: atajos.find(a => a.href === i.href)?.quiero })),
+    { href: '/perfil', titulo: 'Mi perfil', icono: 'operario', detalle: 'Mis tareas, turnos y pagos' },
+  ]
+
   async function handleLogout() {
     await supabase.auth.signOut()
     router.push('/login')
@@ -148,6 +157,7 @@ export default function BarraSuperior({ user }: { user: User }) {
           ) : (
             <span className="max-w-[10rem] truncate rounded-full bg-white/10 px-3 py-1.5 text-xs font-semibold">{fincaActual.nombre}</span>
           ))}
+          <Buscador destinos={destinos} />
           <div className="shrink-0 [&>div>button]:rounded-full [&>div>button]:text-green-100 [&>div>button:hover]:bg-white/10 [&>div>button:hover]:text-white">
             <NotificacionesPanel />
           </div>
