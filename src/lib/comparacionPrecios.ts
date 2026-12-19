@@ -3,9 +3,9 @@ import type { Database } from '@/types/database'
 import { normalizaCategoria } from '@/lib/inventario'
 
 /** CB-125: comparar cuánto cuesta cada ml, gramo o dosis entre proveedores, no el precio del envase */
-export const UNIDADES_CONTENIDO = ['ml', 'litros', 'g', 'kg', 'dosis', 'unidades'] as const
+export const UNIDADES_CONTENIDO = ['ml', 'litros', 'g', 'kg', 'dosis', 'unidades', 'cubetas', 'bandejas', 'bolsas'] as const
 /** CB-133: además de ml, g y dosis, la unidad misma (cubeta, bulto…), el kg de alimento y el ave */
-export type UnidadBase = 'ml' | 'g' | 'dosis' | 'unidad' | 'kg' | 'ave'
+export type UnidadBase = 'ml' | 'g' | 'dosis' | 'unidad' | 'cubeta' | 'bandeja' | 'bolsa' | 'kg' | 'ave'
 
 const A_BASE: Record<string, { base: UnidadBase; factor: number }> = {
   ml: { base: 'ml', factor: 1 }, litros: { base: 'ml', factor: 1000 },
@@ -13,6 +13,7 @@ const A_BASE: Record<string, { base: UnidadBase; factor: number }> = {
   dosis: { base: 'dosis', factor: 1 },
   // CB-133: cubetas, bandejas, bolsas… se comparan por unidad
   unidades: { base: 'unidad', factor: 1 },
+  cubetas: { base: 'cubeta', factor: 1 }, bandejas: { base: 'bandeja', factor: 1 }, bolsas: { base: 'bolsa', factor: 1 },
 }
 
 /** Lo que hace falta saber de un ítem para calcular su precio por ml, g o dosis */
@@ -43,7 +44,7 @@ export function contenidoBase(i: ItemConContenido): { cantidad: number; base: Un
 
 /** ¿El ítem se cuenta por envases (frascos, tarros…) y por eso hay que pedir cuánto trae cada uno? */
 export const necesitaContenido = (unidad: string | null | undefined, esVacuna: boolean) =>
-  !esVacuna && !!unidad && !A_BASE[unidad]
+  !esVacuna && !!unidad && !A_BASE[unidad] && unidad !== 'metros'
 
 /** Precio de cada ml, g o dosis a partir del precio de cada unidad del ítem */
 export function precioPorBase(i: ItemConContenido, precioUnitario: number | null): { valor: number; base: UnidadBase } | null {
@@ -114,7 +115,7 @@ const nombreBase = (b: UnidadBase) => (b === 'dosis' ? 'dosis' : b)
 export function frasePrecios(precios: PrecioProveedor[]): string | null {
   if (precios.length < 2) return null
   const base = nombreBase(precios[0].base)
-  const partes = precios.map(p => `Con ${p.proveedor} ${precios.indexOf(p) === 0 ? `${base === 'dosis' || base === 'unidad' ? 'la' : 'el'} ${base} cuesta` : 'cuesta'} ${plata(p.valor)} (${p.detalle}).`)
+  const partes = precios.map(p => `Con ${p.proveedor} ${precios.indexOf(p) === 0 ? `${['dosis', 'unidad', 'cubeta', 'bandeja', 'bolsa'].includes(base) ? 'la' : 'el'} ${base} cuesta` : 'cuesta'} ${plata(p.valor)} (${p.detalle}).`)
   const barato = precios[0], caro = precios[precios.length - 1]
   if (caro.valor - barato.valor < 1e-9) return `${partes.join(' ')} Cuestan lo mismo por ${base}.`
   const pct = ((caro.valor - barato.valor) / caro.valor) * 100
