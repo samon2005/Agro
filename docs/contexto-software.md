@@ -217,11 +217,11 @@ Registrar aves se abre desde un galpón vacío con el botón **Registrar aves**;
 
 ## 6. Galpones → pestañas del galpón
 
-**Cómo se ve** (19 dic): franja verde con un solo botón principal, **Registrar aves**, y **Opciones** (Galpones y finca, Importar Excel, Visitas, Lotes anteriores y «Ver…» de cada lote que ya salió). Debajo, las tarjetas de los galpones y una tarjeta del galpón elegido con **Aves, Semana de vida, Línea y Sale**, más el botón **Acciones del lote** (Editar datos, Cambiar para qué están, Cambiar o programar la salida, Trasladar y Vender aves).
+**Cómo se ve** (19 dic): franja verde con todos los botones a la vista (**Registrar aves, Importar Excel, Lotes anteriores, Visitas, Galpones y finca**) y las tarjetas de los galpones montadas encima. Debajo, **Lotes pasados** y una tarjeta del galpón elegido con **Aves, Semana de vida, Línea y Sale**, y sus acciones en tarjetas con ícono (**Editar datos del lote, Cambiar para qué están, Cambiar o programar la salida, Trasladar a otro galpón, Vender aves**).
 
-Las pestañas van en 5 grupos, y lo de cada grupo sale debajo: **Producción**; **Alimento**; **Sanidad** (Sanitario); **Galpón** (Ambiental, Equipos, Pesajes); **Informes** (Resumen semanal, Rentabilidad —solo quien ve dinero—, Estadísticas, Análisis). El Recolector solo ve Producción.
+Las 10 pestañas salen todas, cada una con su ícono: Producción, Alimento, Ambiental, Sanitario, Equipos, Pesajes, Resumen semanal, Rentabilidad (solo quien ve dinero), Estadísticas y Análisis. El Recolector solo ve Producción.
 
-En Producción queda a la vista **Registrar día**; **Metas, Configurar galpón e Importar Excel** están en **Opciones**. Ya no está el botón repetido «Registrar este día» dentro de «Lo de hoy».
+En Producción están a la vista **Metas, Configurar galpón, Importar Excel y Registrar día**, también en celular.
 
 ### 6.1 Producción → Registrar día
 

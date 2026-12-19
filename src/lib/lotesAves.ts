@@ -12,9 +12,9 @@ export const PROPOSITOS: { v: Proposito; t: string; d: string; semanaSalida: num
 ]
 
 export const PROPOSITO_LABEL: Record<Proposito, string> = {
-  ciclo_completo: 'ciclo completo',
-  venta_postura: 'venta en postura',
-  venta_levante: 'levante y venta',
+  ciclo_completo: 'Ciclo completo',
+  venta_postura: 'Venta en postura',
+  venta_levante: 'Levante y venta',
 }
 
 /** Por qué salió el lote del galpón */

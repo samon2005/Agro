@@ -45,7 +45,7 @@ export function SelectorUnidades({ unidades, elegida, onElegir, icono, extra }: 
             <MiniAnillo pct={u.pct ?? null} centro={u.centro} activa={activa} icono={icono} vacia={vacia} />
             <span className="min-w-0">
               <span className="block truncate text-sm font-semibold">{u.nombre}</span>
-              <span className={cn('block truncate text-[0.6875rem]', activa ? 'text-green-100' : 'text-gray-500')}>{u.sub}</span>
+              <span className={cn('block text-[0.6875rem] leading-tight sm:truncate', activa ? 'text-green-100' : 'text-gray-500')}>{u.sub}</span>
             </span>
             {u.aviso && <span className="absolute top-2 right-2 size-2 rounded-full bg-red-500 ring-2 ring-white" />}
           </button>

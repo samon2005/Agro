@@ -1,7 +1,6 @@
 'use client'
 
 import { PlegableMovil } from '@/components/ui/plegable-movil'
-import { MenuAcciones } from '@/components/ui/menu-acciones'
 import type { MetasLote } from '@/lib/registroAves'
 import { Widget, Cuadricula, ANCHO, AccionWidget } from '@/components/ui/widgets/Widget'
 import { Anillo, BarraMeta, Cifra, MiniBarras, TextoEstado } from '@/components/ui/widgets/Medidores'
@@ -675,12 +674,22 @@ export default function TabProduccion({ loteActual, onLoteUpdated, onLoteDeleted
           </p>
         </div>
         <div className="flex w-full flex-wrap gap-2 sm:w-auto">
-          {/* Metas (CB-14 y CB-102: con cualquier lote), configurar e importar, en un solo botón */}
-          <MenuAcciones className="h-9" acciones={[
-            { texto: 'Metas', icono: 'meta', onClick: () => setMetasOpen(true) },
-            manejarLotes && { texto: 'Configurar galpón', icono: 'ajustes', onClick: () => setConfigOpen(true) },
-            manejarLotes && onImportarExcel && { texto: 'Importar Excel', icono: 'diario', onClick: onImportarExcel },
-          ]} />
+          {/* CB-14 y CB-102: las metas propias del lote, a la vista. Antes se escondían
+              mientras el lote estaba en levante (estado "preparacion"), que es justo
+              cuando se registran las aves; ahora salen con cualquier lote. */}
+          <Button onClick={() => setMetasOpen(true)} variant="outline">
+            <Ic n="meta" /> Metas
+          </Button>
+          {manejarLotes && (
+            <Button onClick={() => setConfigOpen(true)} variant="outline">
+              <Ic n="ajustes" /> Configurar galpón
+            </Button>
+          )}
+          {manejarLotes && onImportarExcel && (
+            <Button onClick={onImportarExcel} variant="outline" title="Cargar días viejos desde el Excel de registro">
+              <Ic n="diario" /> Importar Excel
+            </Button>
+          )}
           {!enPostura && !cerrado && loteActual.proposito !== 'venta_levante' && (
             <Button
               onClick={abrirInicioPostura}
@@ -724,7 +733,7 @@ export default function TabProduccion({ loteActual, onLoteUpdated, onLoteDeleted
           fecha={fechaVista} esHoy={esHoy} registro={hoy} eventos={eventosPorFecha.get(fechaVista) ?? []}
           consumoQueRegia={consumoQueRegia(fechaVista)} enPostura={enPostura}
           fechaNacimiento={loteActual.fecha_nacimiento} fechaEntrada={loteActual.fecha_inicio} avesActuales={loteActual.aves_actuales}
-          onEditar={editarDiaVisto}
+          onRegistrar={registrarDiaVisto} onEditar={editarDiaVisto} bloqueo={listoParaRegistrar ? null : faltaParaRegistrar}
           soloConsulta={cerrado}
         />
         {enPostura ? (<>
