@@ -2,7 +2,7 @@
 
 Qué hace la app: pantallas, campos, roles y fórmulas. Describe la app con CB-01 a CB-36, CB-61 a CB-86, CB-88 a CB-119 y CB-121 a CB-139 publicados (incluido CB-120 nuevo), y los cambios del 19 de diciembre de 2026 (programa de alimentación, líneas de la finca, secciones por persona y Mi perfil).
 
-**Publicado el:** 19 de diciembre de 2026 (CB-138 y CB-139); 18 de diciembre (CB-131 a CB-137 en la segunda tanda del día; CB-126 a CB-130 en la primera; el día antes: CB-120, CB-124 y CB-125)
+**Publicado el:** 19 de diciembre de 2026 (nueva estética con el menú arriba; CB-138 y CB-139); 18 de diciembre (CB-131 a CB-137 en la segunda tanda del día; CB-126 a CB-130 en la primera; el día antes: CB-120, CB-124 y CB-125)
 
 **Cómo usar este archivo**
 - Cada sección empieza con `##` y su número. Cuando cambie una pantalla, se manda la sección completa con el mismo nombre para reemplazarla.
@@ -15,14 +15,11 @@ Qué hace la app: pantallas, campos, roles y fórmulas. Describe la app con CB-0
 
 - **No se registran fechas futuras.** Días pasados sí, pero nunca antes de la fecha de entrada del lote o grupo.
 - **Un día por lote.** Si el día ya existe, se edita; no se crea otro.
-- **La finca actual** se elige arriba, en el menú. Todo lo que se ve es de esa finca.
-- **Menú lateral** (CB-65 y CB-95; todas las especies y todos los perfiles):
-  - **Ya no trae el botón Resumen** (CB-95). Al Resumen se llega tocando el **cuadro con el nombre de la finca**, arriba del menú (tiene una flecha y se pone verde cuando se está en el Resumen). También con el menú plegado y en celular (el nombre en la barra de arriba). El Recolector, que no tiene Resumen, ve el nombre sin enlace.
-  - **Cambiar de finca:** quien tiene varias fincas lo hace con **Cambiar de finca**, debajo del nombre.
-  - **Computador:** el botón **Plegar menú** (abajo) lo deja solo con los íconos; el mismo botón lo despliega. Plegado se siguen viendo la campana y el nombre de la finca. Por defecto está desplegado.
-  - **Celular:** está escondido detrás del botón de las tres rayas. Se abre encima de la pantalla y se cierra solo al elegir una sección. La campana y el nombre de la finca están en la barra de arriba.
-  - La app recuerda cómo lo dejó cada persona en cada dispositivo. Plegarlo no cambia las secciones que ve cada perfil.
-- **Campana:** se actualiza al recargar la página y cada vez que se abre.
+- **La finca actual** se elige en el menú de la cuenta (el círculo con las iniciales, arriba a la derecha). Todo lo que se ve es de esa finca.
+- **Menú arriba** (19 dic; reemplaza el menú lateral de CB-65; todas las especies y perfiles): logo **Engranja**, las secciones de cada rol, el **nombre de la finca** (lleva al Resumen, CB-95), la campana y el círculo con las iniciales.
+  - **Menú de la cuenta** (el círculo): **Cambiar de finca**, **Cómo usas la app** (solo Dueño), **Datos de la finca**, **Cargar datos viejos**, **Mi perfil** y **Cerrar sesión**.
+  - **Celular:** las secciones se abren con el botón de las tres rayas.
+  - Ya no existe **Plegar menú**.
 - **Varias especies:** si la finca tiene más de una (aves, cerdos, pollo), el menú las separa y el Resumen tiene una pestaña por especie.
 - **Nombres según la especie:**
   - con una sola especie, la sección se llama por el lugar: "Galpones" (aves) o "Naves" (cerdos);
@@ -96,7 +93,7 @@ Cada persona tiene un rol o una categoría propia en la finca. Solo el administr
 
 **Orden del registro en una finca de aves ponedoras** (CB-62, CB-63 y CB-67): información de la finca → alimento → lotes. El equipo de trabajo (las personas) se agrega en cualquier momento, y los equipos (las máquinas) también, pero no son parte de la guía. La guía sale en Resumen (sección 4).
 
-**Eliminar finca** (CB-07, CB-66 y CB-94; todas las especies): en Resumen, arriba a la derecha, botón **Eliminar finca**. También está en Resumen → Datos de la finca → **Zona de peligro**, al final de la ventana. Lo ven el Dueño y el Administrador de la finca, y la cuenta administradora de la plataforma, en las fincas que tiene a cargo. No se le avisa al Dueño cuando la elimina el Administrador. Muestra lo que se pierde (lotes, registros diarios, ventas y personas) y pide escribir el nombre de la finca; si no coincide, no elimina. Se borra para siempre, con todo lo de la finca, y desaparece para todos. Si la persona tiene más fincas, la app pasa a otra.
+**Eliminar finca** (CB-07, CB-66 y CB-94; todas las especies): en el menú de la cuenta → **Datos de la finca** → **Zona de peligro**, al final de la ventana (19 dic: el botón ya no está en el Resumen). Lo ven el Dueño y el Administrador de la finca, y la cuenta administradora de la plataforma, en las fincas que tiene a cargo. No se le avisa al Dueño cuando la elimina el Administrador. Muestra lo que se pierde (lotes, registros diarios, ventas y personas) y pide escribir el nombre de la finca; si no coincide, no elimina. Se borra para siempre, con todo lo de la finca, y desaparece para todos. Si la persona tiene más fincas, la app pasa a otra.
 
 **Galpones y finca / Naves y finca** (botón en la sección de cada especie; solo el Administrador)
 - **Aves:** galpones con su área en m².
@@ -130,15 +127,12 @@ Cada persona tiene un rol o una categoría propia en la finca. Solo el administr
   - Las personas que ya estaban en una sola finca cuentan como que ya entraron. Las que están en varias cuentan cuando vuelvan a abrir la finca.
 - **Lo que se bloquea:** Alimento espera al paso 1 (sección 12) y Galpones espera al alimento (sección 5). Equipo de trabajo no espera a nadie.
 
-La portada de la finca. Se abre tocando el nombre de la finca en el menú (CB-95). De arriba abajo:
-1. **Pendientes de la finca:** las alertas.
-2. **Cifras:** animales en la finca, huevos hoy (aves), alimento hoy, postura de hoy (aves), mortalidad y utilidad del mes (solo quien ve dinero).
-3. **Dinero:** ingresos y costos (solo quien ve dinero).
-4. **Tus galpones / Tus naves:**
-   - cada galpón con su anillo de postura;
-   - cada nave de cría con "cerdas · x de N jaulas"; cada nave de engorde con "cerdos · x de N corrales".
-5. **Radar de galpones** (aves): el perfil de cada galpón frente a la guía.
-6. **Alimento en bodega**, **Registros del mes** e **Inventario**.
+La portada de la finca. Se abre tocando el nombre de la finca arriba (CB-95). De arriba abajo (19 dic):
+1. **Entrada** (franja verde): fecha, finca y municipio, saludo, una frase del día («Falta registrar el día de 1 galpón.») y el botón **Registrar el día** (o **Ver galpones** / **Ver naves**).
+2. **Cifras grandes:** aves: huevos hoy, postura, aves y utilidad del mes; cerdos: alimento hoy, muertes en 7 días, animales y utilidad del mes. La utilidad solo la ve quien ve dinero.
+3. **Lo que hay que atender:** las 3 alertas más urgentes y **Ver los N →**.
+4. **Registro de la finca** (si falta): una línea con «N de 4 pasos», el paso siguiente y **Ver los pasos**.
+5. Los recuadros: dinero, galpones o naves, radar de galpones, alimento en bodega, registros del mes e inventario.
 
 **Animales en la finca** = aves actuales de los lotes de aves + animales actuales de los grupos de cerdos (el pie de cría cuenta sus cerdas activas) + pollos actuales.
 
