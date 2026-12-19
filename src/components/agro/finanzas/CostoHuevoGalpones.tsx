@@ -46,9 +46,9 @@ export default function CostoHuevoGalpones({ finca }: {
   const lista = filas?.fincaId === finca.id ? filas.lista : null
 
   return (
-    <Card>
+    <Card className="entra-en-fila rounded-3xl pt-5">
       <CardHeader className="pb-2">
-        <CardTitle className="text-sm font-semibold text-gray-700">Costo por huevo de cada galpón</CardTitle>
+        <CardTitle className="text-lg font-bold text-tinta">Costo por huevo de cada galpón</CardTitle>
         <p className="text-xs text-gray-400">
           Última semana completa de postura: alimento consumido, costos del galpón, su parte de los de la finca y la inversión en
           las aves repartida. El detalle está en la pestaña Rentabilidad de cada galpón.

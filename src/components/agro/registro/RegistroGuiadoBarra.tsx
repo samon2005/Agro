@@ -1,72 +1,57 @@
 'use client'
 
-import { useState } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { ChevronDown, ChevronUp } from 'lucide-react'
+import { Ic, type NombreIcono } from '@/components/ui/icon'
 import { cn } from '@/lib/utils'
 import { useRegistroGuiado } from './RegistroGuiadoProvider'
 
+const ICONOS: NombreIcono[] = ['ubicacion', 'alimento', 'gallina', 'equipo']
+
 /**
  * CB-71: el registro de la finca en pequeño, arriba de las demás pantallas,
- * mientras falte algún paso. Lleva al paso que sigue y se abre para ver los 4.
+ * mientras falte algún paso: los 4 pasos como puntos unidos y el que sigue.
  * En Resumen no sale: ahí está completo.
  */
 export default function RegistroGuiadoBarra() {
   const registro = useRegistroGuiado()
   const ruta = usePathname()
-  const [abierta, setAbierta] = useState(false)
   if (!registro || ruta === '/dashboard') return null
   const sig = registro.siguiente != null && registro.siguiente >= 0 ? registro.pasos[registro.siguiente] : null
   // El paso 1 se completa en Resumen → Datos de la finca
   const hrefDe = (i: number) => registro.pasos[i].href ?? '/dashboard'
 
   return (
-    <div aria-label="Registro de la finca" className="mx-4 mt-3 md:mx-8 md:mt-5">
-      <div className="flex items-center gap-2 rounded-xl border border-green-200 bg-green-50/70 px-3 py-1.5 text-xs text-green-900 md:text-sm">
-        <span className="flex shrink-0 gap-0.5" aria-hidden>
-          {registro.pasos.map((p, i) => <span key={i} className={cn('h-1.5 w-3 rounded-full md:w-4', p.estado === 'hecho' ? 'bg-green-700' : 'bg-green-200')} />)}
-        </span>
-        <span className="min-w-0 flex-1 truncate">
-          <span className="font-medium">Registro de la finca · {registro.hechos} de 4<span className="hidden sm:inline"> pasos</span></span>
-          {sig && registro.siguiente != null && (
-            <> · <Link href={hrefDe(registro.siguiente)} className="font-medium underline underline-offset-2 hover:text-green-700">
-              <span className="hidden sm:inline">Siguiente: </span>{sig.t}
-            </Link></>
-          )}
-        </span>
-        <button type="button" onClick={() => setAbierta(!abierta)} aria-expanded={abierta}
-          className="flex shrink-0 items-center gap-1 rounded-md px-1.5 py-0.5 font-medium text-green-800 hover:bg-green-100">
-          <span className="hidden sm:inline">{abierta ? 'Ocultar' : 'Ver los pasos'}</span>
-          {abierta ? <ChevronUp className="size-3.5" /> : <ChevronDown className="size-3.5" />}
-        </button>
-      </div>
-      {abierta && (
-        <ol className="mt-1.5 grid gap-1.5 sm:grid-cols-2 xl:grid-cols-4">
+    <nav aria-label="Registro de la finca" className="mx-4 mt-3 flex justify-center md:mt-4">
+      <div className="superficie entra-en-fila flex max-w-full items-center gap-3 rounded-full py-1.5 pr-1.5 pl-2 md:gap-4">
+        <ol className="flex shrink-0 items-center">
           {registro.pasos.map((p, i) => {
-            const dentro = (
-              <>
-                <span className={cn('flex size-5 shrink-0 items-center justify-center rounded-full text-[0.625rem] font-bold',
-                  p.estado === 'hecho' || p.estado === 'siguiente' ? 'bg-green-700 text-white' : 'bg-gray-200 text-gray-600')}>
-                  {p.estado === 'hecho' ? '✓' : i + 1}
-                </span>
-                <span className="min-w-0">
-                  <span className="block truncate font-medium">{p.t}</span>
-                  <span className="block truncate text-gray-500">{p.d}</span>
-                </span>
-              </>
-            )
-            const clases = cn('flex items-start gap-2 rounded-lg border bg-white px-2.5 py-1.5 text-xs',
-              p.estado === 'siguiente' ? 'border-green-700' : 'border-gray-200', p.estado === 'bloqueado' && 'opacity-60')
+            const e = p.estado
+            const clases = cn('flex size-7 items-center justify-center rounded-full transition-transform',
+              e === 'hecho' && 'bg-monte text-white',
+              e === 'siguiente' && 'bg-yema-400 text-tinta ring-2 ring-yema-100',
+              e === 'disponible' && 'border border-gray-300 bg-white text-gray-600',
+              e === 'bloqueado' && 'cursor-not-allowed border border-dashed border-gray-300 bg-gray-50 text-gray-400')
+            const nombre = `Paso ${i + 1}: ${p.t}. ${p.d}`
+            const icono = <Ic n={e === 'hecho' ? 'check' : e === 'bloqueado' ? 'bloqueado' : ICONOS[i] ?? 'circulo'} className="size-3.5" />
             return (
-              <li key={p.t}>
-                {p.estado === 'bloqueado' ? <div className={clases} aria-disabled>{dentro}</div>
-                  : <Link href={hrefDe(i)} className={cn(clases, 'hover:border-green-600')}>{dentro}</Link>}
+              <li key={p.t} className="flex items-center" aria-current={e === 'siguiente' ? 'step' : undefined}>
+                {e === 'bloqueado' ? <span className={clases} title={nombre} aria-label={nombre}>{icono}</span>
+                  : <Link href={hrefDe(i)} className={cn(clases, 'hover:scale-110')} title={nombre} aria-label={nombre}>{icono}</Link>}
+                {i < registro.pasos.length - 1 && <span aria-hidden className={cn('h-0.5 w-2 md:w-5', e === 'hecho' ? 'bg-monte' : 'bg-gray-200')} />}
               </li>
             )
           })}
         </ol>
-      )}
-    </div>
+        <span className="min-w-0 truncate text-xs text-gray-500">
+          <span className="hidden md:inline">Registro {registro.hechos} de {registro.pasos.length} · </span>
+          <span className="font-semibold text-tinta">{sig?.t}</span>
+        </span>
+        {sig && registro.siguiente != null && (
+          <Link href={hrefDe(registro.siguiente)} aria-label={`Continuar: ${sig.t}`}
+            className="flex size-7 shrink-0 items-center justify-center rounded-full bg-monte text-sm text-white hover:bg-monte-oscuro">→</Link>
+        )}
+      </div>
+    </nav>
   )
 }

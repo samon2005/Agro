@@ -1,61 +1,70 @@
 'use client'
 
-import { useState } from 'react'
 import Link from 'next/link'
-import { Ic } from '@/components/ui/icon'
+import { Ic, type NombreIcono } from '@/components/ui/icon'
 import { cn } from '@/lib/utils'
 import { useRegistroGuiado, type EstadoPaso } from '@/components/agro/registro/RegistroGuiadoProvider'
 
 const TEXTO_ESTADO: Record<EstadoPaso, string> = { hecho: 'Hecho', siguiente: 'Siguiente', bloqueado: 'Bloqueado', disponible: 'Disponible' }
 
+const ICONOS: NombreIcono[] = ['ubicacion', 'alimento', 'gallina', 'equipo']
+
 /** El registro de la finca completo, arriba de Resumen (CB-62). Los pasos salen de RegistroGuiadoProvider. */
 export default function RegistroGuiado({ onEditarFinca }: { onEditarFinca: () => void }) {
   const registro = useRegistroGuiado()
-  // En una sola línea; los cuatro pasos se abren al pedirlos
-  const [abierto, setAbierto] = useState(false)
   if (!registro) return null
-  const sig = registro.siguiente != null && registro.siguiente >= 0 ? registro.pasos[registro.siguiente] : null
   const pasos = registro.pasos
-  const estado = (i: number) => pasos[i].estado
+  const sig = registro.siguiente != null && registro.siguiente >= 0 ? pasos[registro.siguiente] : null
+  const pct = (registro.hechos / pasos.length) * 100
+  const boton = 'group inline-flex h-11 shrink-0 items-center gap-3 rounded-full bg-monte pr-2 pl-5 text-sm font-semibold text-white hover:bg-monte-oscuro'
+  const flecha = <span aria-hidden className="flex size-7 items-center justify-center rounded-full bg-yema-400 text-tinta transition-transform group-hover:translate-x-0.5">→</span>
 
   return (
-    <section aria-label="Registro de la finca" className="space-y-3">
-      <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-sm text-gray-600">
-        <span className="flex gap-1" aria-hidden>
-          {pasos.map((p, i) => <span key={i} className={cn('h-1.5 w-7 rounded-full', p.estado === 'hecho' ? 'bg-monte' : 'bg-gray-300')} />)}
-        </span>
-        <span>Registro de la finca · {registro.hechos} de 4 pasos</span>
+    <section aria-label="Registro de la finca" className="superficie rounded-3xl p-5 md:p-7">
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div className="min-w-0">
+          <h2 className="text-xl font-bold text-tinta">Registra tu finca <span className="text-green-700">paso a paso</span></h2>
+          <p className="mt-0.5 text-sm text-gray-500">Llevas {registro.hechos} de {pasos.length} pasos{sig ? `. Sigue: ${sig.t.toLowerCase()}.` : '.'}</p>
+        </div>
         {sig && (sig.href
-          ? <Link href={sig.href} className="font-semibold text-monte underline underline-offset-4">{sig.t}</Link>
-          : <button type="button" onClick={onEditarFinca} className="font-semibold text-monte underline underline-offset-4">{sig.t}</button>)}
-        <button type="button" onClick={() => setAbierto(!abierto)} aria-expanded={abierto} className="text-gray-500 hover:text-gray-800">
-          {abierto ? 'Ocultar' : 'Ver los pasos'}
-        </button>
+          ? <Link href={sig.href} className={boton}>Continuar {flecha}</Link>
+          : <button type="button" onClick={onEditarFinca} className={boton}>Continuar {flecha}</button>)}
       </div>
-      {abierto && (
-      <ol className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="mt-4 h-1.5 overflow-hidden rounded-full bg-gray-100" role="progressbar" aria-valuenow={registro.hechos} aria-valuemin={0} aria-valuemax={pasos.length}>
+        <div className="barra-se-llena h-full rounded-full bg-gradient-to-r from-monte to-green-500" style={{ width: `${pct}%` }} />
+      </div>
+
+      {/* En celular los pasos van en columna; en computador, en fila unidos por una línea */}
+      <ol className="mt-6 grid gap-1 md:grid-cols-4 md:gap-4">
         {pasos.map((p, i) => {
-          const e = estado(i)
-          const clases = cn('flex h-full w-full items-start gap-3 rounded-xl border p-3 text-left transition-colors',
-            e === 'hecho' && 'border-green-200 bg-green-50/60 hover:bg-green-50',
-            e === 'siguiente' && 'border-green-700 bg-white shadow-sm hover:bg-green-50/40',
-            e === 'disponible' && 'border-gray-300 bg-white hover:border-green-600',
-            e === 'bloqueado' && 'cursor-not-allowed border-dashed border-gray-200 bg-gray-50')
+          const e = p.estado
+          const actual = e === 'siguiente'
           const dentro = (
             <>
-              <span className={cn('flex size-7 shrink-0 items-center justify-center rounded-full text-xs font-bold',
-                e === 'hecho' || e === 'siguiente' ? 'bg-green-700 text-white' : e === 'disponible' ? 'bg-gray-100 text-gray-700' : 'bg-gray-200 text-gray-500')}>
-                {e === 'hecho' ? '✓' : e === 'bloqueado' ? <Ic n="bloqueado" className="size-3.5" /> : i + 1}
+              <span className="relative flex shrink-0 justify-center md:w-full">
+                <span className={cn('relative z-10 flex size-12 items-center justify-center rounded-full transition-transform group-hover/paso:scale-105',
+                  e === 'hecho' && 'bg-monte text-white',
+                  actual && 'bg-yema-400 text-tinta ring-4 ring-yema-100',
+                  e === 'disponible' && 'border-2 border-gray-300 bg-white text-gray-600',
+                  e === 'bloqueado' && 'border-2 border-dashed border-gray-300 bg-gray-50 text-gray-400')}>
+                  <Ic n={e === 'hecho' ? 'check' : e === 'bloqueado' ? 'bloqueado' : ICONOS[i] ?? 'circulo'} className="size-5" />
+                </span>
+                {/* La línea hacia el paso siguiente */}
+                {i < pasos.length - 1 && (
+                  <span aria-hidden className={cn('absolute top-1/2 left-[calc(50%+2rem)] hidden h-0.5 w-[calc(100%-3rem)] -translate-y-1/2 rounded-full md:block', e === 'hecho' ? 'bg-monte' : 'bg-gray-200')} />
+                )}
               </span>
-              <span className="min-w-0">
-                <span className={cn('block text-sm font-semibold', e === 'bloqueado' ? 'text-gray-500' : 'text-gray-900')}>{i + 1}. {p.t}</span>
-                <span className="block text-xs text-gray-500">{p.d}</span>
-                <span className={cn('mt-1 inline-block text-[0.6875rem] font-medium', e === 'hecho' || e === 'siguiente' ? 'text-green-800' : 'text-gray-500')}>{TEXTO_ESTADO[e]}</span>
+              <span className="min-w-0 md:mt-3 md:text-center">
+                <span className={cn('block text-[0.6875rem] font-semibold', actual ? 'text-yema-500' : e === 'hecho' ? 'text-green-700' : 'text-gray-400')}>Paso {i + 1} · {TEXTO_ESTADO[e]}</span>
+                <span className={cn('block text-sm font-bold', e === 'bloqueado' ? 'text-gray-400' : 'text-tinta')}>{p.t}</span>
+                <span className="block text-xs leading-snug text-gray-500">{p.d}</span>
               </span>
             </>
           )
+          const clases = cn('group/paso flex h-full w-full items-center gap-4 rounded-2xl p-2 text-left md:flex-col md:items-center md:gap-0 md:py-3',
+            actual && 'bg-yema-50', e !== 'bloqueado' && !actual && 'hover:bg-gray-50', e === 'bloqueado' && 'cursor-not-allowed')
           return (
-            <li key={p.t} aria-current={e === 'siguiente' ? 'step' : undefined}>
+            <li key={p.t} aria-current={actual ? 'step' : undefined} style={{ animationDelay: `${i * 90}ms` }} className="entra-en-fila">
               {e === 'bloqueado' ? <div className={clases} aria-disabled>{dentro}</div>
                 : p.href ? <Link href={p.href} className={clases}>{dentro}</Link>
                 : <button type="button" onClick={onEditarFinca} className={clases}>{dentro}</button>}
@@ -63,7 +72,6 @@ export default function RegistroGuiado({ onEditarFinca }: { onEditarFinca: () =>
           )
         })}
       </ol>
-      )}
     </section>
   )
 }

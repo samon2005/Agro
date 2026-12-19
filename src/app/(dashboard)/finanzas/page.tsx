@@ -25,6 +25,8 @@ import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, Table
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Ic, type NombreIcono } from '@/components/ui/icon'
 import { cn } from '@/lib/utils'
+import FranjaSeccion from '@/components/ui/widgets/FranjaSeccion'
+import NumeroAnimado from '@/components/ui/numero-animado'
 import CostoHuevoGalpones from '@/components/agro/finanzas/CostoHuevoGalpones'
 import { categoriasCosto, categoriaInfo, conCategoriasDeInventario } from '@/lib/costos'
 import { CONFIG_ESPECIES, dbGenerico } from '@/lib/especiesConfig'
@@ -193,24 +195,35 @@ export default function FinanzasPage() {
 
   return (
     <div className="space-y-5 p-4 md:p-8">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h2 className="font-heading text-2xl md:text-3xl font-medium text-gray-900">Finanzas</h2>
-          <p className="mt-1 text-gray-500">
-            {fincaActual ? `${fincaActual.nombre} · control de costos, ventas y utilidad` : 'Selecciona una finca'}
-          </p>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          {tab !== 'ventas' && !soloVer && (
-            <Button onClick={() => { setCostoEditar(null); setModalCosto(true) }} disabled={!especie}>
-              <Ic n="mas" /> Registrar costo
-            </Button>
-          )}
-          {tab !== 'costos' && conAves && !soloVer && (
-            <Button variant={tab === 'ventas' ? 'default' : 'outline'} onClick={() => { setVentaEditar(null); setModalVenta(true) }}>
-              <Ic n="mas" /> Registrar venta
-            </Button>
-          )}
+      <div>
+        <FranjaSeccion
+          titulo="Finanzas"
+          detalle={fincaActual ? `${fincaActual.nombre} · control de costos, ventas y utilidad` : 'Selecciona una finca'}
+          acciones={<>
+            {tab !== 'ventas' && !soloVer && (
+              <Button onClick={() => { setCostoEditar(null); setModalCosto(true) }} disabled={!especie}
+                className="h-11 rounded-full bg-yema-400 px-5 font-semibold text-tinta shadow-lg shadow-black/20 hover:bg-yema-300">
+                <Ic n="mas" /> Registrar costo
+              </Button>
+            )}
+            {tab !== 'costos' && conAves && !soloVer && (
+              <Button onClick={() => { setVentaEditar(null); setModalVenta(true) }}
+                className={cn('h-11 rounded-full px-5 font-semibold', tab === 'ventas' ? 'bg-yema-400 text-tinta shadow-lg shadow-black/20 hover:bg-yema-300' : 'bg-white/10 text-white ring-1 ring-white/25 hover:bg-white/20')}>
+                <Ic n="mas" /> Registrar venta
+              </Button>
+            )}
+          </>}
+        />
+
+        {/* Las cifras del período, montadas sobre la franja */}
+        <div className="relative -mt-12 grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-4">
+          {loading ? [...Array(4)].map((_, i) => <Skeleton key={i} className="h-32 rounded-2xl" />) : <>
+            <Cifra turno={0} icono="tendencia" etiqueta="Ventas" valor={cop(totalIngresos)} tono="text-green-700" />
+            <Cifra turno={1} icono="recibo" etiqueta="Costos" valor={cop(totalCostos)} tono="text-orange-700" />
+            <Cifra turno={2} icono="dinero" etiqueta="Utilidad" valor={cop(utilidad)} tono={utilidad < 0 ? 'text-red-600' : 'text-tinta'} mal={utilidad < 0} />
+            <Cifra turno={3} icono="meta" etiqueta="Margen" valor={pct(utilidad, totalIngresos)} tono={utilidad < 0 ? 'text-red-600' : 'text-tinta'} mal={utilidad < 0}
+              detalle={totalIngresos > 0 ? 'utilidad sobre ventas' : 'sin ventas en el período'} />
+          </>}
         </div>
       </div>
 
@@ -218,17 +231,17 @@ export default function FinanzasPage() {
       {fincaActual && !fincaActual.sin_registro_ventas && <AvisoImportados fincaId={fincaActual.id} donde="finanzas" />}
 
       {/* Pestañas */}
-      <div className="flex gap-2 overflow-x-auto border-b border-gray-200 [scrollbar-width:none]">
+      <div className="superficie flex w-fit max-w-full gap-1 overflow-x-auto rounded-full p-1 [scrollbar-width:none]">
         {TABS.map(t => (
           <button
             key={t.id}
             onClick={() => { setTab(t.id); setConfirmandoEliminar(null) }}
             className={cn(
-              '-mb-px inline-flex shrink-0 items-center gap-2 border-b-2 px-4 py-2.5 text-sm font-medium transition-colors',
-              tab === t.id ? 'border-green-700 text-green-900' : 'border-transparent text-gray-500 hover:text-gray-800'
+              'inline-flex shrink-0 items-center gap-2 rounded-full px-5 py-2 text-sm font-semibold transition-colors',
+              tab === t.id ? 'bg-monte text-white' : 'text-gray-500 hover:bg-gray-100 hover:text-tinta'
             )}
           >
-            <Ic n={t.icon} className={cn('size-4', tab === t.id ? 'text-green-700' : 'text-gray-400')} />
+            <Ic n={t.icon} className={cn('size-4', tab === t.id ? 'text-yema-400' : 'text-gray-400')} />
             {t.label}
           </button>
         ))}
@@ -238,7 +251,7 @@ export default function FinanzasPage() {
       <div className="flex flex-wrap items-center gap-2">
         <Select value={anioFiltro} onValueChange={v => { setAnioFiltro(v ?? 'todos'); setMesFiltro('todos') }}
           items={{ todos: 'Todos los años', ...Object.fromEntries(aniosDisponibles.map(a => [a, a])) }}>
-          <SelectTrigger className="h-8 w-36 bg-white text-xs"><SelectValue /></SelectTrigger>
+          <SelectTrigger className="h-9 w-36 rounded-full bg-white px-3.5 text-xs"><SelectValue /></SelectTrigger>
           <SelectContent>
             <SelectItem value="todos">Todos los años</SelectItem>
             {aniosDisponibles.map(a => <SelectItem key={a} value={a}>{a}</SelectItem>)}
@@ -246,42 +259,32 @@ export default function FinanzasPage() {
         </Select>
         <Select value={mesFiltro} onValueChange={v => setMesFiltro(v ?? 'todos')}
           items={{ todos: 'Todos los meses', ...Object.fromEntries(mesesDisponibles.map(m => [m, nombreMes(m)])) }}>
-          <SelectTrigger className="h-8 w-44 bg-white text-xs"><SelectValue /></SelectTrigger>
+          <SelectTrigger className="h-9 w-44 rounded-full bg-white px-3.5 text-xs"><SelectValue /></SelectTrigger>
           <SelectContent>
             <SelectItem value="todos">Todos los meses</SelectItem>
             {mesesDisponibles.map(m => <SelectItem key={m} value={m}>{nombreMes(m)}</SelectItem>)}
           </SelectContent>
         </Select>
         <Select value={loteFiltro} onValueChange={v => setLoteFiltro(v ?? 'todos')} items={opcionesLote}>
-          <SelectTrigger className="h-8 w-48 bg-white text-xs"><SelectValue /></SelectTrigger>
+          <SelectTrigger className="h-9 w-48 rounded-full bg-white px-3.5 text-xs"><SelectValue /></SelectTrigger>
           <SelectContent alignItemWithTrigger={false}>
             {Object.entries(opcionesLote).map(([v, l]) => <SelectItem key={v} value={v}>{l}</SelectItem>)}
           </SelectContent>
         </Select>
-        <span className="ml-auto text-xs text-gray-500">{etiquetaPeriodo}</span>
+        <span className="ml-auto rounded-full bg-green-50 px-3 py-1 text-xs font-medium text-monte">{etiquetaPeriodo}</span>
       </div>
 
       {loading ? (
         <div className="space-y-3">
-          <div className="grid grid-cols-2 gap-3 md:grid-cols-4">{[...Array(4)].map((_, i) => <Skeleton key={i} className="h-16 rounded-xl" />)}</div>
           <Skeleton className="h-64 w-full rounded-xl" />
         </div>
       ) : (
         <>
-          {/* Cifras del período, pequeñas como en un control de costos */}
-          <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-            <Cifra etiqueta="Ventas" valor={cop(totalIngresos)} tono="text-green-700" />
-            <Cifra etiqueta="Costos" valor={cop(totalCostos)} tono="text-orange-700" />
-            <Cifra etiqueta="Utilidad" valor={cop(utilidad)} tono={utilidad < 0 ? 'text-red-700' : 'text-gray-900'} />
-            <Cifra etiqueta="Margen" valor={pct(utilidad, totalIngresos)} tono={utilidad < 0 ? 'text-red-700' : 'text-gray-900'}
-              detalle={totalIngresos > 0 ? 'utilidad sobre ventas' : 'sin ventas en el período'} />
-          </div>
-
           {tab === 'general' && (
             <div className="grid gap-5 xl:grid-cols-2">
-              <Card>
+              <Card className="entra-en-fila rounded-3xl pt-5">
                 <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 pb-2">
-                  <CardTitle className="text-sm font-semibold text-gray-700">Utilidad mes a mes</CardTitle>
+                  <CardTitle className="text-lg font-bold text-tinta">Utilidad mes a mes</CardTitle>
                   <BarraExportar
                     titulo={`Utilidad mes a mes ${fincaActual?.nombre ?? ''}`}
                     imprimir={refMes}
@@ -349,9 +352,9 @@ export default function FinanzasPage() {
                 </CardContent>
               </Card>
 
-              <Card>
+              <Card className="entra-en-fila rounded-3xl pt-5">
                 <CardHeader className="pb-2">
-                  <CardTitle className="text-sm font-semibold text-gray-700">Por {lugar}</CardTitle>
+                  <CardTitle className="text-lg font-bold text-tinta">Por {lugar}</CardTitle>
                   <p className="text-xs text-gray-400">Los gastos de toda la finca van aparte: no son de un {lugar} en particular.</p>
                 </CardHeader>
                 <CardContent className="p-0">
@@ -396,20 +399,20 @@ export default function FinanzasPage() {
                     key={cat.value}
                     onClick={() => setCategoriaFiltro(prev => prev === cat.value ? null : cat.value)}
                     className={cn(
-                      'rounded-xl border px-3 py-2 text-left transition-colors',
-                      categoriaFiltro === cat.value ? 'border-green-600 bg-green-50' : 'border-gray-200 bg-white hover:border-gray-300',
+                      'superficie min-w-32 rounded-2xl border px-4 py-3 text-left transition-colors',
+                      categoriaFiltro === cat.value ? '!bg-green-50 border-monte' : 'border-transparent hover:border-green-200',
                     )}
                   >
                     <p className="text-[0.6875rem] text-gray-500">{cat.label}</p>
-                    <p className={cn('text-sm font-semibold tabular-nums', cat.total > 0 ? 'text-gray-900' : 'text-gray-300')}>{cat.total > 0 ? cop(cat.total) : '—'}</p>
+                    <p className={cn('mt-0.5 text-base font-bold tabular-nums', cat.total > 0 ? 'text-gray-900' : 'text-gray-300')}>{cat.total > 0 ? cop(cat.total) : '—'}</p>
                     {cat.total > 0 && <p className="text-[0.625rem] text-gray-400">{pct(cat.total, totalCostos)} del total</p>}
                   </button>
                 ))}
               </div>
 
-              <Card>
+              <Card className="entra-en-fila rounded-3xl pt-5">
                 <CardHeader className="flex flex-row items-center justify-between pb-2">
-                  <CardTitle className="text-sm font-semibold text-gray-700">
+                  <CardTitle className="text-lg font-bold text-tinta">
                     {categoriaFiltro ? `Costos · ${categorias.find(c => c.value === categoriaFiltro)?.label}` : 'Todos los costos'}
                   </CardTitle>
                   <div className="flex flex-wrap items-center gap-2">
@@ -487,12 +490,12 @@ export default function FinanzasPage() {
                     key={t.tipo}
                     onClick={() => setTipoVentaFiltro(prev => prev === t.tipo ? null : t.tipo)}
                     className={cn(
-                      'rounded-xl border px-3 py-2 text-left transition-colors',
-                      tipoVentaFiltro === t.tipo ? 'border-green-600 bg-green-50' : 'border-gray-200 bg-white hover:border-gray-300',
+                      'superficie min-w-32 rounded-2xl border px-4 py-3 text-left transition-colors',
+                      tipoVentaFiltro === t.tipo ? '!bg-green-50 border-monte' : 'border-transparent hover:border-green-200',
                     )}
                   >
                     <p className="text-[0.6875rem] text-gray-500">{t.label}</p>
-                    <p className={cn('text-sm font-semibold tabular-nums', t.total > 0 ? 'text-gray-900' : 'text-gray-300')}>{t.total > 0 ? cop(t.total) : '—'}</p>
+                    <p className={cn('mt-0.5 text-base font-bold tabular-nums', t.total > 0 ? 'text-gray-900' : 'text-gray-300')}>{t.total > 0 ? cop(t.total) : '—'}</p>
                     {t.total > 0 && <p className="text-[0.625rem] text-gray-400">{pct(t.total, totalIngresos)} de las ventas</p>}
                   </button>
                 ))}
@@ -506,9 +509,9 @@ export default function FinanzasPage() {
                 </p>
               )}
 
-              <Card>
+              <Card className="entra-en-fila rounded-3xl pt-5">
                 <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 pb-2">
-                  <CardTitle className="text-sm font-semibold text-gray-700">
+                  <CardTitle className="text-lg font-bold text-tinta">
                     {tipoVentaFiltro ? `Ventas · ${TIPOS_INGRESO[tipoVentaFiltro].label}` : 'Todas las ventas'}
                   </CardTitle>
                   <BarraExportar
@@ -599,12 +602,17 @@ export default function FinanzasPage() {
   )
 }
 
-function Cifra({ etiqueta, valor, tono, detalle }: { etiqueta: string; valor: string; tono: string; detalle?: ReactNode }) {
+function Cifra({ etiqueta, valor, tono, detalle, icono, mal, turno }: { etiqueta: string; valor: string; tono: string; detalle?: ReactNode; icono: NombreIcono; mal?: boolean; turno: number }) {
   return (
-    <div className="superficie rounded-xl px-4 py-3">
-      <p className="text-xs text-gray-500">{etiqueta}</p>
-      <p className={cn('mt-0.5 text-lg font-semibold tabular-nums', tono)}>{valor}</p>
-      {detalle && <p className="text-[0.6875rem] text-gray-400">{detalle}</p>}
+    <div className="superficie entra-en-fila min-w-0 rounded-2xl p-4 md:p-5" style={{ animationDelay: `${turno * 70}ms` }}>
+      <div className="flex items-center gap-2.5">
+        <span aria-hidden className={cn('flex size-9 shrink-0 items-center justify-center rounded-xl', mal ? 'bg-red-50 text-red-600' : 'bg-green-50 text-monte')}>
+          <Ic n={icono} className="size-[18px]" />
+        </span>
+        <p className="text-sm font-medium text-gray-500">{etiqueta}</p>
+      </div>
+      <p className={cn('mt-4 font-heading text-xl font-bold whitespace-nowrap tabular-nums md:text-3xl', tono)}><NumeroAnimado texto={valor} /></p>
+      <p className="mt-1 min-h-4 text-xs text-gray-500">{detalle}</p>
     </div>
   )
 }
@@ -612,7 +620,7 @@ function Cifra({ etiqueta, valor, tono, detalle }: { etiqueta: string; valor: st
 function Vacio({ texto }: { texto: string }) {
   return (
     <div className="py-10 text-center">
-      <Ic n="dinero" className="mx-auto mb-2 size-8 text-gray-300" />
+      <span className="mx-auto mb-3 flex size-12 items-center justify-center rounded-2xl bg-green-50 text-monte"><Ic n="dinero" className="size-6" /></span>
       <p className="text-sm font-medium text-gray-500">{texto}</p>
     </div>
   )

@@ -20,6 +20,8 @@ interface Props {
   alertas: AlertaBandeja[]
   /** Las pestañas por especie, en las fincas que tienen varias */
   pestanas?: ReactNode
+  /** El paso a paso del registro y otros avisos, justo debajo de las cifras */
+  avisos?: ReactNode
 }
 
 const PUNTO = { urgente: 'bg-red-500', revisar: 'bg-yema-500', info: 'bg-green-500' }
@@ -41,7 +43,7 @@ function saludo() {
 }
 
 /** La entrada del Resumen: saludo, el botón del día, las cifras grandes y lo que hay que atender. */
-export default function EntradaResumen({ nombre, lugar, frase, boton, cifras, alertas, pestanas }: Props) {
+export default function EntradaResumen({ nombre, lugar, frase, boton, cifras, alertas, pestanas, avisos }: Props) {
   const [todas, setTodas] = useState(false)
   const lista = [...alertas].sort((a, b) => ORDEN[a.nivel] - ORDEN[b.nivel])
   const vistas = todas ? lista : lista.slice(0, 3)
@@ -98,6 +100,8 @@ export default function EntradaResumen({ nombre, lugar, frase, boton, cifras, al
           </div>
         )}
       </div>
+
+      {avisos}
 
       {lista.length > 0 && (
         <section aria-label="Lo que hay que atender">
