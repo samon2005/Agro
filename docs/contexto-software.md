@@ -733,7 +733,7 @@ Pestañas: Producción, Ambiental, Sanitario, Ventas, Finanzas, Equipos y Estad�
 **Finanzas** (Administrador, Contador, Asesor)
 - **Cómo se ve** (19 dic): franja verde con el título y los botones **Registrar costo** y **Registrar venta**, las 4 cifras grandes (Ventas, Costos, Utilidad, Margen) montadas sobre la franja, y debajo las pestañas, los filtros y las tablas.
 - **General:** Ventas, Costos, Utilidad = ventas − costos, Margen = utilidad ÷ ventas × 100, la utilidad mes a mes y el costo por huevo de cada galpón.
-- **Costos:** por categoría: Pollitas/Lechones/Pollitos (compra de animales), Alimento, Servicios públicos, Mano de obra, Mantenimiento, Sanitario, Equipos, las categorías de Inventario que tengan compras (CB-123: Fármacos, Desinfectantes, Empaque, Insumos generales o las propias) y Otro. **Sanitario** queda para vacunaciones, tratamientos y desinfecciones registrados en los galpones. Los costos generales de la finca se reparten entre los lotes.
+- **Costos:** arriba, «En qué se va la plata»: solo las categorías con gasto, de mayor a menor, con barra y porcentaje; al tocar una se filtra la tabla. Ventas tiene lo mismo («De dónde entra la plata»). Categorías: Pollitas/Lechones/Pollitos (compra de animales), Alimento, Servicios públicos, Mano de obra, Mantenimiento, Sanitario, Equipos, las categorías de Inventario que tengan compras (CB-123: Fármacos, Desinfectantes, Empaque, Insumos generales o las propias) y Otro. **Sanitario** queda para vacunaciones, tratamientos y desinfecciones registrados en los galpones. Los costos generales de la finca se reparten entre los lotes.
 - **Ventas:**
   - el huevo cuenta cuando se paga, en la fecha del pago;
   - aves, gallinaza y otros cuentan el día de la venta;

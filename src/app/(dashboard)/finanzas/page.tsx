@@ -19,7 +19,6 @@ import RegistrarCostoFincaModal from '@/components/agro/finanzas/RegistrarCostoF
 import RegistrarVentaAvesModal from '@/components/agro/finanzas/RegistrarVentaAvesModal'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
-import { Badge } from '@/components/ui/badge'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
@@ -27,6 +26,7 @@ import { Ic, type NombreIcono } from '@/components/ui/icon'
 import { cn } from '@/lib/utils'
 import FranjaSeccion from '@/components/ui/widgets/FranjaSeccion'
 import NumeroAnimado from '@/components/ui/numero-animado'
+import Reparto, { Categoria } from '@/components/agro/finanzas/Reparto'
 import CostoHuevoGalpones from '@/components/agro/finanzas/CostoHuevoGalpones'
 import { categoriasCosto, categoriaInfo, conCategoriasDeInventario } from '@/lib/costos'
 import { CONFIG_ESPECIES, dbGenerico } from '@/lib/especiesConfig'
@@ -363,7 +363,7 @@ export default function FinanzasPage() {
                       <Table>
                         <TableHeader>
                           <TableRow>
-                            <TableHead className="capitalize">{lugar}</TableHead>
+                            <TableHead>{lugar}</TableHead>
                             <TableHead className="text-right">Ventas</TableHead>
                             <TableHead className="text-right">Costos</TableHead>
                             <TableHead className="text-right">Utilidad</TableHead>
@@ -393,22 +393,9 @@ export default function FinanzasPage() {
 
           {tab === 'costos' && (
             <>
-              <div className="flex flex-wrap gap-2">
-                {totalPorCategoria.map(cat => (
-                  <button
-                    key={cat.value}
-                    onClick={() => setCategoriaFiltro(prev => prev === cat.value ? null : cat.value)}
-                    className={cn(
-                      'superficie min-w-32 rounded-2xl border px-4 py-3 text-left transition-colors',
-                      categoriaFiltro === cat.value ? '!bg-green-50 border-monte' : 'border-transparent hover:border-green-200',
-                    )}
-                  >
-                    <p className="text-[0.6875rem] text-gray-500">{cat.label}</p>
-                    <p className={cn('mt-0.5 text-base font-bold tabular-nums', cat.total > 0 ? 'text-gray-900' : 'text-gray-300')}>{cat.total > 0 ? cop(cat.total) : '—'}</p>
-                    {cat.total > 0 && <p className="text-[0.625rem] text-gray-400">{pct(cat.total, totalCostos)} del total</p>}
-                  </button>
-                ))}
-              </div>
+              <Reparto titulo="En qué se va la plata" vacio="Sin costos con estos filtros" total={totalCostos}
+                filas={totalPorCategoria.map(c => ({ clave: c.value, nombre: c.label, total: c.total }))}
+                elegida={categoriaFiltro} onElegir={setCategoriaFiltro} />
 
               <Card className="entra-en-fila rounded-3xl pt-5">
                 <CardHeader className="flex flex-row items-center justify-between pb-2">
@@ -437,7 +424,7 @@ export default function FinanzasPage() {
                         <TableHeader>
                           <TableRow>
                             <TableHead>Fecha</TableHead>
-                            <TableHead className="capitalize">{lugar}</TableHead>
+                            <TableHead>{lugar}</TableHead>
                             <TableHead>Categoría</TableHead>
                             <TableHead>Descripción</TableHead>
                             <TableHead>Proveedor</TableHead>
@@ -452,7 +439,7 @@ export default function FinanzasPage() {
                               <TableRow key={c.id}>
                                 <TableCell className="py-2 text-sm whitespace-nowrap">{fmt(c.fecha)}</TableCell>
                                 <TableCell className={cn('py-2 text-sm', c.lote_id ? 'font-medium text-gray-800' : 'text-gray-500')}>{nombreDe(c.lote_id)}</TableCell>
-                                <TableCell className="py-2"><Badge className={`text-[10px] ${cat?.color ?? 'bg-gray-100 text-gray-600'}`}>{cat?.label ?? c.categoria}</Badge></TableCell>
+                                <TableCell className="py-2 text-sm"><Categoria clave={cat?.value ?? c.categoria} nombre={cat?.label ?? c.categoria} /></TableCell>
                                 <TableCell className="py-2 text-sm">{c.descripcion}</TableCell>
                                 <TableCell className="py-2 text-sm text-gray-500">{c.proveedor ?? '—'}</TableCell>
                                 <TableCell className="py-2 text-right text-sm font-semibold tabular-nums">{cop(Number(c.monto))}</TableCell>
@@ -484,22 +471,9 @@ export default function FinanzasPage() {
 
           {tab === 'ventas' && (
             <>
-              <div className="flex flex-wrap gap-2">
-                {totalPorTipo.map(t => (
-                  <button
-                    key={t.tipo}
-                    onClick={() => setTipoVentaFiltro(prev => prev === t.tipo ? null : t.tipo)}
-                    className={cn(
-                      'superficie min-w-32 rounded-2xl border px-4 py-3 text-left transition-colors',
-                      tipoVentaFiltro === t.tipo ? '!bg-green-50 border-monte' : 'border-transparent hover:border-green-200',
-                    )}
-                  >
-                    <p className="text-[0.6875rem] text-gray-500">{t.label}</p>
-                    <p className={cn('mt-0.5 text-base font-bold tabular-nums', t.total > 0 ? 'text-gray-900' : 'text-gray-300')}>{t.total > 0 ? cop(t.total) : '—'}</p>
-                    {t.total > 0 && <p className="text-[0.625rem] text-gray-400">{pct(t.total, totalIngresos)} de las ventas</p>}
-                  </button>
-                ))}
-              </div>
+              <Reparto titulo="De dónde entra la plata" vacio="Todavía no hay ventas con estos filtros" total={totalIngresos}
+                filas={totalPorTipo.map(t => ({ clave: t.tipo, nombre: t.label, total: t.total }))}
+                elegida={tipoVentaFiltro} onElegir={v => setTipoVentaFiltro(v as TipoIngreso | null)} />
 
               {conAves && (
                 <p className="text-xs text-gray-500">
@@ -531,7 +505,7 @@ export default function FinanzasPage() {
                         <TableHeader>
                           <TableRow>
                             <TableHead>Fecha</TableHead>
-                            <TableHead className="capitalize">{lugar}</TableHead>
+                            <TableHead>{lugar}</TableHead>
                             <TableHead>Qué se vendió</TableHead>
                             <TableHead>Detalle</TableHead>
                             <TableHead className="text-right">Monto</TableHead>
@@ -543,7 +517,7 @@ export default function FinanzasPage() {
                             <TableRow key={`${i.tipo}-${i.id}`}>
                               <TableCell className="py-2 text-sm whitespace-nowrap">{fmt(i.fecha)}</TableCell>
                               <TableCell className={cn('py-2 text-sm', i.lote_id ? 'font-medium text-gray-800' : 'text-gray-500')}>{nombreDe(i.lote_id)}</TableCell>
-                              <TableCell className="py-2"><Badge className={`text-[10px] ${TIPOS_INGRESO[i.tipo].color}`}>{TIPOS_INGRESO[i.tipo].label}</Badge></TableCell>
+                              <TableCell className="py-2 text-sm"><Categoria clave={i.tipo} nombre={TIPOS_INGRESO[i.tipo].label} /></TableCell>
                               <TableCell className="py-2 text-sm text-gray-600">{i.concepto}</TableCell>
                               <TableCell className="py-2 text-right text-sm font-semibold text-green-700 tabular-nums">{cop(i.monto)}</TableCell>
                               <TableCell className="py-2">
