@@ -32,25 +32,84 @@ interface Props {
 
 const nombrePrograma = (l: LineaReferencia) => (l.finca_id ? l.nombre : `Guía ${l.nombre}`)
 
+const num = (v: number) => Math.round(v).toLocaleString('es-CO')
+const rango = (valores: number[]) => {
+  if (!valores.length) return null
+  const min = num(Math.min(...valores)), max = num(Math.max(...valores))
+  return min === max ? min : `${min}–${max}`
+}
+
+/** Las filas de la guía que caen en la fase. Las fases por postura (sin semanas) usan la producción, desde la 18 */
+function filasDe(f: FaseAlimento, tabla: Map<number, FilaReferencia>) {
+  const desde = f.desde_semana ?? (f.categoria === 'postura' ? 18 : null)
+  if (desde == null) return []
+  return [...tabla.values()].filter(x => x.semana >= desde && x.semana <= (f.hasta_semana ?? 120)).sort((a, b) => a.semana - b.semana)
+}
+
 /** g por ave al día que dice la guía en las semanas de la fase */
 function consumoDe(f: FaseAlimento, tabla: Map<number, FilaReferencia>): string | null {
   // Los gramos que la finca puso en la fase mandan sobre la tabla
   if (f.consumo_g != null) return `${Number(f.consumo_g).toLocaleString('es-CO')}`
-  if (f.desde_semana == null) return null
-  const valores: number[] = []
-  for (let s = f.desde_semana; s <= (f.hasta_semana ?? 120); s++) {
-    const fila = tabla.get(s)
-    if (fila?.consumo_min_g != null) valores.push(Number(fila.consumo_min_g))
-    if (fila?.consumo_max_g != null) valores.push(Number(fila.consumo_max_g))
-  }
-  if (!valores.length) return null
-  const min = Math.round(Math.min(...valores)), max = Math.round(Math.max(...valores))
-  return min === max ? `${min}` : `${min}–${max}`
+  return rango(filasDe(f, tabla).flatMap(x => [x.consumo_min_g, x.consumo_max_g]).filter(v => v != null).map(Number))
 }
 
-/** La línea de tiempo del programa: una tarjeta grande por fase, con las semanas en grande */
+/** El peso del ave que marca la guía al terminar la fase */
+function pesoDe(f: FaseAlimento, tabla: Map<number, FilaReferencia>): string | null {
+  if (f.desde_semana == null) return null
+  const ultima = filasDe(f, tabla).filter(x => x.peso_ave_min_g != null).pop()
+  return ultima ? rango([Number(ultima.peso_ave_min_g), Number(ultima.peso_ave_max_g ?? ultima.peso_ave_min_g)]) : null
+}
+
+const COLUMNAS = 'sm:grid sm:grid-cols-[6.5rem_minmax(0,1fr)_7rem_8rem_9rem] sm:items-center sm:gap-4'
+
+function Dato({ titulo, valor, nota }: { titulo: string; valor: string; nota?: string }) {
+  return (
+    <div>
+      <p className="text-[0.6875rem] text-gray-500 sm:sr-only">{titulo}</p>
+      <p className="font-bold tabular-nums text-tinta">{valor}</p>
+      {nota && <p className="text-[0.6875rem] leading-tight text-gray-500">{nota}</p>}
+    </div>
+  )
+}
+
+/** Toda la guía, una fila por semana */
+function TablaSemanal({ fases, tabla, aqui }: { fases: FaseAlimento[]; tabla: Map<number, FilaReferencia>; aqui: { vida: number }[] }) {
+  const filas = [...tabla.values()].sort((a, b) => a.semana - b.semana)
+  const celda = (a: number | null, b: number | null, decimales = 0) => {
+    if (a == null) return '—'
+    const f = (v: number) => Number(v).toLocaleString('es-CO', { maximumFractionDigits: decimales })
+    return b == null || f(a) === f(b) ? f(a) : `${f(a)}–${f(b)}`
+  }
+  return (
+    <div className="max-h-[28rem] overflow-auto rounded-2xl border border-gray-100">
+      <table className="w-full min-w-[34rem] text-sm tabular-nums">
+        <thead className="sticky top-0 bg-green-50 text-xs text-gray-600">
+          <tr>{['Semana', 'Alimento', 'g por ave al día', 'Peso del ave (g)', 'Postura (%)', 'Peso del huevo (g)'].map(t => <th key={t} className="px-3 py-2 text-left font-semibold">{t}</th>)}</tr>
+        </thead>
+        <tbody>
+          {filas.map(x => {
+            const fase = fases.find(f => f.desde_semana != null && x.semana >= f.desde_semana && x.semana <= (f.hasta_semana ?? 120))
+            return (
+              <tr key={x.semana} className={cn('border-t border-gray-100', aqui.some(a => a.vida === x.semana) && 'bg-yema-100 font-semibold')}>
+                <td className="px-3 py-1.5 font-semibold text-tinta">{x.semana}</td>
+                <td className="px-3 py-1.5 text-gray-700">{fase?.nombre ?? 'Según la postura'}</td>
+                <td className="px-3 py-1.5">{celda(x.consumo_min_g, x.consumo_max_g)}</td>
+                <td className="px-3 py-1.5">{celda(x.peso_ave_min_g, x.peso_ave_max_g)}</td>
+                <td className="px-3 py-1.5">{celda(x.postura_min, x.postura_max, 1)}</td>
+                <td className="px-3 py-1.5">{celda(x.peso_huevo_min_g, x.peso_huevo_max_g, 1)}</td>
+              </tr>
+            )
+          })}
+        </tbody>
+      </table>
+    </div>
+  )
+}
+
+/** El programa en dos bloques, levante y postura, y la guía semana por semana */
 function VistaPrograma({ programaId, tablaId, aqui }: { programaId: string; tablaId: string | null; aqui: { nombre: string; vida: number }[] }) {
   const [datos, setDatos] = useState<{ id: string; fases: FaseAlimento[]; tabla: Map<number, FilaReferencia> } | null>(null)
+  const [semanal, setSemanal] = useState(false)
   useEffect(() => {
     let vigente = true
     const supabase = createClient()
@@ -60,59 +119,71 @@ function VistaPrograma({ programaId, tablaId, aqui }: { programaId: string; tabl
   }, [programaId, tablaId])
 
   if (datos?.id !== programaId) return <p className="py-6 text-sm text-gray-400">Cargando el programa…</p>
-  if (!datos.fases.length) return <p className="rounded-xl border border-dashed p-6 text-center text-sm text-gray-500">Este programa todavía no tiene fases. Toca <strong>Configurar</strong> para definirlas.</p>
 
-  // Una sola línea de tiempo: se lee de arriba abajo, en el orden en que come el ave
+  const bloques = [
+    { titulo: 'Levante', fases: datos.fases.filter(f => f.categoria !== 'postura') },
+    { titulo: 'Postura', fases: datos.fases.filter(f => f.categoria === 'postura') },
+  ].filter(b => b.fases.length)
+
   return (
-    <ol>
-      {datos.fases.map((f, i) => {
-        const color = colorDeTipo(f.categoria)
-        const hoy = f.desde_semana == null ? [] : aqui.filter(g => g.vida >= f.desde_semana! && g.vida <= (f.hasta_semana ?? 999))
-        const gramos = consumoDe(f, datos.tabla)
-        const cambia = cambiaPorDeFase(f)
-        const ultima = i === datos.fases.length - 1
-        return (
-          <li key={f.id} className="relative flex gap-4 pb-2">
-            <div aria-hidden className="relative flex w-4 shrink-0 justify-center">
-              {!ultima && <span className="absolute top-6 -bottom-6 w-0.5 bg-gray-200" />}
-              <span className={cn('relative mt-5 size-4 rounded-full ring-4 ring-white', color.barra)} />
-            </div>
-            <div className={cn('min-w-0 flex-1 rounded-2xl px-4 py-3', hoy.length && 'bg-green-50')}>
-              <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
-                <p className="w-28 shrink-0 leading-tight">
-                  <span className="block text-xs text-gray-500">{f.desde_semana == null ? 'Según' : f.hasta_semana == null ? 'Desde la semana' : 'Semanas'}</span>
-                  <span className="block font-heading text-2xl font-bold tabular-nums text-tinta">
-                    {f.desde_semana == null ? 'Postura' : f.hasta_semana == null || f.hasta_semana === f.desde_semana ? f.desde_semana : `${f.desde_semana}–${f.hasta_semana}`}
-                  </span>
-                </p>
-                <div className="min-w-40 flex-1">
-                  <p className="font-semibold leading-tight text-tinta">{f.nombre}</p>
-                  <p className="text-sm text-gray-500">{nombreEtapa(f.categoria)}</p>
-                </div>
-                {gramos && (
-                  <p className="leading-tight sm:w-28">
-                    <span className="block font-heading text-xl font-bold tabular-nums text-tinta">{gramos} <span className="text-sm font-medium text-gray-500">g</span></span>
-                    <span className="text-xs text-gray-500">por ave al día</span>
-                  </p>
-                )}
-                {cambia !== '—' && (
-                  <p className="leading-tight sm:w-40">
-                    <span className="block text-sm font-semibold text-tinta">{cambia}</span>
-                    <span className="text-xs text-gray-500">{f.categoria !== 'postura' ? 'para pasar a la siguiente' : 'mientras se mantenga'}</span>
-                  </p>
-                )}
-              </div>
-              {hoy.length > 0 && (
-                <p className="mt-2 text-sm font-semibold text-monte">
-                  <Ic n="ubicacion" className="size-3.5" /> Aquí hoy: {hoy.map(g => `${g.nombre} (semana ${g.vida})`).join(', ')}
-                </p>
-              )}
-              {f.notas && <p className="mt-1 whitespace-pre-line text-xs text-gray-500">{f.notas}</p>}
-            </div>
-          </li>
-        )
-      })}
-    </ol>
+    <div className="space-y-5">
+      {datos.fases.length === 0 && <p className="rounded-xl border border-dashed p-6 text-center text-sm text-gray-500">Este programa todavía no tiene fases. Toca <strong>Configurar</strong> para definirlas.</p>}
+      {bloques.map(b => (
+        <div key={b.titulo}>
+          <div className={cn('mb-2 px-4 text-xs font-semibold text-gray-500', COLUMNAS)}>
+            <p className="font-heading text-lg font-bold text-tinta sm:col-span-2">{b.titulo}</p>
+            <p className="hidden sm:block">g por ave al día</p>
+            <p className="hidden sm:block">Peso del ave (g)</p>
+            <p className="hidden sm:block">Cambio de alimento</p>
+          </div>
+          <ul className="space-y-2">
+            {b.fases.map(f => {
+              const color = colorDeTipo(f.categoria)
+              const hoy = f.desde_semana == null ? [] : aqui.filter(g => g.vida >= f.desde_semana! && g.vida <= (f.hasta_semana ?? 999))
+              const peso = pesoDe(f, datos.tabla)
+              const cambia = cambiaPorDeFase(f)
+              const siguiente = datos.fases[datos.fases.indexOf(f) + 1]
+              return (
+                <li key={f.id} className={cn('relative overflow-hidden rounded-2xl border border-gray-100 py-3 pr-4 pl-5', hoy.length && 'border-green-600 bg-green-50')}>
+                  <span aria-hidden className={cn('absolute inset-y-0 left-0 w-1.5', color.barra)} />
+                  <div className={cn('flex flex-wrap items-start gap-x-6 gap-y-2', COLUMNAS)}>
+                    <p className="leading-tight">
+                      <span className="block text-[0.6875rem] text-gray-500">{f.desde_semana == null ? 'Según' : 'Semanas'}</span>
+                      <span className="block font-heading text-xl font-bold tabular-nums text-tinta">
+                        {f.desde_semana == null ? 'Postura' : f.hasta_semana == null ? `${f.desde_semana}+` : f.hasta_semana === f.desde_semana ? f.desde_semana : `${f.desde_semana}–${f.hasta_semana}`}
+                      </span>
+                    </p>
+                    <div className="min-w-40">
+                      <p className="font-semibold leading-tight text-tinta">{f.nombre}</p>
+                      <p className="text-xs text-gray-500">{nombreEtapa(f.categoria)}</p>
+                    </div>
+                    <Dato titulo="g por ave al día" valor={consumoDe(f, datos.tabla) ?? '—'} />
+                    <Dato titulo="Peso del ave (g)" valor={peso ?? '—'} nota={peso ? `semana ${f.hasta_semana ?? f.desde_semana}` : undefined} />
+                    {f.categoria === 'postura'
+                      ? <Dato titulo="Cambio de alimento" valor={cambia !== '—' ? cambia : siguiente ? `Semana ${siguiente.desde_semana}` : 'Hasta el final'} />
+                      : <Dato titulo="Cambio de alimento" valor={f.peso_cambio_g != null ? `Al pesar ${num(Number(f.peso_cambio_g))} g` : siguiente?.desde_semana != null ? `Semana ${siguiente.desde_semana}` : '—'} />}
+                  </div>
+                  {hoy.length > 0 && (
+                    <p className="mt-2 text-sm font-semibold text-monte">
+                      <Ic n="ubicacion" className="size-3.5" /> Aquí hoy: {hoy.map(g => `${g.nombre} (semana ${g.vida})`).join(', ')}
+                    </p>
+                  )}
+                  {f.notas && <p className="mt-1.5 whitespace-pre-line text-xs text-gray-500">{f.notas}</p>}
+                </li>
+              )
+            })}
+          </ul>
+        </div>
+      ))}
+      {datos.tabla.size > 0 && (
+        <div className="space-y-2">
+          <Button variant="outline" onClick={() => setSemanal(v => !v)} aria-expanded={semanal}>
+            <Ic n="calendario" /> {semanal ? 'Ocultar Semana por Semana' : 'Ver Semana por Semana'}
+          </Button>
+          {semanal && <TablaSemanal fases={datos.fases} tabla={datos.tabla} aqui={aqui} />}
+        </div>
+      )}
+    </div>
   )
 }
 
@@ -256,6 +327,13 @@ export default function ProgramaFinca({ fincaId, lotes, onCambio }: Props) {
                 </button>
               ))}
             </div>
+          )}
+
+          {visto?.fuente && (
+            <p className="text-xs text-gray-500">
+              Fuente: {visto.fuente}.{' '}
+              {visto.url && <a href={visto.url} target="_blank" rel="noreferrer" className="font-semibold text-monte underline">Abrir la Guía Oficial</a>}
+            </p>
           )}
 
           {visto && <VistaPrograma key={`${visto.id}-${version}`} programaId={visto.id} tablaId={tablaId} aqui={aqui} />}
