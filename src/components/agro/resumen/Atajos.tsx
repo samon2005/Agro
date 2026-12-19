@@ -16,13 +16,13 @@ export default function Atajos({ especies }: { especies: string[] }) {
       <ul className="grid grid-cols-2 gap-3 md:grid-cols-4 md:gap-4">
         {atajos.map((a, i) => (
           <li key={a.href} className="animate-in fade-in-0 slide-in-from-bottom-3 fill-mode-both duration-500 motion-reduce:animate-none" style={{ animationDelay: `${i * 50}ms` }}>
-            <Link href={a.href} className="group superficie flex h-full flex-col justify-between gap-5 rounded-2xl p-4 transition hover:-translate-y-0.5 hover:!bg-monte md:p-5">
+            <Link href={a.href} className="group superficie flex h-full flex-col justify-between gap-5 rounded-2xl p-4 md:p-5">
               <span className="flex items-start justify-between gap-2">
-                <span className="text-xs leading-snug text-gray-500 group-hover:text-green-200">{a.quiero}</span>
-                <span aria-hidden className="flex size-7 shrink-0 items-center justify-center rounded-full bg-gray-100 text-gray-600 group-hover:bg-yema-400 group-hover:text-tinta">→</span>
+                <span className="text-xs leading-snug text-gray-500">{a.quiero}</span>
+                <span aria-hidden className="flex size-7 shrink-0 items-center justify-center rounded-full bg-gray-100 text-gray-600 transition-colors group-hover:bg-green-50 group-hover:text-monte">→</span>
               </span>
-              <span className="flex items-center gap-2 font-heading text-base font-bold text-tinta group-hover:text-white md:text-lg">
-                <Ic n={a.icono} className="size-5 text-monte group-hover:text-yema-400" /> {a.titulo}
+              <span className="flex items-center gap-2 font-heading text-base font-bold text-tinta md:text-lg">
+                <Ic n={a.icono} className="size-5 text-monte" /> {a.titulo}
               </span>
             </Link>
           </li>
