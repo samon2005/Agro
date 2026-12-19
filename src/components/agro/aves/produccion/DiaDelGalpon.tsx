@@ -20,7 +20,7 @@ const n1 = (v: number) => v.toLocaleString('es-CO', { maximumFractionDigits: 1 }
  * lo dice y deja registrarlo ahí mismo, para cargar días atrás.
  */
 export default function DiaDelGalpon({
-  fecha, esHoy, registro, eventos, consumoQueRegia, enPostura, fechaNacimiento, fechaEntrada, avesActuales, onRegistrar, onEditar, bloqueo, soloConsulta = false,
+  fecha, esHoy, registro, eventos, consumoQueRegia, enPostura, fechaNacimiento, fechaEntrada, avesActuales, onEditar, soloConsulta = false,
 }: {
   fecha: string
   esHoy: boolean
@@ -32,10 +32,7 @@ export default function DiaDelGalpon({
   fechaNacimiento: string | null
   fechaEntrada: string
   avesActuales: number
-  onRegistrar: () => void
   onEditar: () => void
-  /** Por qué todavía no se puede registrar (sin alimento del galpón), o null */
-  bloqueo: string | null
   /** Un lote que ya salió: se mira, no se registra */
   soloConsulta?: boolean
 }) {
@@ -54,9 +51,8 @@ export default function DiaDelGalpon({
       info="Todo lo que se registró ese día en el galpón. Cambia de día con las flechas de arriba o tocando el calendario"
       accion={soloConsulta ? undefined : registro
         ? <Button size="sm" variant="outline" onClick={onEditar}><Ic n="editar" /> Editar este día</Button>
-        // En celular ya está "Registrar día" arriba: aquí no se repite
-        : <Button size="sm" className="hidden sm:inline-flex" onClick={onRegistrar} disabled={antesDeEntrar || bloqueo != null}
-            title={antesDeEntrar ? 'Primero cambia la fecha de entrada en Configurar galpón' : bloqueo ?? undefined}><Ic n="mas" /> Registrar este día</Button>}>
+        // Registrar el día es el botón de arriba: aquí no se repite
+        : undefined}>
       <p className="mb-3 text-sm text-gray-600 first-letter:uppercase">
         {largo}
         {semana != null && semana > 0 && <span className="text-gray-400"> · semana {semana} de vida</span>}

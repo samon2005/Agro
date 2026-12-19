@@ -33,6 +33,8 @@ export interface HuevosFinca {
   /** Lo que hay en bodega de cada tamaño: puesto menos vendido, en toda la finca */
   disponible: PorTamano
   porGalpon: ProduccionGalpon[]
+  /** Huevo puesto cada día en toda la finca, del más viejo al más nuevo (para las gráficas) */
+  porDia: { fecha: string; huevos: number }[]
 }
 
 /**
@@ -42,7 +44,7 @@ export interface HuevosFinca {
  */
 export async function cargarHuevosFinca(supabase: SupabaseClient<Database>, fincaId: string): Promise<HuevosFinca> {
   const [prodRes, ventasRes, lotesRes, galponesRes, saldoRes] = await Promise.all([
-    todasLasFilas((a, b) => supabase.from('produccion_diaria_aves').select('lote_id, huevos_c, huevos_b, huevos_a, huevos_aa, huevos_aaa, huevos_jumbo, importado').eq('finca_id', fincaId).order('id').range(a, b)),
+    todasLasFilas((a, b) => supabase.from('produccion_diaria_aves').select('lote_id, fecha, huevos_c, huevos_b, huevos_a, huevos_aa, huevos_aaa, huevos_jumbo, importado').eq('finca_id', fincaId).order('id').range(a, b)),
     // Solo las cantidades vendidas: el saldo lo ve también quien no ve la plata (migración 091)
     dbGenerico(supabase).from('ventas_huevos_cantidades').select('lote_id, cantidad_c, cantidad_b, cantidad_a, cantidad_aa, cantidad_aaa, cantidad_jumbo').eq('finca_id', fincaId),
     supabase.from('lotes_aves').select('id, nombre, instalacion_id').eq('finca_id', fincaId),
@@ -67,7 +69,10 @@ export async function cargarHuevosFinca(supabase: SupabaseClient<Database>, finc
   }
   const puestos = { ...CERO }
   const vendidos = { ...CERO }
+  const dias = new Map<string, number>()
   for (const p of prodRes.data ?? []) {
+    // La gráfica cuenta todo lo puesto, también lo importado
+    dias.set(p.fecha, (dias.get(p.fecha) ?? 0) + TAMANOS_HUEVO.reduce((s, t) => s + Number(p[`huevos_${t.key}` as keyof typeof p] ?? 0), 0))
     // Igual que la base (migración 080): los días importados ya salieron, no van a la bodega
     if (p.importado) continue
     const fila = filaDeLote.get(p.lote_id)
@@ -99,6 +104,7 @@ export async function cargarHuevosFinca(supabase: SupabaseClient<Database>, finc
   const disponible = Object.fromEntries(TAMANOS_HUEVO.map(t => [t.key, puestos[t.key] - vendidos[t.key]])) as PorTamano
   return {
     puestos, vendidos, disponible,
+    porDia: [...dias].map(([fecha, huevos]) => ({ fecha, huevos })).sort((a, b) => a.fecha.localeCompare(b.fecha)),
     porGalpon: [...porGalpon.values()].sort((a, b) => a.nombre.localeCompare(b.nombre, 'es', { numeric: true })),
   }
 }

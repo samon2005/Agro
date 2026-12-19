@@ -19,6 +19,8 @@ import type { Database } from '@/types/database'
 import type { ConfigEspecie } from '@/lib/especiesConfig'
 import type { TipoAlimentoGenerico } from './CrearTipoAlimentoGenericoModal'
 import { fijo } from '@/lib/numeros'
+import { avisoGeneral } from '@/lib/comparacionPrecios'
+import { useVerDinero } from '@/components/agro/RolProvider'
 
 type Entrada = Database['public']['Tables']['entradas_alimento_lote']['Row']
 
@@ -75,6 +77,7 @@ export default function InventarioAlimentoGenerico({
   loteId, fincaId, config, tiposAlimento, alimentoActivoId, consumoDiarioKg, puedeVerCostos,
 }: Props) {
   const supabase = createClient()
+  const verDinero = useVerDinero()
   const db = supabase as unknown as SupabaseClient
   const especie = config.especie === 'cerdos' ? 'cerdos' : 'pollo_engorde'
   const funcionStock = config.especie === 'cerdos' ? 'recalcular_stock_alimento_cerdos' : 'recalcular_stock_alimento_pollo'
@@ -177,6 +180,11 @@ export default function InventarioAlimentoGenerico({
     setGuardando(false)
     if (error) { toast.error('Error al guardar la entrada'); return }
     toast.success(editar ? 'Entrada actualizada' : `${bultos} bultos agregados al stock`)
+    // Si el mismo alimento ya se compró a otro proveedor, dice cuál sale más barato por kg
+    if (verDinero && !editar && precio > 0 && tipoElegido) {
+      const aviso = await avisoGeneral(createClient(), fincaId, 'alimento', tipoElegido.nombre).catch(() => null)
+      if (aviso) toast.info(aviso, { duration: 15000 })
+    }
     setModal(false)
     setEditar(null)
     fetchTodo()

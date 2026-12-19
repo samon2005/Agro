@@ -62,48 +62,52 @@ function VistaPrograma({ programaId, tablaId, aqui }: { programaId: string; tabl
   if (datos?.id !== programaId) return <p className="py-6 text-sm text-gray-400">Cargando el programa…</p>
   if (!datos.fases.length) return <p className="rounded-xl border border-dashed p-6 text-center text-sm text-gray-500">Este programa todavía no tiene fases. Toca <strong>Configurar</strong> para definirlas.</p>
 
+  // Una sola línea de tiempo: se lee de arriba abajo, en el orden en que come el ave
   return (
-    <ol className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-      {datos.fases.map(f => {
+    <ol>
+      {datos.fases.map((f, i) => {
         const color = colorDeTipo(f.categoria)
         const hoy = f.desde_semana == null ? [] : aqui.filter(g => g.vida >= f.desde_semana! && g.vida <= (f.hasta_semana ?? 999))
         const gramos = consumoDe(f, datos.tabla)
         const cambia = cambiaPorDeFase(f)
+        const ultima = i === datos.fases.length - 1
         return (
-          <li key={f.id} className={cn('overflow-hidden rounded-2xl border bg-white', hoy.length ? 'border-green-600 shadow-md ring-2 ring-green-600/30' : 'border-gray-200')}>
-            <div className={cn('h-2.5', color.barra)} />
-            <div className="space-y-3 p-4">
-              <div className="flex items-start justify-between gap-2">
-                <p className="text-base font-semibold leading-tight text-gray-900">{f.nombre}</p>
-                <span className={cn('shrink-0 rounded-full px-2.5 py-0.5 text-xs font-medium', color.chip)}>{nombreEtapa(f.categoria)}</span>
-              </div>
-              <div>
-                <p className="text-xs uppercase tracking-wide text-gray-400">{f.desde_semana == null ? 'Se define por' : f.hasta_semana == null ? 'Desde la semana' : 'Semanas'}</p>
-                <p className="text-4xl font-bold tabular-nums leading-none text-gray-900">
-                  {f.desde_semana == null ? <span className="text-2xl">la postura</span>
-                    : f.hasta_semana == null || f.hasta_semana === f.desde_semana ? f.desde_semana : `${f.desde_semana}–${f.hasta_semana}`}
+          <li key={f.id} className="relative flex gap-4 pb-2">
+            <div aria-hidden className="relative flex w-4 shrink-0 justify-center">
+              {!ultima && <span className="absolute top-6 -bottom-6 w-0.5 bg-gray-200" />}
+              <span className={cn('relative mt-5 size-4 rounded-full ring-4 ring-white', color.barra)} />
+            </div>
+            <div className={cn('min-w-0 flex-1 rounded-2xl px-4 py-3', hoy.length && 'bg-green-50')}>
+              <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
+                <p className="w-28 shrink-0 leading-tight">
+                  <span className="block text-xs text-gray-500">{f.desde_semana == null ? 'Según' : f.hasta_semana == null ? 'Desde la semana' : 'Semanas'}</span>
+                  <span className="block font-heading text-2xl font-bold tabular-nums text-tinta">
+                    {f.desde_semana == null ? 'Postura' : f.hasta_semana == null || f.hasta_semana === f.desde_semana ? f.desde_semana : `${f.desde_semana}–${f.hasta_semana}`}
+                  </span>
                 </p>
-              </div>
-              <div className="flex flex-wrap gap-x-6 gap-y-2">
+                <div className="min-w-40 flex-1">
+                  <p className="font-semibold leading-tight text-tinta">{f.nombre}</p>
+                  <p className="text-sm text-gray-500">{nombreEtapa(f.categoria)}</p>
+                </div>
                 {gramos && (
-                  <div>
-                    <p className="text-2xl font-bold tabular-nums leading-none text-gray-900">{gramos} <span className="text-sm font-medium text-gray-500">g</span></p>
-                    <p className="text-xs text-gray-500">por ave al día</p>
-                  </div>
+                  <p className="leading-tight sm:w-28">
+                    <span className="block font-heading text-xl font-bold tabular-nums text-tinta">{gramos} <span className="text-sm font-medium text-gray-500">g</span></span>
+                    <span className="text-xs text-gray-500">por ave al día</span>
+                  </p>
                 )}
                 {cambia !== '—' && (
-                  <div>
-                    <p className="text-lg font-semibold leading-tight text-gray-900">{cambia}</p>
-                    <p className="text-xs text-gray-500">{f.categoria !== 'postura' ? 'peso para pasar a la siguiente' : 'mientras se mantenga'}</p>
-                  </div>
+                  <p className="leading-tight sm:w-40">
+                    <span className="block text-sm font-semibold text-tinta">{cambia}</span>
+                    <span className="text-xs text-gray-500">{f.categoria !== 'postura' ? 'para pasar a la siguiente' : 'mientras se mantenga'}</span>
+                  </p>
                 )}
               </div>
               {hoy.length > 0 && (
-                <p className="rounded-lg bg-green-50 px-3 py-2 text-sm font-medium text-green-900">
-                  Aquí hoy: {hoy.map(g => `${g.nombre} (semana ${g.vida})`).join(', ')}
+                <p className="mt-2 text-sm font-semibold text-monte">
+                  <Ic n="ubicacion" className="size-3.5" /> Aquí hoy: {hoy.map(g => `${g.nombre} (semana ${g.vida})`).join(', ')}
                 </p>
               )}
-              {f.notas && <p className="whitespace-pre-line text-xs text-gray-500">{f.notas}</p>}
+              {f.notas && <p className="mt-1 whitespace-pre-line text-xs text-gray-500">{f.notas}</p>}
             </div>
           </li>
         )
@@ -225,8 +229,7 @@ export default function ProgramaFinca({ fincaId, lotes, onCambio }: Props) {
         ))}
       </div>
 
-      <Card>
-        <CardContent className="space-y-4 pt-4">
+      <section className="superficie space-y-4 rounded-3xl p-5 md:p-6">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <p className="text-xl font-semibold text-gray-900">{visto ? nombrePrograma(visto) : 'Sin programa para esta línea'}</p>
@@ -256,8 +259,7 @@ export default function ProgramaFinca({ fincaId, lotes, onCambio }: Props) {
           )}
 
           {visto && <VistaPrograma key={`${visto.id}-${version}`} programaId={visto.id} tablaId={tablaId} aqui={aqui} />}
-        </CardContent>
-      </Card>
+      </section>
 
       <Dialog open={activando} onOpenChange={setActivando}>
         <DialogContent className="max-w-md">

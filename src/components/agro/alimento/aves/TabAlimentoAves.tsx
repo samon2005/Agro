@@ -6,7 +6,6 @@ import { createClient } from '@/lib/supabase/client'
 import { useRol, usePermisos } from '@/components/agro/RolProvider'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
-import { Badge } from '@/components/ui/badge'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { cn } from '@/lib/utils'
@@ -35,6 +34,10 @@ import { consumoDefinido, diaMes, leerVigencias, DIAS_AVISO_CONSUMO } from '@/li
 import { sumarDias } from '@/lib/cierreSemanal'
 import PantallaVacia from '@/components/agro/comun/PantallaVacia'
 import ResumenAlimento, { type BloqueResumen } from './ResumenAlimento'
+import VistaAlimentos from './VistaAlimentos'
+import VistaConsumos from './VistaConsumos'
+import VistaBodega from './VistaBodega'
+import VistaBalance from './VistaBalance'
 
 type LoteAves = Database['public']['Tables']['lotes_aves']['Row']
 type ProduccionDiaria = Database['public']['Tables']['produccion_diaria_aves']['Row']
@@ -631,162 +634,21 @@ export default function TabAlimentoAves({ lotes, fincaId: fincaDada, loteInicial
         <ProgramaFinca fincaId={fincaId} lotes={lotes} onCambio={onLoteCambiado} />
       )}
 
-      {!enGalpon && subTab === 'alimento' ? (
-        <Card className="rounded-3xl pt-5">
-          <CardHeader className="pb-2">
-            <CardTitle className="text-lg font-bold text-tinta">Alimentos registrados</CardTitle>
-            <p className="text-xs text-gray-400">El catálogo de la finca: cada galpón escoge de aquí lo que come, y las entradas de cada alimento se registran en Inventario.</p>
-          </CardHeader>
-          <CardContent className="p-0">
-            {tipos.length === 0 ? (
-              <p className="text-sm text-gray-400 p-4">{editaConsumo ? 'Aún no has registrado ningún alimento. Usa "+ Alimento" arriba.' : 'La finca no tiene alimento registrado. Avisa al Administrador o Zootecnista.'}</p>
-            ) : (
-              <div className="overflow-x-auto">
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>Nombre</TableHead>
-                      <TableHead>Tipo</TableHead>
-                      <TableHead>Nutrientes</TableHead>
-                      <TableHead></TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {tipos.map(t => (
-                      <TableRow key={t.id} className={t.activo ? '' : 'opacity-50'}>
-                        <TableCell className="font-medium text-sm">{t.nombre}</TableCell>
-                        <TableCell className="text-sm"><ChipTipoAlimento categoria={t.tipo_alimento_categoria} /></TableCell>
-                        <TableCell className="text-xs text-gray-600">
-                          {[
-                            t.proteina_bruta_pct != null && `Proteína ${fijo(Number(t.proteina_bruta_pct), 1)} %`,
-                            t.calcio_pct != null && `Calcio ${fijo(Number(t.calcio_pct), 2)} %`,
-                            t.fosforo_pct != null && `Fósforo ${fijo(Number(t.fosforo_pct), 2)} %`,
-                            t.grasa_pct != null && `Grasa ${fijo(Number(t.grasa_pct), 1)} %`,
-                            t.energia_metabolizable_kcal != null && `EM ${fijo(Number(t.energia_metabolizable_kcal), 0)} kcal/kg`,
-                          ].filter(Boolean).join(' · ') || '—'}
-                        </TableCell>
-                        <TableCell>
-                          <div className={cn('flex items-center justify-end gap-1', !editaConsumo && 'hidden')}>
-                            <Button size="sm" variant="ghost" className="h-7 w-7 p-0 text-gray-500" onClick={() => { setTipoEditar(t); setModalTipo(true) }}><Ic n="editar" /></Button>
-                            <Button
-                              size="sm" variant="ghost" className="h-7 px-2 text-xs text-gray-500"
-                              title={t.activo ? 'Desactivar' : 'Reactivar'}
-                              onClick={() => toggleActivo(t)}
-                            >
-                              {t.activo ? <Ic n="prohibido" /> : <Ic n="ciclo" />}
-                            </Button>
-                            <Button
-                              size="sm" variant="ghost"
-                              className={confirmandoEliminar === t.id ? 'h-7 px-2 text-xs text-white bg-red-600 hover:bg-red-700' : 'h-7 px-2 text-xs text-red-600'}
-                              onClick={() => eliminarTipo(t)}
-                            >
-                              {confirmandoEliminar === t.id ? '¿Confirmar?' : <Ic n="borrar" />}
-                            </Button>
-                          </div>
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              </div>
-            )}
-          </CardContent>
-        </Card>
-      ) : null}
-
-      {!enGalpon && subTab === 'consumos' && (
-        <Card className="rounded-3xl pt-5">
-          <CardHeader className="pb-2">
-            <CardTitle className="text-lg font-bold text-tinta">Consumos activos</CardTitle>
-            <p className="text-xs text-gray-400">
-              Lo que come cada galpón hoy. El consumo y los horarios se manejan en la pestaña Alimento de cada galpón.
-            </p>
-          </CardHeader>
-          <CardContent className="p-0">
-            {consumosActivos.length === 0 ? (
-              <p className="p-4 text-sm text-gray-400">Ningún galpón tiene consumo registrado todavía.</p>
-            ) : (
-              <div className="overflow-x-auto">
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>Galpón</TableHead>
-                      <TableHead>Alimento</TableHead>
-                      <TableHead className="text-right">Kg al día</TableHead>
-                      <TableHead className="text-right">Bultos al día</TableHead>
-                      <TableHead className="text-right">Por gallina</TableHead>
-                      <TableHead>Rige hasta</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {consumosActivos.map(c => (
-                      <TableRow key={c.lote.id}>
-                        <TableCell className="py-2 text-sm font-medium">
-                          <Link href={`/aves-ponedoras?lote=${c.lote.id}`} className="text-green-800 hover:underline">{c.lote.nombre}</Link>
-                        </TableCell>
-                        <TableCell className="py-2 text-sm text-gray-600">{c.alimento} <ChipTipoAlimento categoria={tipos.find(t => t.id === c.lote.alimento_activo_id)?.tipo_alimento_categoria} className="ml-1" /></TableCell>
-                        <TableCell className="py-2 text-right text-sm">{c.kg.toLocaleString('es-CO', { maximumFractionDigits: 1 })}</TableCell>
-                        <TableCell className="py-2 text-right text-sm">{fijo(c.bultos, 2)}</TableCell>
-                        <TableCell className="py-2 text-right text-sm text-gray-600">{c.gramosAve != null ? `${fijo(c.gramosAve, 1)} g` : '—'}</TableCell>
-                        <TableCell className={cn('py-2 text-sm', c.hasta && c.hasta < hoyStr ? 'font-medium text-red-700' : 'text-gray-600')}>
-                          {c.hasta ? (c.hasta < hoyStr ? `Venció el ${diaMes(c.hasta)}` : diaMes(c.hasta)) : 'Sin fecha'}
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                    <TableRow className="bg-gray-50 hover:bg-gray-50">
-                      <TableCell className="py-2 text-sm font-semibold" colSpan={2}>Toda la finca</TableCell>
-                      <TableCell className="py-2 text-right text-sm font-semibold">
-                        {consumosActivos.reduce((s, c) => s + c.kg, 0).toLocaleString('es-CO', { maximumFractionDigits: 1 })}
-                      </TableCell>
-                      <TableCell className="py-2 text-right text-sm font-semibold">
-                        {fijo(consumosActivos.reduce((s, c) => s + c.bultos, 0), 2)}
-                      </TableCell>
-                      <TableCell />
-                      <TableCell />
-                    </TableRow>
-                  </TableBody>
-                </Table>
-              </div>
-            )}
-          </CardContent>
-        </Card>
+      {!enGalpon && subTab === 'alimento' && (
+        <VistaAlimentos tipos={tipos} stock={stockAlimento} edita={editaConsumo} verCostos={puedeVerCostos} confirmando={confirmandoEliminar}
+          onEditar={t => { setTipoEditar(t); setModalTipo(true) }} onActivar={toggleActivo} onEliminar={eliminarTipo} />
       )}
 
       {!enGalpon && subTab === 'consumos' && (
-        <Card className="rounded-3xl pt-5">
-          <CardHeader className="pb-2">
-            <CardTitle className="text-lg font-bold text-tinta">Historial de consumos</CardTitle>
-            <p className="text-xs text-gray-400">Los últimos 30 consumos registrados en los galpones.</p>
-          </CardHeader>
-          <CardContent className="p-0">
-            {historialFinca.length === 0 ? <p className="p-4 text-sm text-gray-400">Todavía no hay consumos registrados.</p> : (
-              <div className="max-h-[28rem] overflow-auto">
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>Fecha</TableHead>
-                      <TableHead>Galpón</TableHead>
-                      <TableHead>Alimento</TableHead>
-                      <TableHead className="text-right">Kg al día</TableHead>
-                      <TableHead>Rige hasta</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {historialFinca.map((r, i) => (
-                      <TableRow key={`${r.lote_id}-${r.fecha}-${i}`}>
-                        <TableCell className="py-2 text-sm whitespace-nowrap">{fmt(r.fecha)}</TableCell>
-                        <TableCell className="py-2 text-sm font-medium">{nombrePorLote.get(r.lote_id) ?? 'Galpón cerrado'}</TableCell>
-                        <TableCell className="py-2 text-sm text-gray-600">{r.tipo_alimento_id ? nombrePorTipo.get(r.tipo_alimento_id) ?? '—' : '—'}</TableCell>
-                        <TableCell className="py-2 text-right text-sm tabular-nums">{numero(r.alimento_kg)}</TableCell>
-                        <TableCell className="py-2 text-sm text-gray-600">{r.consumo_hasta ? fmt(r.consumo_hasta) : '—'}</TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              </div>
-            )}
-          </CardContent>
-        </Card>
+        <VistaConsumos hoy={hoyStr}
+          activos={consumosActivos.map(c => ({
+            id: c.lote.id, galpon: c.lote.nombre, alimento: c.alimento, kg: c.kg, bultos: c.bultos, gramosAve: c.gramosAve, hasta: c.hasta,
+            categoria: tipos.find(t => t.id === c.lote.alimento_activo_id)?.tipo_alimento_categoria,
+          }))}
+          historial={historialFinca.map(r => ({
+            fecha: r.fecha, galpon: nombrePorLote.get(r.lote_id) ?? 'Galpón cerrado', kg: r.alimento_kg, hasta: r.consumo_hasta,
+            alimento: (r.tipo_alimento_id && nombrePorTipo.get(r.tipo_alimento_id)) || '—',
+          }))} />
       )}
 
       {(subTab === 'alimento' || subTab === 'resumen') && tiposActivos.length === 0 && (
@@ -893,197 +755,18 @@ export default function TabAlimentoAves({ lotes, fincaId: fincaDada, loteInicial
       {!enGalpon && subTab === 'inventario' && (
         <>
           {tiposActivos.length === 0 && (
-            <div className="px-4 py-3 rounded-lg border border-amber-200 bg-amber-50">
+            <div className="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3">
               <p className="text-sm font-semibold text-amber-800">Primero registra un alimento</p>
-              <p className="text-xs text-amber-700 mt-0.5">
-                El inventario se maneja por alimento: créalo con el botón «Alimento» de arriba y vuelve aquí.
-              </p>
+              <p className="mt-0.5 text-xs text-amber-700">El inventario se maneja por alimento: créalo con el botón «Alimento» de arriba y vuelve aquí.</p>
             </div>
           )}
-
-          {/* El filtro manda en toda la pestaña: tarjetas, movimiento y entradas */}
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="text-sm text-gray-500">Alimento:</span>
-            <select
-              className="rounded-lg border border-gray-200 px-2 py-1.5 text-sm"
-              value={filtroTipo}
-              onChange={e => setFiltroTipo(e.target.value)}
-            >
-              <option value="todos">Todos los alimentos</option>
-              {tipos.map(x => <option key={x.id} value={x.id}>{x.nombre}</option>)}
-            </select>
-          </div>
-
-          {/* Lo que hay en la bodega de la finca, alimento por alimento */}
-          {alimentosEnBodega.filter(s => pasaFiltro(s.tipo_alimento_id)).length > 0 ? (
-            <div className="grid grid-cols-[repeat(auto-fit,minmax(14rem,1fr))] gap-3">
-              {alimentosEnBodega.filter(s => pasaFiltro(s.tipo_alimento_id)).map(s => {
-                const kgDia = lotes
-                  .filter(l => l.alimento_activo_id === s.tipo_alimento_id)
-                  .reduce((suma, l) => suma + Number(l.consumo_activo_kg ?? 0), 0)
-                const dias = kgDia > 0 && s.bultos_disponibles > 0 ? Math.floor((s.bultos_disponibles * s.peso_bulto_kg) / kgDia) : null
-                const sinEntrada = s.bultos_entrados === 0
-                return (
-                  <Indicador
-                    key={s.tipo_alimento_id}
-                    tono={sinEntrada || s.bultos_disponibles <= 0 || (dias != null && dias <= 7) ? 'red' : 'amber'}
-                    icono="alimento"
-                    etiqueta={<>{s.nombre} <ChipTipoAlimento categoria={tipos.find(t => t.id === s.tipo_alimento_id)?.tipo_alimento_categoria} className="ml-1" /></>}
-                    valor={
-                      sinEntrada
-                        ? <span className="text-xl text-red-700">Sin entradas</span>
-                        : <>{Math.max(0, s.bultos_disponibles).toLocaleString('es-CO', { maximumFractionDigits: 1 })} <span className="text-base font-medium text-gray-500">bultos</span></>
-                    }
-                    detalle={
-                      sinEntrada
-                        ? <span className="font-medium text-red-700">Se han consumido {s.bultos_consumidos.toLocaleString('es-CO', { maximumFractionDigits: 1 })} bultos sin entrada registrada</span>
-                        : s.bultos_disponibles <= 0
-                          ? <span className="font-medium text-red-700">Se consumió más de lo que entró</span>
-                          : kgDia > 0
-                            ? <span className={dias != null && dias <= 7 ? 'font-medium text-red-700' : undefined}>
-                                {kgDia.toLocaleString('es-CO', { maximumFractionDigits: 1 })} kg/día entre todos los galpones
-                                {dias != null ? ` · alcanza ${dias} día${dias === 1 ? '' : 's'}` : ''}
-                              </span>
-                            : 'Ningún galpón lo está comiendo'
-                    }
-                  />
-                )
-              })}
-            </div>
-          ) : (
-            <div className="rounded-xl bg-gray-50 px-4 py-3 text-sm text-gray-600">
-              No hay alimento en bodega{filtroTipo !== 'todos' ? ' de este tipo' : ''}. Registra una entrada para empezar.
-            </div>
-          )}
-
-          <Card>
-            <CardHeader className="pb-2">
-              <CardTitle className="text-lg font-bold text-tinta">Movimiento de bultos</CardTitle>
-              <p className="text-xs text-gray-400">
-                Lo que entró a la finca y lo que se comieron los galpones, con los bultos que van quedando
-                {filtroTipo !== 'todos' ? ` de ${nombrePorTipo.get(filtroTipo) ?? 'este alimento'}` : ' entre todos los alimentos'}.
-              </p>
-            </CardHeader>
-            <CardContent className="p-0">
-              {movimientosFinca.length === 0 ? (
-                <p className="p-4 text-sm text-gray-400">Sin movimientos todavía.</p>
-              ) : (
-                <div className="max-h-[28rem] overflow-auto">
-                  <Table>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead>Fecha</TableHead>
-                        <TableHead>Movimiento</TableHead>
-                        <TableHead className="text-right">Entran</TableHead>
-                        <TableHead className="text-right">Salen</TableHead>
-                        <TableHead className="text-right">Quedan</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {movimientosFinca.map((m, i) => (
-                        <TableRow key={`${m.fecha}-${i}`}>
-                          <TableCell className="py-2 text-sm">{fmt(m.fecha)}</TableCell>
-                          <TableCell className="py-2 text-sm">
-                            <span className="font-medium text-gray-800">{m.concepto}</span>
-                            {m.detalle && <span className="block text-[0.6875rem] text-gray-500">{m.detalle}</span>}
-                          </TableCell>
-                          <TableCell className="py-2 text-right text-sm font-medium text-green-700">
-                            {m.entran > 0 ? `+${m.entran.toLocaleString('es-CO', { maximumFractionDigits: 2 })}` : '—'}
-                          </TableCell>
-                          <TableCell className="py-2 text-right text-sm font-medium text-orange-700">
-                            {m.salen > 0 ? `−${m.salen.toLocaleString('es-CO', { maximumFractionDigits: 2 })}` : '—'}
-                          </TableCell>
-                          <TableCell className={`py-2 text-right text-sm font-semibold ${m.saldo < 0 ? 'text-red-700' : 'text-gray-900'}`}>
-                            {m.saldo.toLocaleString('es-CO', { maximumFractionDigits: 2 })}
-                          </TableCell>
-                        </TableRow>
-                      ))}
-                    </TableBody>
-                  </Table>
-                </div>
-              )}
-            </CardContent>
-          </Card>
-
-          <p className="-mt-1 text-xs text-gray-400">
-            El stock se calcula solo: bultos que entraron menos lo que se consumió día a día, según lo registrado en cada galpón.
-          </p>
-
-          <Card>
-            <CardHeader className="pb-2">
-              <CardTitle className="text-lg font-bold text-tinta">Entradas de alimento</CardTitle>
-              <p className="text-xs text-gray-400">
-                El alimento llega a la finca: de una entrada pueden comer varios galpones. Cada entrada queda como costo en Finanzas.
-              </p>
-            </CardHeader>
-            <CardContent className="p-0">
-              {entradasFiltradas.length === 0 ? (
-                <p className="text-sm text-gray-400 p-4">Sin entradas registradas. Usa &quot;+ Registrar entrada&quot; arriba.</p>
-              ) : (
-                <div className="overflow-x-auto">
-                  <Table>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead>Fecha</TableHead>
-                        <TableHead>Alimento</TableHead>
-                        <TableHead className="text-right">Bultos</TableHead>
-                        {puedeVerCostos && <TableHead className="text-right">Precio por bulto</TableHead>}
-                        {puedeVerCostos && <TableHead className="text-right">Costo</TableHead>}
-                        <TableHead>Proveedor</TableHead>
-                        <TableHead>Vence</TableHead>
-                        <TableHead></TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {entradasFiltradas.map(e => {
-                        const tipoEntrada = tipos.find(x => x.id === e.tipo_alimento_id)
-                        const precio = e.precio_bulto ?? tipoEntrada?.precio_bulto ?? 0
-                        return (
-                          <TableRow key={e.id}>
-                            <TableCell className="text-sm">{fmt(e.fecha)}</TableCell>
-                            <TableCell className="text-sm text-gray-600">{tipoEntrada?.nombre ?? '—'}</TableCell>
-                            <TableCell className="text-right text-sm">{Number(e.cantidad_bultos).toLocaleString('es-CO')}</TableCell>
-                            {puedeVerCostos && (
-                              <TableCell className="text-right text-sm">
-                                {precio > 0 ? cop(precio) : '—'}
-                                {e.precio_bulto == null && precio > 0 && (
-                                  <span className="block text-[11px] text-gray-400">del catálogo</span>
-                                )}
-                              </TableCell>
-                            )}
-                            {puedeVerCostos && (
-                              <TableCell className="text-right text-sm font-medium">
-                                {precio > 0 ? cop(Number(e.cantidad_bultos) * precio) : '—'}
-                              </TableCell>
-                            )}
-                            <TableCell className="text-sm text-gray-500">{e.proveedor ?? '—'}{e.factura && <span className="block text-[11px] text-gray-400">Factura: {e.factura}</span>}</TableCell>
-                            <TableCell className="text-sm text-gray-500">{e.fecha_vencimiento ? fmt(e.fecha_vencimiento) : '—'}</TableCell>
-                            <TableCell>
-                              <div className="flex items-center justify-end gap-1">
-                                <Button
-                                  size="sm" variant="ghost" className="h-7 w-7 p-0 text-gray-500"
-                                  onClick={() => { setEntradaEditar(e); setModalEntrada(true) }}
-                                >
-                                  <Ic n="editar" />
-                                </Button>
-                                <Button
-                                  size="sm" variant="ghost"
-                                  className={confirmandoEliminar === e.id ? 'h-7 px-2 text-xs text-white bg-red-600 hover:bg-red-700' : 'h-7 px-2 text-xs text-red-600'}
-                                  onClick={() => eliminarEntrada(e)}
-                                >
-                                  {confirmandoEliminar === e.id ? '¿Confirmar?' : <Ic n="borrar" />}
-                                </Button>
-                              </div>
-                            </TableCell>
-                          </TableRow>
-                        )
-                      })}
-                    </TableBody>
-                  </Table>
-                </div>
-              )}
-            </CardContent>
-          </Card>
+          <VistaBodega
+            tipos={tipos} filtro={filtroTipo} onFiltro={setFiltroTipo} verCostos={puedeVerCostos} confirmando={confirmandoEliminar}
+            stock={alimentosEnBodega.filter(x => pasaFiltro(x.tipo_alimento_id)).map(x => ({
+              ...x, kgDia: lotes.filter(l => l.alimento_activo_id === x.tipo_alimento_id).reduce((suma, l) => suma + Number(l.consumo_activo_kg ?? 0), 0),
+            }))}
+            movimientos={movimientosFinca} entradas={entradasFiltradas}
+            onEditar={e => { setEntradaEditar(e); setModalEntrada(true) }} onEliminar={eliminarEntrada} />
         </>
       )}
 
@@ -1095,85 +778,16 @@ export default function TabAlimentoAves({ lotes, fincaId: fincaDada, loteInicial
             </div>
           )}
 
-          {/* Aquí solo importa qué alimento está comiendo el galpón */}
-          <div className="superficie flex items-center gap-3 rounded-2xl px-5 py-4">
-            <span className="flex size-9 items-center justify-center rounded-lg bg-green-100 text-green-700">
-              <Ic n="alimento" className="size-[18px]" />
-            </span>
-            <div>
-              <p className="text-xs font-medium text-gray-500">Alimento activo</p>
-              <p className="text-base font-semibold text-gray-900">{tipoActual?.nombre ?? 'Sin alimento registrado'}</p>
-            </div>
-          </div>
-
-          {/* Balance nutricional */}
-          <Card>
-            <CardHeader className="pb-2">
-              <CardTitle className="text-lg font-bold text-tinta">Balance Nutricional del Día</CardTitle>
-              <p className="text-xs text-gray-400">
-                <strong>Requerimiento</strong> = lo que el ave necesita (mantenimiento + producción según % de postura).{' '}
-                <strong>Consumo registrado</strong> = lo que realmente comió, calculado del alimento consumido × su composición.
-              </p>
-              {requerimientos ? (
-                <p className="text-xs text-gray-400">Requerimiento vigente desde {fmt(requerimientos.vigente_desde)}</p>
-              ) : (
-                <p className="text-xs text-amber-600">Usando valores por defecto — configúralos en &quot; Requerimientos&quot;</p>
-              )}
-            </CardHeader>
-            <CardContent className="p-0">
-              <div className="overflow-x-auto">
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>Nutriente</TableHead>
-                      <TableHead className="text-right">Requerimiento de mantenimiento</TableHead>
-                      <TableHead className="text-right">Requerimiento de producción</TableHead>
-                      <TableHead className="text-right">Requerimiento total</TableHead>
-                      <TableHead className="text-right">Consumo registrado</TableHead>
-                      <TableHead className="text-right">Diferencia</TableHead>
-                      <TableHead>Balance</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {NUTRIENTES.map(n => {
-                      const mant = req[n.mantKey]
-                      const prod = req[n.prodKey] * posturaFraccion
-                      const total = mant + prod
-                      const pctAlimento = tipoActual?.[n.pctKey] ?? null
-                      const consumoGalpon = pctAlimento != null ? alimentoKgHoy * 1000 * (pctAlimento / 100) : null
-                      const consumoAve = consumoGalpon != null && avesEnDia > 0 ? consumoGalpon / avesEnDia : null
-                      const diferencia = consumoAve != null ? consumoAve - total : null
-                      const bien = diferencia != null && diferencia >= 0
-                      const sinDatos = diferencia == null
-
-                      return (
-                        <TableRow key={n.key}>
-                          <TableCell className="font-medium text-sm">{n.label}</TableCell>
-                          <TableCell className="text-right text-sm text-gray-600">{fijo(mant, 2)} g</TableCell>
-                          <TableCell className="text-right text-sm text-gray-600">{fijo(prod, 2)} g</TableCell>
-                          <TableCell className="text-right text-sm font-semibold text-gray-800">{fijo(total, 2)} g/ave</TableCell>
-                          <TableCell className="text-right text-sm">{consumoAve != null ? `${fijo(consumoAve, 2)} g/ave` : '—'}</TableCell>
-                          <TableCell className={`text-right text-sm font-medium ${sinDatos ? 'text-gray-400' : bien ? 'text-green-700' : 'text-red-700'}`}>
-                            {diferencia != null ? `${diferencia >= 0 ? '+' : ''}${fijo(diferencia, 2)} g/ave` : '—'}
-                          </TableCell>
-                          <TableCell>
-                            {sinDatos ? (
-                              <Badge variant="outline" className="text-[10px]">Sin datos</Badge>
-                            ) : bien ? (
-                              <Badge className="bg-green-100 text-green-700 text-[10px]"><Ic n="check" /> Suficiente</Badge>
-                            ) : (
-                              <Badge className="bg-red-100 text-red-700 text-[10px]"><Ic n="alerta" /> Insuficiente</Badge>
-                            )}
-                          </TableCell>
-                        </TableRow>
-                      )
-                    })}
-                  </TableBody>
-                </Table>
-              </div>
-            </CardContent>
-          </Card>
-
+          <VistaBalance
+            alimento={tipoActual?.nombre ?? null}
+            vigencia={requerimientos ? fmt(requerimientos.vigente_desde) : null}
+            filas={NUTRIENTES.map(n => {
+              const pct = tipoActual?.[n.pctKey] ?? null
+              return {
+                clave: n.key, nombre: n.label, mantenimiento: req[n.mantKey], produccion: req[n.prodKey] * posturaFraccion,
+                consumo: pct != null && avesEnDia > 0 ? (alimentoKgHoy * 1000 * (pct / 100)) / avesEnDia : null,
+              }
+            })} />
         </>
       )}
 

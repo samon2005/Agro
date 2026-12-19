@@ -185,3 +185,107 @@ export async function avisoDeAves(supabase: SupabaseClient<Database>, fincaId: s
   }
   return frasePrecios([...porProveedor.values()].sort((a, b) => a.valor - b.valor))
 }
+
+/* ── Todo lo comprado, junto: con quién sale más barato cada cosa ── */
+
+export type GrupoCompra = 'Alimento' | 'Aves y pollos' | 'Insumos, vacunas y fármacos'
+
+export interface ProductoComparado {
+  clave: string
+  nombre: string
+  grupo: GrupoCompra
+  base: UnidadBase
+  /** El último precio de cada proveedor, del más barato al más caro */
+  precios: PrecioProveedor[]
+}
+
+interface Compra { clave: string; nombre: string; grupo: GrupoCompra; proveedor: string | null | undefined; valor: number; base: UnidadBase; detalle: string; fecha: string }
+
+/**
+ * Junta las compras de toda la finca (inventario, alimento, aves, pollos y vacunas)
+ * y deja el último precio de cada proveedor, sin importar hace cuánto fue.
+ * Lanza el error si alguna lectura falla: media comparación engaña.
+ */
+export async function comparativoFinca(supabase: SupabaseClient<Database>, fincaId: string): Promise<ProductoComparado[]> {
+  const [items, cats, tiposAves, entradasAves, tiposCerdos, tiposPollo, entradasLote, lotesAves, costosAves, lotesPollo, vacunas] = await Promise.all([
+    supabase.from('inventario').select('id, nombre, unidad_medida, es_vacuna, dosis_por_unidad, contenido_envase, contenido_unidad, categoria_id, tipo_alimento_aves_id, tipo_alimento_cerdos_id, tipo_alimento_pollo_id').eq('finca_id', fincaId),
+    categoriasDeLaFinca(supabase, fincaId),
+    supabase.from('tipos_alimento_aves').select('id, nombre, precio_bulto, peso_bulto_kg').eq('finca_id', fincaId),
+    supabase.from('entradas_alimento_aves').select('tipo_alimento_id, fecha, created_at, precio_bulto, proveedor').eq('finca_id', fincaId).order('fecha', { ascending: false }).order('created_at', { ascending: false }),
+    supabase.from('tipos_alimento_cerdos').select('id, nombre, precio_bulto, peso_bulto_kg').eq('finca_id', fincaId),
+    supabase.from('tipos_alimento_pollo').select('id, nombre, precio_bulto, peso_bulto_kg').eq('finca_id', fincaId),
+    supabase.from('entradas_alimento_lote').select('tipo_alimento_id, fecha, created_at, precio_bulto, proveedor').eq('finca_id', fincaId).order('fecha', { ascending: false }).order('created_at', { ascending: false }),
+    supabase.from('lotes_aves').select('id, linea_genetica, fecha_inicio, created_at, origen_aves, aves_facturadas, aves_contadas, aves_iniciales').eq('finca_id', fincaId).order('fecha_inicio', { ascending: false }).order('created_at', { ascending: false }),
+    supabase.from('costos_lote_aves').select('lote_id, monto').eq('finca_id', fincaId).eq('categoria', 'pollitas'),
+    supabase.from('lotes_pollo').select('linea_genetica, fecha_ingreso, proveedor, costo_pollito, pollos_iniciales').eq('finca_id', fincaId).order('fecha_ingreso', { ascending: false }),
+    supabase.from('vacunaciones_aves').select('vacuna, fecha_aplicacion, proveedor, costo, numero_aves, inventario_id').eq('finca_id', fincaId).is('inventario_id', null).gt('costo', 0).order('fecha_aplicacion', { ascending: false }),
+  ])
+  // Las compras del inventario van por ítem: se piden con los ids de la finca
+  const ids = (items.data ?? []).map(i => i.id)
+  const movimientos = await supabase.from('movimientos_inventario').select('inventario_id, fecha, created_at, precio_unitario, proveedor')
+    .in('inventario_id', ids).eq('tipo', 'entrada').gt('precio_unitario', 0).order('fecha', { ascending: false }).order('created_at', { ascending: false })
+  const fallo = [items, movimientos, tiposAves, entradasAves, tiposCerdos, tiposPollo, entradasLote, lotesAves, costosAves, lotesPollo, vacunas].find(r => r.error)
+  if (fallo?.error) throw new Error(fallo.error.message)
+
+  const compras: Compra[] = []
+
+  // Inventario: el alimento que aparece allí se cuenta por sus entradas, no dos veces
+  const porId = new Map((items.data ?? []).filter(i => !i.tipo_alimento_aves_id && !i.tipo_alimento_cerdos_id && !i.tipo_alimento_pollo_id).map(i => [i.id, i]))
+  for (const m of movimientos.data ?? []) {
+    const item = porId.get(m.inventario_id)
+    if (!item) continue
+    const p = precioPorBase({ ...item, requiereContenido: pideContenidoLaCategoria(cats.get(item.categoria_id ?? '')) }, Number(m.precio_unitario))
+    if (!p) continue
+    compras.push({ clave: `insumo:${normalizaCategoria(item.nombre)}:${p.base}`, nombre: item.nombre, grupo: 'Insumos, vacunas y fármacos', proveedor: m.proveedor, valor: p.valor, base: p.base, detalle: describir(item, Number(m.precio_unitario), p.base), fecha: m.fecha })
+  }
+
+  const tipos = new Map([...(tiposAves.data ?? []), ...(tiposCerdos.data ?? []), ...(tiposPollo.data ?? [])].map(t => [t.id, t]))
+  for (const e of [...(entradasAves.data ?? []), ...(entradasLote.data ?? [])]) {
+    const tipo = tipos.get(e.tipo_alimento_id)
+    if (!tipo) continue
+    const peso = Number(tipo.peso_bulto_kg) > 0 ? Number(tipo.peso_bulto_kg) : 40
+    const precio = Number(e.precio_bulto) > 0 ? Number(e.precio_bulto) : Number(tipo.precio_bulto) > 0 ? Number(tipo.precio_bulto) : 0
+    if (precio > 0) compras.push({ clave: `alimento:${normalizaCategoria(tipo.nombre)}`, nombre: tipo.nombre, grupo: 'Alimento', proveedor: e.proveedor, valor: precio / peso, base: 'kg', detalle: `bulto de ${num(peso)} kg a ${plata(precio)}`, fecha: e.fecha })
+  }
+
+  const costoLote = new Map<string, number>()
+  for (const c of costosAves.data ?? []) costoLote.set(c.lote_id as string, (costoLote.get(c.lote_id as string) ?? 0) + Number(c.monto))
+  for (const l of lotesAves.data ?? []) {
+    const total = costoLote.get(l.id) ?? 0
+    const aves = Number(l.aves_facturadas) || Number(l.aves_contadas) || Number(l.aves_iniciales) || 0
+    const linea = l.linea_genetica?.trim()
+    if (linea && total > 0 && aves > 0) compras.push({ clave: `aves:${normalizaCategoria(linea)}`, nombre: `Aves ${linea}`, grupo: 'Aves y pollos', proveedor: l.origen_aves, valor: total / aves, base: 'ave', detalle: `${num(aves)} aves por ${plata(total)}`, fecha: l.fecha_inicio })
+  }
+  for (const l of lotesPollo.data ?? []) {
+    const precio = Number(l.costo_pollito)
+    const linea = l.linea_genetica?.trim() || 'de engorde'
+    if (precio > 0) compras.push({ clave: `pollo:${normalizaCategoria(linea)}`, nombre: `Pollito ${linea}`, grupo: 'Aves y pollos', proveedor: l.proveedor, valor: precio, base: 'ave', detalle: `${num(Number(l.pollos_iniciales))} pollitos a ${plata(precio)}`, fecha: l.fecha_ingreso })
+  }
+  // Vacunaciones pagadas sin pasar por el inventario: se comparan por ave vacunada
+  for (const v of vacunas.data ?? []) {
+    const aves = Number(v.numero_aves) || 0
+    if (aves > 0) compras.push({ clave: `vacunacion:${normalizaCategoria(v.vacuna)}`, nombre: `Vacunación ${v.vacuna}`, grupo: 'Insumos, vacunas y fármacos', proveedor: v.proveedor, valor: Number(v.costo) / aves, base: 'ave', detalle: `${num(aves)} aves por ${plata(Number(v.costo))}`, fecha: v.fecha_aplicacion })
+  }
+
+  const productos = new Map<string, ProductoComparado & { vistos: Set<string> }>()
+  // Cada fuente ya viene de la compra más nueva a la más vieja; las dos de alimento se ordenan juntas
+  for (const c of compras.sort((a, b) => b.fecha.localeCompare(a.fecha))) {
+    const proveedor = c.proveedor?.trim()
+    if (!proveedor) continue
+    let p = productos.get(c.clave)
+    if (!p) productos.set(c.clave, p = { clave: c.clave, nombre: c.nombre, grupo: c.grupo, base: c.base, precios: [], vistos: new Set() })
+    if (p.vistos.has(normalizaCategoria(proveedor))) continue
+    p.vistos.add(normalizaCategoria(proveedor))
+    p.precios.push({ proveedor, valor: c.valor, base: c.base, detalle: c.detalle, fecha: c.fecha })
+  }
+  return [...productos.values()]
+    .map(({ clave, nombre, grupo, base, precios }) => ({ clave, nombre, grupo, base, precios: precios.sort((a, b) => a.valor - b.valor) }))
+    .sort((a, b) => a.nombre.localeCompare(b.nombre))
+}
+
+/** El aviso al registrar algo, tomado de la comparación general: clave como `pollo:ross` o `alimento:levante` */
+export async function avisoGeneral(supabase: SupabaseClient<Database>, fincaId: string, prefijo: 'alimento' | 'pollo', nombre: string): Promise<string | null> {
+  const clave = `${prefijo}:${normalizaCategoria(nombre)}`
+  const producto = (await comparativoFinca(supabase, fincaId)).find(p => p.clave === clave)
+  return producto ? frasePrecios(producto.precios) : null
+}

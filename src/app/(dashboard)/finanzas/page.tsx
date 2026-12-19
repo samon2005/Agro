@@ -27,6 +27,7 @@ import { cn } from '@/lib/utils'
 import FranjaSeccion from '@/components/ui/widgets/FranjaSeccion'
 import NumeroAnimado from '@/components/ui/numero-animado'
 import Reparto, { Categoria } from '@/components/agro/finanzas/Reparto'
+import PreciosProveedores from '@/components/agro/finanzas/PreciosProveedores'
 import CostoHuevoGalpones from '@/components/agro/finanzas/CostoHuevoGalpones'
 import { categoriasCosto, categoriaInfo, conCategoriasDeInventario } from '@/lib/costos'
 import { CONFIG_ESPECIES, dbGenerico } from '@/lib/especiesConfig'
@@ -37,12 +38,13 @@ import {
   type CostoFinca, type Ingreso, type LoteFinanzas, type TipoIngreso, type VentaAvesLote,
 } from '@/lib/finanzas'
 
-type Tab = 'general' | 'costos' | 'ventas'
+type Tab = 'general' | 'costos' | 'ventas' | 'precios'
 
 const TABS: { id: Tab; label: string; icon: NombreIcono }[] = [
   { id: 'general', label: 'General', icon: 'dinero' },
   { id: 'costos', label: 'Costos', icon: 'recibo' },
   { id: 'ventas', label: 'Ventas', icon: 'tendencia' },
+  { id: 'precios', label: 'Proveedores', icon: 'precio' },
 ]
 
 const FINCA = 'finca'
@@ -200,13 +202,13 @@ export default function FinanzasPage() {
           titulo="Finanzas"
           detalle={fincaActual ? `${fincaActual.nombre} · control de costos, ventas y utilidad` : 'Selecciona una finca'}
           acciones={<>
-            {tab !== 'ventas' && !soloVer && (
+            {(tab === 'general' || tab === 'costos') && !soloVer && (
               <Button onClick={() => { setCostoEditar(null); setModalCosto(true) }} disabled={!especie}
                 className="h-11 rounded-full bg-yema-400 px-5 font-semibold text-tinta shadow-lg shadow-black/20 hover:bg-yema-300">
                 <Ic n="mas" /> Registrar costo
               </Button>
             )}
-            {tab !== 'costos' && conAves && !soloVer && (
+            {(tab === 'general' || tab === 'ventas') && conAves && !soloVer && (
               <Button onClick={() => { setVentaEditar(null); setModalVenta(true) }}
                 className={cn('h-11 rounded-full px-5 font-semibold', tab === 'ventas' ? 'bg-yema-400 text-tinta shadow-lg shadow-black/20 hover:bg-yema-300' : 'bg-white/10 text-white ring-1 ring-white/25 hover:bg-white/20')}>
                 <Ic n="mas" /> Registrar venta
@@ -247,8 +249,10 @@ export default function FinanzasPage() {
         ))}
       </div>
 
-      {/* Filtros: los mismos para las tres pestañas */}
-      <div className="flex flex-wrap items-center gap-2">
+      {tab === 'precios' && fincaActual && <PreciosProveedores fincaId={fincaActual.id} />}
+
+      {/* Filtros: los mismos para General, Costos y Ventas. Los proveedores se comparan con toda la historia */}
+      <div className={cn('flex flex-wrap items-center gap-2', tab === 'precios' && 'hidden')}>
         <Select value={anioFiltro} onValueChange={v => { setAnioFiltro(v ?? 'todos'); setMesFiltro('todos') }}
           items={{ todos: 'Todos los años', ...Object.fromEntries(aniosDisponibles.map(a => [a, a])) }}>
           <SelectTrigger className="h-9 w-36 rounded-full bg-white px-3.5 text-xs"><SelectValue /></SelectTrigger>

@@ -14,6 +14,7 @@ import { hoyLocal } from '@/lib/fechas'
 import { Ic } from '@/components/ui/icon'
 import { DIAS_CICLO_POR_SEXO } from '@/lib/pollo'
 import { useVerDinero } from '@/components/agro/RolProvider'
+import { avisoGeneral } from '@/lib/comparacionPrecios'
 
 type LotePollo = Database['public']['Tables']['lotes_pollo']['Row']
 
@@ -91,6 +92,13 @@ export default function CrearLotePolloModal({ open, onClose, fincaId, onCreated 
     })
   }
 
+  /** Si este pollito ya se le compró a otro proveedor, dice cuál cuesta menos (solo quien ve dinero) */
+  async function avisarPrecio() {
+    if (!verDinero || !(Number(form.costo_pollito) > 0)) return
+    const aviso = await avisoGeneral(createClient(), fincaId, 'pollo', form.linea_genetica?.trim() || 'de engorde').catch(() => null)
+    if (aviso) toast.info(aviso, { duration: 15000 })
+  }
+
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
     if (!form.nombre) { toast.error('Ponle nombre al lote'); return }
@@ -122,6 +130,7 @@ export default function CrearLotePolloModal({ open, onClose, fincaId, onCreated 
       }
       setSaving(false)
       toast.success(`${creados.length} lotes creados: cada sexo con su ciclo (${DIAS_CICLO_POR_SEXO.machos} y ${DIAS_CICLO_POR_SEXO.hembras} días)`)
+      await avisarPrecio()
       onCreated(creados[0])
       onClose()
       setForm(formVacio())
@@ -140,6 +149,7 @@ export default function CrearLotePolloModal({ open, onClose, fincaId, onCreated 
     setSaving(false)
     if (error || !data) { toast.error('Error al crear lote'); return }
     toast.success('Lote creado')
+    await avisarPrecio()
     onCreated(data)
     onClose()
     setForm(formVacio())

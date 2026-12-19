@@ -9,7 +9,7 @@ import { useRegistroGuiado } from './RegistroGuiadoProvider'
 const ICONOS: NombreIcono[] = ['ubicacion', 'alimento', 'gallina', 'equipo']
 
 /** Las secciones con franja verde: ahí la píldora va dentro de la franja */
-const CON_FRANJA = ['/finanzas', '/alimento']
+const CON_FRANJA = ['/finanzas', '/alimento', '/aves-ponedoras', '/huevos']
 
 /**
  * CB-71: el registro de la finca en pequeño, arriba de las demás pantallas,
