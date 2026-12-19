@@ -310,9 +310,11 @@ export default function OperariosPage() {
                         className="h-8 rounded-md border border-gray-200 bg-white px-1.5 text-sm">
                         <OpcionesRol categorias={categorias} conNueva />
                       </select>
+                      {op.rol !== 'administrador' && (
                       <button className={`mt-1 block text-xs font-medium hover:underline ${esNueva(op) ? 'rounded-full bg-amber-100 px-2 py-0.5 text-amber-800' : 'text-green-800'}`} onClick={() => setSeccionesDe(op)}>
                         {esNueva(op) ? 'Nueva: elige sus secciones' : op.secciones ? `Secciones (${op.secciones.length})` : 'Elegir secciones'}
                       </button>
+                      )}
                     </TableCell>
                     <TableCell className="text-sm text-gray-500 font-mono">{op.email ?? '—'}</TableCell>
                     <TableCell className="text-sm">
