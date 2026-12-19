@@ -1,5 +1,6 @@
 'use client'
 
+import { useState } from 'react'
 import Link from 'next/link'
 import { Ic } from '@/components/ui/icon'
 import { cn } from '@/lib/utils'
@@ -10,16 +11,28 @@ const TEXTO_ESTADO: Record<EstadoPaso, string> = { hecho: 'Hecho', siguiente: 'S
 /** El registro de la finca completo, arriba de Resumen (CB-62). Los pasos salen de RegistroGuiadoProvider. */
 export default function RegistroGuiado({ onEditarFinca }: { onEditarFinca: () => void }) {
   const registro = useRegistroGuiado()
+  // En una sola línea; los cuatro pasos se abren al pedirlos
+  const [abierto, setAbierto] = useState(false)
   if (!registro) return null
+  const sig = registro.siguiente != null && registro.siguiente >= 0 ? registro.pasos[registro.siguiente] : null
   const pasos = registro.pasos
   const estado = (i: number) => pasos[i].estado
 
   return (
-    <section aria-label="Registro de la finca" className="superficie mb-5 rounded-2xl p-4 md:p-5">
-      <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
-        <h3 className="font-heading text-lg font-medium text-gray-900">Registra tu finca en orden</h3>
-        <p className="text-xs text-gray-500">{registro.hechos} de 4 pasos</p>
+    <section aria-label="Registro de la finca" className="space-y-3">
+      <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-sm text-gray-600">
+        <span className="flex gap-1" aria-hidden>
+          {pasos.map((p, i) => <span key={i} className={cn('h-1.5 w-7 rounded-full', p.estado === 'hecho' ? 'bg-monte' : 'bg-gray-300')} />)}
+        </span>
+        <span>Registro de la finca · {registro.hechos} de 4 pasos</span>
+        {sig && (sig.href
+          ? <Link href={sig.href} className="font-semibold text-monte underline underline-offset-4">{sig.t}</Link>
+          : <button type="button" onClick={onEditarFinca} className="font-semibold text-monte underline underline-offset-4">{sig.t}</button>)}
+        <button type="button" onClick={() => setAbierto(!abierto)} aria-expanded={abierto} className="text-gray-500 hover:text-gray-800">
+          {abierto ? 'Ocultar' : 'Ver los pasos'}
+        </button>
       </div>
+      {abierto && (
       <ol className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
         {pasos.map((p, i) => {
           const e = estado(i)
@@ -50,6 +63,7 @@ export default function RegistroGuiado({ onEditarFinca }: { onEditarFinca: () =>
           )
         })}
       </ol>
+      )}
     </section>
   )
 }

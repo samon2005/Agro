@@ -22,6 +22,9 @@ const BASE_NAV_ITEMS: Item[] = [
   { href: '/inventario', label: 'Inventario', icon: 'inventario' },
 ]
 
+/** El menú de la cuenta pide al Resumen abrir «Datos de la finca» */
+export const EVENTO_DATOS_FINCA = 'agro:datos-finca'
+
 export default function BarraSuperior({ user }: { user: User }) {
   const pathname = usePathname()
   const router = useRouter()
@@ -63,7 +66,6 @@ export default function BarraSuperior({ user }: { user: User }) {
   const ve = (sec: Parameters<typeof puede.ve>[0]) => rolListo && puede.ve(sec)
   // CB-95: el cuadro con el nombre de la finca lleva al Resumen (el recolector no lo tiene, CB-12)
   const veResumen = rolListo && puede.ve('resumen')
-  const enResumen = pathname === '/dashboard'
   const navItems: Item[] = esAdmin && !fincaActual ? [{ href: '/dashboard', label: 'Resumen de fincas', icon: 'admin' }] : [
     // CB-95: el Resumen se abre tocando el nombre de la finca, no desde el menú
     ...(ve('inventario') ? [BASE_NAV_ITEMS[0]] : []),
@@ -207,6 +209,18 @@ export default function BarraSuperior({ user }: { user: User }) {
                         <Ic n="flecha" className="size-4 rotate-180" /> Todas mis fincas
                       </button>
                     )}
+                    {fincaActual && puede.configurarFinca && !vista.soloResultados && (<>
+                      <button type="button" onClick={() => {
+                        cerrar()
+                        if (pathname === '/dashboard') window.dispatchEvent(new Event(EVENTO_DATOS_FINCA))
+                        else router.push('/dashboard?datos=finca')
+                      }} className="flex w-full items-center gap-2 rounded-lg px-2 py-2 text-sm font-medium hover:bg-gray-100">
+                        <Ic n="ajustes" className="size-4" /> Datos de la finca
+                      </button>
+                      <Link href="/arranque" onClick={cerrar} className="flex items-center gap-2 rounded-lg px-2 py-2 text-sm font-medium hover:bg-gray-100">
+                        <Ic n="diario" className="size-4" /> Cargar datos viejos
+                      </Link>
+                    </>)}
                     <Link href="/perfil" onClick={cerrar} className="flex items-center gap-2 rounded-lg px-2 py-2 text-sm font-medium hover:bg-gray-100">
                       <Ic n="operario" className="size-4" /> Mi perfil
                     </Link>

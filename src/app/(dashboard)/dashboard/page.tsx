@@ -5,7 +5,6 @@ import { createClient } from '@/lib/supabase/client'
 import { useFinca } from '@/components/agro/FincaProvider'
 import CrearFincaModal from '@/components/agro/CrearFincaModal'
 import EditarFincaModal from '@/components/agro/EditarFincaModal'
-import BotonEliminarFinca from '@/components/agro/EliminarFinca'
 import TableroInicio from '@/components/agro/resumen/TableroInicio'
 import RegistroGuiado from '@/components/agro/resumen/RegistroGuiado'
 import AvisoImportados from '@/components/agro/comun/AvisoImportados'
@@ -14,6 +13,7 @@ import ResumenFincasAdmin from '@/components/agro/admin/ResumenFincasAdmin'
 import { useEsAdmin } from '@/components/agro/RolProvider'
 import { Badge } from '@/components/ui/badge'
 import { Skeleton } from '@/components/ui/skeleton'
+import { EVENTO_DATOS_FINCA } from '@/components/agro/BarraSuperior'
 
 export default function DashboardPage() {
   const { fincas, fincaActual, loading, refetch } = useFinca()
@@ -28,6 +28,18 @@ export default function DashboardPage() {
       setUserName(name)
     })
   }, [])
+
+  // «Datos de la finca» del menú de la cuenta abre aquí la ventana (ahí mismo está eliminar la finca)
+  useEffect(() => {
+    if (!fincaActual) return
+    const abrir = () => setFincaAEditar(fincaActual)
+    window.addEventListener(EVENTO_DATOS_FINCA, abrir)
+    if (new URLSearchParams(window.location.search).get('datos') === 'finca') {
+      abrir()
+      window.history.replaceState(null, '', '/dashboard')
+    }
+    return () => window.removeEventListener(EVENTO_DATOS_FINCA, abrir)
+  }, [fincaActual])
 
   if (loading) return <DashboardSkeleton />
   // El administrador no tiene finca propia: su Resumen son las fincas a su cargo
@@ -48,34 +60,23 @@ export default function DashboardPage() {
       <CrearFincaModal open={!loading && !esAdmin && fincas.length === 0} onCreated={refetch} />
 
       <div className="p-4 md:p-8">
-        <div className="mb-5 flex items-start justify-between gap-3">
-          <div>
-          <h2 className="font-heading text-2xl md:text-3xl font-medium text-gray-900">
-            Bienvenido, {userName}
-          </h2>
-          {fincaActual && (
-            <p className="mt-1 text-gray-500">
-              Finca <span className="font-medium text-green-700">{fincaActual.nombre}</span> · {new Date().toLocaleDateString('es-CO', { weekday: 'long', day: 'numeric', month: 'long' })}
-            </p>
-          )}
-          </div>
-          {fincaActual && <BotonEliminarFinca key={fincaActual.id} finca={fincaActual} onEliminada={refetch} />}
-        </div>
-
-        {fincaActual && <RegistroGuiado key={fincaActual.id} onEditarFinca={() => setFincaAEditar(fincaActual)} />}
-
-        {fincaActual?.sin_registro_ventas ? (
-          <ResumenHistorico fincaId={fincaActual.id} />
-        ) : fincaActual ? (<>
-          <div className="mb-4"><AvisoImportados fincaId={fincaActual.id} /></div>
+        {fincaActual && !fincaActual.sin_registro_ventas ? (<>
           <TableroInicio
             finca={fincaActual}
             fincas={fincas}
+            nombre={userName}
+            avisos={<>
+              <RegistroGuiado key={fincaActual.id} onEditarFinca={() => setFincaAEditar(fincaActual)} />
+              <AvisoImportados fincaId={fincaActual.id} />
+            </>}
             onEditarFinca={() => setFincaAEditar(fincaActual)}
             onEditarOtra={f => setFincaAEditar(f)}
           />
-        </>
-        ) : (
+        </>) : fincaActual ? (<>
+          <h1 className="mb-5 text-2xl text-gray-900 md:text-3xl">Bienvenido, {userName}</h1>
+          <RegistroGuiado key={fincaActual.id} onEditarFinca={() => setFincaAEditar(fincaActual)} />
+          <ResumenHistorico fincaId={fincaActual.id} />
+        </>) : (
           <EmptyState message="No hay fincas registradas" hint="Se abrirá el formulario de creación" />
         )}
       </div>
