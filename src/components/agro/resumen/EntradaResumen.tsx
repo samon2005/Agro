@@ -3,9 +3,10 @@
 import { useState, type ReactNode } from 'react'
 import Link from 'next/link'
 import { cn } from '@/lib/utils'
+import { Ic, type NombreIcono } from '@/components/ui/icon'
 import type { AlertaBandeja } from '@/components/ui/widgets/Alertas'
 
-export interface CifraEntrada { titulo: string; valor: string; nota?: string; mal?: boolean; href?: string }
+export interface CifraEntrada { titulo: string; icono: NombreIcono; valor: string; nota?: string; mal?: boolean; href?: string }
 
 interface Props {
   nombre: string
@@ -23,6 +24,16 @@ interface Props {
 const PUNTO = { urgente: 'bg-red-500', revisar: 'bg-yema-500', info: 'bg-green-500' }
 const ORDEN = { urgente: 0, revisar: 1, info: 2 }
 
+/** «SERGIO» o «sergio» se saludan como «Sergio» */
+const conMayuscula = (n: string) => n.charAt(0).toLocaleUpperCase('es-CO') + n.slice(1).toLocaleLowerCase('es-CO')
+
+/** La unidad (kg, %) va más pequeña que el número */
+function Valor({ texto }: { texto: string }) {
+  const partes = texto.match(/^(.*\d)\s?(kg|%|mil|M)$/)
+  if (!partes) return texto
+  return <>{partes[1]}<span className="ml-1 text-lg font-semibold text-gray-400">{partes[2]}</span></>
+}
+
 function saludo() {
   const h = new Date().getHours()
   return h < 12 ? 'Buenos días' : h < 19 ? 'Buenas tardes' : 'Buenas noches'
@@ -39,35 +50,47 @@ export default function EntradaResumen({ nombre, lugar, frase, boton, cifras, al
     <div className="space-y-8">
       <div>
         {/* La franja verde llega de lado a lado, aunque el contenido vaya centrado */}
-        <div className="-mx-4 -mt-4 bg-monte px-4 pt-8 pb-24 text-white [box-shadow:0_0_0_100vmax_var(--color-monte)] [clip-path:inset(0_-100vmax)] md:-mx-8 md:-mt-8 md:px-8 md:pt-10">
+        <div className="relative isolate -mx-4 -mt-4 px-4 pt-7 pb-20 text-white [border-image:linear-gradient(180deg,#0f4630,#185a3e)_fill_0//0_100vmax] [clip-path:inset(0_-100vmax)] md:-mx-8 md:-mt-8 md:px-8 md:pt-9">
+          {/* El símbolo de la marca, muy suave, llena el lado derecho */}
+          <div aria-hidden className="pointer-events-none absolute inset-0 -z-10">
+            <div className="absolute -top-24 right-0 size-80 rounded-full bg-yema-400/15 blur-3xl" />
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/marca/engranja-simbolo-color.svg" alt="" className="absolute right-0 -bottom-16 size-72 opacity-[0.07] brightness-0 invert md:right-40 md:size-96" />
+          </div>
           {pestanas && <div className="mb-6">{pestanas}</div>}
           <div className="flex flex-wrap items-end justify-between gap-5">
             <div className="min-w-0">
-              <p className="text-sm text-green-200 first-letter:uppercase">{fecha}{lugar ? ` · ${lugar}` : ''}</p>
-              <h1 className="mt-2 text-3xl font-bold text-white md:text-5xl">{saludo()}{nombre ? `, ${nombre}` : ''}</h1>
-              <p className="mt-2 text-base text-green-100 md:text-lg">{frase}</p>
+              <p className="inline-block rounded-full bg-white/10 px-3 py-1 text-xs font-medium text-green-100 ring-1 ring-white/10 first-letter:uppercase">{fecha}{lugar ? ` · ${lugar}` : ''}</p>
+              <h1 className="mt-4 text-3xl font-bold tracking-tight text-white md:text-[2.75rem] md:leading-tight">{saludo()}{nombre ? <>, <span className="text-yema-400">{conMayuscula(nombre)}</span></> : ''}</h1>
+              <p className="mt-1.5 text-base text-green-100/90">{frase}</p>
             </div>
             {boton && (
-              <Link href={boton.href} className="inline-flex h-14 items-center rounded-full bg-yema-400 px-8 text-base font-semibold text-tinta hover:bg-yema-300">
+              <Link href={boton.href} className="group inline-flex h-12 items-center gap-3 rounded-full bg-yema-400 pr-2 pl-6 text-sm font-semibold text-tinta shadow-lg shadow-black/20 hover:bg-yema-300">
                 {boton.texto}
+                <span aria-hidden className="flex size-8 items-center justify-center rounded-full bg-tinta text-yema-400 transition-transform group-hover:translate-x-0.5">→</span>
               </Link>
             )}
           </div>
         </div>
 
         {cifras.length > 0 && (
-          <div className="superficie relative -mt-16 grid grid-cols-2 gap-y-6 rounded-3xl py-7 md:flex md:py-8">
-            {cifras.map((c, i) => {
+          <div className={cn('relative -mt-12 grid grid-cols-2 gap-3 md:gap-4', cifras.length === 4 ? 'lg:grid-cols-4' : cifras.length === 3 && 'md:grid-cols-3')}>
+            {cifras.map(c => {
               const dentro = (
                 <>
-                  <p className="text-sm text-gray-500">{c.titulo}</p>
-                  <p className={cn('mt-2 font-heading text-3xl font-bold whitespace-nowrap tabular-nums md:text-5xl', c.mal ? 'text-red-600' : 'text-tinta')}>{c.valor}</p>
-                  {c.nota && <p className="mt-1 text-xs text-gray-500">{c.nota}</p>}
+                  <div className="flex items-center gap-2.5">
+                    <span aria-hidden className={cn('flex size-9 shrink-0 items-center justify-center rounded-xl', c.mal ? 'bg-red-50 text-red-600' : 'bg-green-50 text-monte')}>
+                      <Ic n={c.icono} className="size-[18px]" />
+                    </span>
+                    <p className="min-w-0 text-sm leading-tight font-medium text-gray-500">{c.titulo}</p>
+                  </div>
+                  <p className={cn('mt-4 font-heading text-2xl font-bold whitespace-nowrap tabular-nums md:text-4xl', c.mal ? 'text-red-600' : 'text-tinta')}><Valor texto={c.valor} /></p>
+                  <p className="mt-1 min-h-4 text-xs text-gray-500">{c.nota}</p>
                 </>
               )
-              const clase = cn('block min-w-0 px-4 md:flex-1 md:px-8', i > 0 && 'md:border-l md:border-gray-200')
+              const clase = 'superficie block min-w-0 rounded-2xl p-4 md:p-5'
               return c.href
-                ? <Link key={c.titulo} href={c.href} className={cn(clase, 'hover:opacity-75')}>{dentro}</Link>
+                ? <Link key={c.titulo} href={c.href} className={cn(clase, 'transition-transform hover:-translate-y-0.5')}>{dentro}</Link>
                 : <div key={c.titulo} className={clase}>{dentro}</div>
             })}
           </div>

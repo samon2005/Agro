@@ -6,7 +6,7 @@ import Link from 'next/link'
 import { createClient } from '@/lib/supabase/client'
 import { cn } from '@/lib/utils'
 import { Skeleton } from '@/components/ui/skeleton'
-import { Ic } from '@/components/ui/icon'
+import { Ic, type NombreIcono } from '@/components/ui/icon'
 import { Widget, Cuadricula, ANCHO, AccionWidget } from '@/components/ui/widgets/Widget'
 import { Anillo, BarraMeta, Cifra } from '@/components/ui/widgets/Medidores'
 import { CalendarioMes } from '@/components/ui/widgets/Calendario'
@@ -277,18 +277,18 @@ export function ContenidoInicio({ d, finca, fincas, nombre, avisos, pestanas, es
     : naves ? { texto: 'Ver naves', href: '/cerdos' } : null
   const cifras: CifraEntrada[] = [
     ...(!p.verProduccion ? [] : hayAves ? [
-      { titulo: 'Huevos hoy', valor: huevosHoy > 0 ? huevosHoy.toLocaleString('es-CO') : '—', nota: huevosAyer > 0 ? `ayer: ${huevosAyer.toLocaleString('es-CO')}` : `${conAvesHoy.length} de ${activos} ${activos === 1 ? 'galpón registrado' : 'galpones registrados'}` },
-      { titulo: 'Postura', valor: posturaHoy != null ? `${n1(posturaHoy)} %` : '—', nota: metaPostura != null ? `meta ${n1(metaPostura)} %` : posturaHoy == null ? 'sin registros de hoy' : undefined },
+      { titulo: 'Huevos hoy', icono: 'huevo' as const, valor: huevosHoy > 0 ? huevosHoy.toLocaleString('es-CO') : '—', nota: huevosAyer > 0 ? `ayer: ${huevosAyer.toLocaleString('es-CO')}` : `${conAvesHoy.length} de ${activos} ${activos === 1 ? 'galpón registrado' : 'galpones registrados'}` },
+      { titulo: 'Postura', icono: 'tendencia' as const, valor: posturaHoy != null ? `${n1(posturaHoy)} %` : '—', nota: metaPostura != null ? `meta ${n1(metaPostura)} %` : posturaHoy == null ? 'sin registros de hoy' : undefined },
     ] : [
-      { titulo: 'Alimento hoy', valor: `${n1(kgHoy)} kg`, nota: 'kilos registrados' },
-      { titulo: 'Muertes en 7 días', valor: muertes7.toLocaleString('es-CO'), nota: muertes7Ant > 0 ? `semana anterior: ${muertes7Ant}` : undefined },
+      { titulo: 'Alimento hoy', icono: 'alimento' as const, valor: `${n1(kgHoy)} kg`, nota: 'kilos registrados' },
+      { titulo: 'Muertes en 7 días', icono: 'alerta' as const, valor: muertes7.toLocaleString('es-CO'), nota: muertes7Ant > 0 ? `semana anterior: ${muertes7Ant}` : undefined },
     ]),
     ...(!p.verProduccion ? [] : [{
-      titulo: hayAves ? 'Aves' : 'Animales', valor: animales.toLocaleString('es-CO'),
+      titulo: hayAves ? 'Aves' : 'Animales', icono: (hayAves ? 'gallina' : 'cerdo') as NombreIcono, valor: animales.toLocaleString('es-CO'),
       nota: `${ocupadas.size} de ${lugares} ${lugarPlural}${hayAves && muertes7 > 0 ? ` · ${muertes7} muertes en 7 días` : ''}`,
     }]),
     ...(!p.verDinero ? [] : [{
-      titulo: 'Utilidad del mes', valor: pesosCompacto(mesActual), mal: mesActual < 0, href: '/finanzas',
+      titulo: 'Utilidad del mes', icono: 'dinero' as const, valor: pesosCompacto(mesActual), mal: mesActual < 0, href: '/finanzas',
       nota: utilidadMes[4] !== 0 ? (mesActual >= utilidadMes[4] ? 'mejor que el mes pasado' : 'menor que el mes pasado') : undefined,
     }]),
   ]
