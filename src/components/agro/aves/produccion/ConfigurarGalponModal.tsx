@@ -10,7 +10,8 @@ import { Label } from '@/components/ui/label'
 import type { Database } from '@/types/database'
 import { Ic } from '@/components/ui/icon'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { LINEAS_PONEDORAS, edadAlLlegar as edadGuardada, edadASemanas, fechaDeSemanaDeVida, nacimientoDesdeEdad, semanaDeVida, type UnidadEdad } from '@/lib/referencias'
+import { useFinca } from '@/components/agro/FincaProvider'
+import { LINEAS_PONEDORAS, lineasDeLaFinca, edadAlLlegar as edadGuardada, edadASemanas, fechaDeSemanaDeVida, nacimientoDesdeEdad, semanaDeVida, type UnidadEdad } from '@/lib/referencias'
 import EdadAlLlegarInput from '../EdadAlLlegarInput'
 import { hoyLocal } from '@/lib/fechas'
 import SelectorReferencia from '../referencias/SelectorReferencia'
@@ -36,6 +37,7 @@ interface Props {
 const edadAlLlegar = (lote: LoteAves) => edadGuardada(lote.fecha_nacimiento, lote.fecha_inicio)
 
 export default function ConfigurarGalponModal({ open, onClose, lote, onUpdated, onDeleted }: Props) {
+  const { fincaActual } = useFinca()
   const verDinero = useVerDinero()
   const supabase = createClient()
   const [loading, setLoading] = useState(false)
@@ -99,9 +101,11 @@ export default function ConfigurarGalponModal({ open, onClose, lote, onUpdated, 
   const enLevante = lote.estado === 'preparacion'
 
   // La línea guardada se muestra aunque no esté en la lista (lotes viejos con otro nombre)
+  const marcadas = lineasDeLaFinca(fincaActual?.lineas_geneticas, [])
+  const deLaFinca = form.linea_genetica && !marcadas.includes(form.linea_genetica) && LINEAS_PONEDORAS.includes(form.linea_genetica) ? [form.linea_genetica, ...marcadas] : marcadas
   const lineas = form.linea_genetica && !LINEAS_PONEDORAS.includes(form.linea_genetica)
-    ? [form.linea_genetica, ...LINEAS_PONEDORAS]
-    : LINEAS_PONEDORAS
+    ? [form.linea_genetica, ...deLaFinca]
+    : deLaFinca
   // La edad tal como se guardó: si no cambió (ni la entrada), se respeta la fecha de nacimiento guardada
   const edadSinCambios = form.edad_llegada === edadAlLlegar(lote).valor && form.edad_unidad === edadAlLlegar(lote).unidad
     && (form.fecha_inicio || lote.fecha_inicio) === lote.fecha_inicio

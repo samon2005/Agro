@@ -14,6 +14,7 @@ import { useRolFinca, useNombreCategoria, usePermisos } from '@/components/agro/
 import { NOMBRE_ROL } from '@/lib/roles'
 import { textoHorario } from '@/lib/desempeno'
 import DiasTurno from './DiasTurno'
+import MiDesempeno from './MiDesempeno'
 
 type Perfil = { full_name: string | null; cargo: string | null; pago_monto: number | null; pago_periodo: string | null; tipo_contrato: string | null; fecha_inicio_contrato: string | null; fecha_fin_contrato: string | null }
 type Turno = { id: string; fecha: string; hora_inicio: string; hora_fin: string | null; area: string | null; dias_semana: number[] | null }
@@ -72,7 +73,7 @@ export default function MiPerfilOperario({ fincaId }: Props) {
     <div className="p-8 space-y-6">
       <div>
         <h2 className="text-2xl font-bold text-gray-900 flex items-center gap-2"><span><Ic n="operario" /></span> Mi Perfil</h2>
-        <p className="text-gray-500 mt-1">Tu rol, calendario de turnos y tareas asignadas</p>
+        <p className="text-gray-500 mt-1">Tu progreso, tu nómina, tus turnos y tus tareas</p>
       </div>
 
       <Card className="border-green-200 bg-green-50">
@@ -89,6 +90,8 @@ export default function MiPerfilOperario({ fincaId }: Props) {
           <div><p className="text-xs text-green-700">Inicio del trabajo</p><p className="font-semibold text-green-900">{perfil?.fecha_inicio_contrato ? fmt(perfil.fecha_inicio_contrato) : 'No anotado'}</p></div>
         </CardContent>
       </Card>
+
+      {userId && <MiDesempeno fincaId={fincaId} userId={userId} />}
 
       <Card>
         <CardHeader className="pb-2"><CardTitle className="text-sm font-semibold text-gray-700"><Ic n="reloj" /> Mi calendario de turnos</CardTitle></CardHeader>

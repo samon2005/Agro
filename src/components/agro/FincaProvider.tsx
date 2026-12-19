@@ -21,6 +21,7 @@ type Finca = {
   config_cerdos?: Json | null
   /** Parámetros de aves que la granja cambió (ver src/lib/configAves.ts) */
   config_aves?: Json | null
+  lineas_geneticas?: string[] | null
   /** Rangos de peso con que la granja clasifica los lechones al destete */
   tallas_destete?: { nombre: string; desde: number }[] | null
   altitud_msnm: number | null
@@ -110,9 +111,11 @@ export default function FincaProvider({ children }: { children: React.ReactNode 
     Promise.all([
       db.rpc('rol_en_finca', { finca: idActual }),
       db.rpc('mi_categoria_en_finca', { finca: idActual }),
-    ]).then(([{ data }, { data: cat }]) => {
+      // Las secciones que el administrador le marcó a esta persona (si las marcó, mandan)
+      createClient().auth.getUser().then(({ data: u }) => db.from('finca_miembros').select('secciones').eq('finca_id', idActual).eq('perfil_id', u.user?.id ?? '').maybeSingle()),
+    ]).then(([{ data }, { data: cat }, { data: mio }]) => {
       const c = (cat as { nombre: string; secciones: Seccion[] }[] | null)?.[0] ?? null
-      if (vigente) setRolFinca({ finca: idActual, rol: (data as RolFinca | null) ?? null, secciones: c?.secciones ?? null, categoria: c?.nombre ?? null })
+      if (vigente) setRolFinca({ finca: idActual, rol: (data as RolFinca | null) ?? null, secciones: (mio as { secciones: Seccion[] | null } | null)?.secciones ?? c?.secciones ?? null, categoria: c?.nombre ?? null })
     })
     return () => { vigente = false }
   }, [idActual])

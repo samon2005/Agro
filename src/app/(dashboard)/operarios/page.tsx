@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { useFinca } from '@/components/agro/FincaProvider'
 import { usePermisos } from '@/components/agro/RolProvider'
-import { NOMBRE_ROL, type RolFinca } from '@/lib/roles'
+import { NOMBRE_ROL, type RolFinca, type Seccion } from '@/lib/roles'
 import { dbGenerico } from '@/lib/especiesConfig'
 import { toast } from 'sonner'
 import CodigosFinca from '@/components/agro/operarios/CodigosFinca'
@@ -12,6 +12,7 @@ import DesempenoEquipo from '@/components/agro/operarios/DesempenoEquipo'
 import { getOperarios, actualizarEstadoOperario, nuevaContrasenaTemporal, quitarDeFinca, tareasPendientesDe } from '@/lib/supabase/actions'
 import InvitarOperarioModal from '@/components/agro/operarios/InvitarOperarioModal'
 import { useCategorias, OpcionesRol, NuevaCategoriaModal, ListaCategorias, valorCategoria, idDeValor, NUEVA_CATEGORIA } from '@/components/agro/operarios/CategoriasFinca'
+import SeccionesPersonaModal from '@/components/agro/operarios/SeccionesPersonaModal'
 import EditarOperarioModal from '@/components/agro/operarios/EditarOperarioModal'
 import MiPerfilOperario from '@/components/agro/operarios/MiPerfilOperario'
 import TareasEquipo from '@/components/agro/operarios/TareasEquipo'
@@ -29,7 +30,10 @@ import HoraTurno from '@/components/agro/operarios/HoraTurno'
 import DiasTurno from '@/components/agro/operarios/DiasTurno'
 import { Ic } from '@/components/ui/icon'
 
-type Operario = { id: string; full_name: string | null; cargo: string | null; activo: boolean; email: string | null; pago_monto: number | null; pago_periodo: string | null; rol: RolFinca; categoria_id?: string | null; tipo_contrato?: string | null; fecha_inicio_contrato?: string | null; fecha_fin_contrato?: string | null; contrasena_temporal?: string | null }
+type Operario = { id: string; full_name: string | null; cargo: string | null; activo: boolean; email: string | null; pago_monto: number | null; pago_periodo: string | null; rol: RolFinca; categoria_id?: string | null; tipo_contrato?: string | null; fecha_inicio_contrato?: string | null; fecha_fin_contrato?: string | null; contrasena_temporal?: string | null; secciones?: Seccion[] | null; entro_en?: string | null }
+
+/** Recién registrada y sin secciones elegidas: el administrador debe revisarla */
+const esNueva = (o: Operario) => !o.secciones && !!o.entro_en && Date.now() - new Date(o.entro_en).getTime() < 14 * 86_400_000
 
 const PERIODO_LABEL: Record<string, string> = {
   mensual: 'mensual', quincenal: 'quincenal', semanal: 'semanal', diario: 'diario', por_hora: 'hora', por_tarea: 'por tarea',
@@ -60,6 +64,7 @@ export default function OperariosPage() {
   const { categorias, recargar: recargarCategorias } = useCategorias(fincaActual?.id)
   const [nuevaCategoriaPara, setNuevaCategoriaPara] = useState<Operario | null | 'sin'>(null)
   const [operarioEditar, setOperarioEditar] = useState<Operario | null>(null)
+  const [seccionesDe, setSeccionesDe] = useState<Operario | null>(null)
   // Las contraseñas temporales se ven solo al tocar "Ver"
   const [verClave, setVerClave] = useState<Record<string, boolean>>({})
 
@@ -210,6 +215,11 @@ export default function OperariosPage() {
   async function cambiarRol(op: Operario, rol: string) {
     if (!fincaActual) return
     if (rol === NUEVA_CATEGORIA) { setNuevaCategoriaPara(op); return }
+    // Al cambiar el rol, las secciones marcadas a mano se quitan: vuelve a ver lo del rol nuevo
+    if (op.secciones) {
+      await dbGenerico(supabase).rpc('asignar_secciones_miembro', { p_finca: fincaActual.id, p_perfil: op.id, p_secciones: null })
+      setOperarios(prev => prev.map(o => o.id === op.id ? { ...o, secciones: null } : o))
+    }
     const categoriaId = idDeValor(rol)
     if (categoriaId) {
       const { error } = await dbGenerico(supabase).rpc('asignar_categoria_miembro', { p_finca: fincaActual.id, p_perfil: op.id, p_categoria: categoriaId })
@@ -300,6 +310,9 @@ export default function OperariosPage() {
                         className="h-8 rounded-md border border-gray-200 bg-white px-1.5 text-sm">
                         <OpcionesRol categorias={categorias} conNueva />
                       </select>
+                      <button className={`mt-1 block text-xs font-medium hover:underline ${esNueva(op) ? 'rounded-full bg-amber-100 px-2 py-0.5 text-amber-800' : 'text-green-800'}`} onClick={() => setSeccionesDe(op)}>
+                        {esNueva(op) ? 'Nueva: elige sus secciones' : op.secciones ? `Secciones (${op.secciones.length})` : 'Elegir secciones'}
+                      </button>
                     </TableCell>
                     <TableCell className="text-sm text-gray-500 font-mono">{op.email ?? '—'}</TableCell>
                     <TableCell className="text-sm">
@@ -484,6 +497,10 @@ export default function OperariosPage() {
               recargarCategorias()
               if (op && op !== 'sin') cambiarRol(op, valorCategoria(c.id))
             }} />
+          {seccionesDe && (
+            <SeccionesPersonaModal fincaId={fincaActual.id} persona={seccionesDe} onClose={() => setSeccionesDe(null)}
+              onGuardadas={s => setOperarios(prev => prev.map(o => o.id === seccionesDe.id ? { ...o, secciones: s } : o))} />
+          )}
           <EditarOperarioModal
             open={!!operarioEditar}
             onClose={() => setOperarioEditar(null)}

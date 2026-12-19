@@ -52,9 +52,10 @@ export function usePermisos() {
 export function useRol(): Rol {
   const ctx = useContext(RolContext)
   const rolFinca = useContext(RolFincaContext)
+  const marcadas = useContext(SeccionesCategoriaContext)
   if (!ctx) throw new Error('useRol must be used inside RolProvider')
   if (ctx.esAdmin) return 'propietario'
-  if (rolFinca) return permisos(rolFinca).verDinero ? 'propietario' : 'trabajador'
+  if (rolFinca) return permisos(rolFinca, marcadas).verDinero ? 'propietario' : 'trabajador'
   return ctx.rol
 }
 

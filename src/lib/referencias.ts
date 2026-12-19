@@ -11,6 +11,16 @@ const MS_DIA = 24 * 60 * 60 * 1000
 export const LINEAS_PONEDORAS = ['Lohmann Brown', 'Isa Brown', 'Hy-Line Brown', 'Bovans Brown', 'Babcock B-380', 'Otra']
 
 /**
+ * Las líneas genéticas de la finca: las que marcó en «Configurar»; si no ha marcado, las de sus galpones;
+ * y si todavía no tiene aves, todas. En las pantallas no salen líneas que la finca no usa.
+ */
+export function lineasDeLaFinca(marcadas: string[] | null | undefined, deGalpones: (string | null | undefined)[]): string[] {
+  if (marcadas && marcadas.length > 0) return marcadas
+  const usadas = [...new Set(deGalpones.filter((x): x is string => !!x))]
+  return usadas.length > 0 ? usadas : LINEAS_PONEDORAS
+}
+
+/**
  * Semana de vida de las aves en una fecha, como la leen las guías de las líneas
  * (CB-101): días de edad ÷ 7, redondeando hacia arriba, con mínimo 1. La semana 1
  * son los días 0 a 7, la 16 los días 106 a 112 y la 17 desde el 113. Así, un

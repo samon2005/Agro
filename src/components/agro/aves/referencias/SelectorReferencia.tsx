@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
+import { useFinca } from '@/components/agro/FincaProvider'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { cargarLineasReferencia, referenciaParaLinea, type LineaReferencia } from '@/lib/referencias'
@@ -51,9 +52,14 @@ export default function SelectorReferencia({ fincaId, lineaGenetica, value, onCh
   }, [lineaGenetica, lineas])
 
   const actual = lineas.find(l => l.id === value) ?? null
+  // No salen guías de líneas que la finca no usa (la elegida y los programas propios sí)
+  const { fincaActual } = useFinca()
+  const marcadas = fincaActual?.lineas_geneticas ?? []
+  const visibles = marcadas.length === 0 ? lineas
+    : lineas.filter(l => l.finca_id || l.id === value || marcadas.some(m => referenciaParaLinea([l], m)))
   const items: Record<string, string> = {
     [NINGUNA]: 'Sin referencia',
-    ...Object.fromEntries(lineas.map(l => [l.id, l.finca_id ? `${l.nombre} · de la finca` : l.nombre])),
+    ...Object.fromEntries(visibles.map(l => [l.id, l.finca_id ? `${l.nombre} · de la finca` : l.nombre])),
   }
 
   return (

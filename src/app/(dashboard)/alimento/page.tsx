@@ -67,7 +67,9 @@ export default function AlimentoPage() {
     // Si una consulta falla (sin señal), no se bloquea
     setAvesHay({ galpones: !!galpones.error || !!galpones.count, empezada: !!tipos.error || !!todosLotes.error || !!tipos.count || !!todosLotes.count })
     setLoadingLotes(false)
-  }, [fincaActual, supabase])
+    // Por el id: guardar un dato de la finca (sus líneas genéticas) no debe vaciar la pantalla
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [fincaActual?.id, supabase])
 
   useEffect(() => { fetchLotes() }, [fetchLotes])
 

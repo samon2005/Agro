@@ -15,7 +15,7 @@ import type { Database } from '@/types/database'
 import { hoyLocal } from '@/lib/fechas'
 import { Ic } from '@/components/ui/icon'
 import { cn } from '@/lib/utils'
-import { LINEAS_PONEDORAS as LINEAS, edadASemanas, edadAlLlegar, fechaDeSemanaDeVida, nacimientoDesdeEdad, semanaDeVida, semanaInicioPostura, type UnidadEdad } from '@/lib/referencias'
+import { LINEAS_PONEDORAS as LINEAS, edadASemanas, edadAlLlegar, fechaDeSemanaDeVida, nacimientoDesdeEdad, semanaDeVida, semanaInicioPostura, lineasDeLaFinca, type UnidadEdad } from '@/lib/referencias'
 import EdadAlLlegarInput from './EdadAlLlegarInput'
 import LoNormalDeLaLinea from './referencias/LoNormalDeLaLinea'
 import { useReferencia } from '@/lib/useReferencia'
@@ -119,6 +119,8 @@ export default function CrearLoteModal({ open, onClose, fincaId, galpones, ocupa
   const verDinero = useVerDinero()
   const supabase = createClient()
   const { fincaActual } = useFinca()
+  // Solo las líneas que la finca marcó (si no ha marcado, todas)
+  const lineasFinca = lineasDeLaFinca(fincaActual?.lineas_geneticas, [])
   const cfg = leerConfigAves(fincaActual?.config_aves)
   const [loading, setLoading] = useState(false)
   const origenes = useOrigenesAves(fincaId, open)
@@ -505,9 +507,9 @@ export default function CrearLoteModal({ open, onClose, fincaId, galpones, ocupa
               {/* 4 · Línea genética y su guía */}
               <div className="space-y-1">
                 <Label>Línea genética *</Label>
-                <Select value={form.linea_genetica} onValueChange={v => set('linea_genetica', v ?? '')} items={Object.fromEntries(LINEAS.map(l => [l, l === OTRA ? 'Otra (escribirla)' : l]))}>
+                <Select value={form.linea_genetica} onValueChange={v => set('linea_genetica', v ?? '')} items={Object.fromEntries(lineasFinca.map(l => [l, l === OTRA ? 'Otra (escribirla)' : l]))}>
                   <SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger>
-                  <SelectContent>{LINEAS.map(l => <SelectItem key={l} value={l}>{l === OTRA ? 'Otra (escribirla)' : l}</SelectItem>)}</SelectContent>
+                  <SelectContent>{lineasFinca.map(l => <SelectItem key={l} value={l}>{l === OTRA ? 'Otra (escribirla)' : l}</SelectItem>)}</SelectContent>
                 </Select>
                 {form.linea_genetica === OTRA && <Input className="mt-1" placeholder="Nombre de la línea" value={form.linea_otra} onChange={e => set('linea_otra', e.target.value)} />}
               </div>

@@ -106,8 +106,9 @@ export default function DashboardSidebar({ user }: { user: User }) {
     ...(ve('historial') && especiesFinca.includes('cerdos') ? [{ href: '/historial', label: 'Historial', icon: 'agenda' as const }] : []),
     // Operarios: el equipo completo, la nómina o las tareas propias, según el rol
     ...(ve('equipo') ? [{ href: '/operarios', label: 'Equipo', icon: 'operario' as const }]
-      : ve('nomina') ? [{ href: '/operarios', label: 'Nómina', icon: 'equipo' as const }]
-      : ve('misTareas') ? [{ href: '/operarios', label: 'Mis tareas', icon: 'operario' as const }] : []),
+      : ve('nomina') ? [{ href: '/operarios', label: 'Nómina', icon: 'equipo' as const }] : []),
+    // Cada persona tiene su perfil: progreso, nómina, turnos y tareas
+    { href: '/perfil', label: 'Mi perfil', icon: 'operario' as const },
   ]
 
   async function handleLogout() {

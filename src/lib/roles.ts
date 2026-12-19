@@ -100,7 +100,8 @@ export function permisos(r: RolFinca | null, seccionesCategoria?: Seccion[] | nu
   return {
     ve,
     /** Plata: costos, ventas, utilidad, precios (también dentro de otras secciones) */
-    verDinero: admin || rol === 'contador' || rol === 'asesor',
+    // Con secciones marcadas por persona, la plata sigue a finanzas / ventas / nómina (igual que puede_ver_dinero en la base)
+    verDinero: admin || (seccionesCategoria ? secciones.some(s => s === 'finanzas' || s === 'ventas' || s === 'nomina') : rol === 'contador' || rol === 'asesor'),
     /** Ve la producción de los animales (huevos, postura, mortalidad, alimento) */
     verProduccion: ve('galpones'),
     verReportes: ve('reportes'),

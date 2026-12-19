@@ -5,7 +5,7 @@ import { createAdminClient } from './admin'
 import { revalidatePath } from 'next/cache'
 import { dbGenerico } from '@/lib/especiesConfig'
 import { errorFechasContrato } from '@/lib/desempeno'
-import { ROLES_ASIGNABLES, type RolFinca } from '@/lib/roles'
+import { ROLES_ASIGNABLES, type RolFinca, type Seccion } from '@/lib/roles'
 
 /**
  * En producción Next.js esconde el texto de los errores lanzados en el servidor
@@ -283,7 +283,12 @@ async function verificarNomina(fincaId: string) {
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) throw new Error('No autenticado')
   const { data: rol } = await dbGenerico(supabase).rpc('rol_en_finca', { finca: fincaId })
-  if (!['propietario', 'administrador', 'contador', 'asesor'].includes(String(rol))) throw new Error('No autorizado')
+  // Si el administrador le marcó las secciones a la persona, mandan esas
+  const { data: mio } = await dbGenerico(supabase).from('finca_miembros').select('secciones').eq('finca_id', fincaId).eq('perfil_id', user.id).maybeSingle()
+  const marcadas = (mio as { secciones: string[] | null } | null)?.secciones
+  const esAdminFinca = ['propietario', 'administrador'].includes(String(rol))
+  if (esAdminFinca) return
+  if (marcadas ? !marcadas.includes('nomina') : !['contador', 'asesor'].includes(String(rol))) throw new Error('No autorizado')
 }
 
 async function verificarPropietario(fincaId: string) {
@@ -316,7 +321,7 @@ export async function getOperarios(fincaId: string) {
   const admin = createAdminClient()
   const { data: miembros } = await admin
     .from('finca_miembros')
-    .select('perfil_id, rol, categoria_id')
+    .select('perfil_id, rol, categoria_id, secciones, entro_en')
     .eq('finca_id', fincaId)
     .neq('rol', 'propietario')
 
@@ -347,6 +352,8 @@ export async function getOperarios(fincaId: string) {
     email: emailById.get(p.id) ?? null,
     rol: rolById.get(p.id) ?? 'operario',
     categoria_id: categoriaById.get(p.id) ?? null,
+    secciones: ((miembros ?? []).find(m => m.perfil_id === p.id)?.secciones ?? null) as Seccion[] | null,
+    entro_en: (miembros ?? []).find(m => m.perfil_id === p.id)?.entro_en ?? null,
     contrasena_temporal: temporales.get(p.id) ?? null,
   }))
 }
