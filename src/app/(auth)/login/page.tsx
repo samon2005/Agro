@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/client'
+import { dbGenerico } from '@/lib/especiesConfig'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import MediaFinca from '@/components/agro/MediaFinca'
@@ -23,7 +24,9 @@ export default function LoginPage() {
     if (error) {
       toast.error('Credenciales incorrectas. Intenta de nuevo.')
     } else {
-      router.push('/dashboard')
+      // El equipo de Engranja entra a su panel
+      const { data: esEquipo } = await dbGenerico(supabase).rpc('es_equipo_engranja')
+      router.push(esEquipo === true ? '/empresa' : '/dashboard')
       router.refresh()
     }
     setLoading(false)
