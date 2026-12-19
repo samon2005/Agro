@@ -9,36 +9,36 @@
  */
 
 /** El verde de la web, de oscuro a claro */
-export const TONOS = ['#193617', '#2a5d22', '#337327', '#418b30', '#62a24c', '#8cbd78', '#b6d6a6', '#d9ead0'] as const
+export const TONOS = ['#0b3423', '#11583c', '#196e4d', '#328a65', '#62aa88', '#95c8ae', '#c0e0cf', '#e0f0e7'] as const
 
 /**
  * Series de entidades (galpones, corrales): se asignan en este orden, que
  * alterna oscuro/claro para que dos vecinas en una pila se distingan. El color
  * sigue a la entidad, no a su lugar en un filtro; del 7.º en adelante, gris.
  */
-export const SERIES = ['#2a5d22', '#8cbd78', '#193617', '#62a24c', '#b6d6a6', '#418b30'] as const
+export const SERIES = ['#11583c', '#95c8ae', '#0b3423', '#62aa88', '#c0e0cf', '#328a65'] as const
 export const GRIS_OTROS = '#c9cec5'
 
 /** Papeles fijos dentro de una gráfica */
 export const C = {
   /** La serie principal (ingresos, postura, huevos) */
-  principal: '#2a5d22',
+  principal: '#11583c',
   /** La que se compara con la principal (costos, real frente a estimada) */
-  claro: '#8cbd78',
+  claro: '#95c8ae',
   /** Estados: siempre con su texto al lado */
-  bien: '#418b30',
+  bien: '#328a65',
   falta: '#d0453b',
   sobra: '#d39b1f',
 } as const
 
 /** Tinta y cromo: el dato es lo único que se ve fuerte */
 export const TINTA = {
-  primaria: '#16231a',
+  primaria: '#0c2018',
   secundaria: '#4d5a50',
   tenue: '#8a948b',
   rejilla: '#eef1ec',
   eje: '#dde3da',
-  bueno: '#2a5d22',
+  bueno: '#11583c',
   malo: '#c03636',
 }
 

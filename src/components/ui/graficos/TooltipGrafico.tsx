@@ -19,7 +19,7 @@ export function TooltipGrafico({ active, payload, label, formato, titulo }: {
   if (!filas.length) return null
   const valor = (v: Entrada['value']) => (typeof v === 'number' ? (formato ? formato(v) : v.toLocaleString('es-CO')) : v)
   const rotulo = label != null && label !== '' ? (titulo ? titulo(label) : String(label)) : null
-  const caja = 'rounded-xl bg-[#16231a] px-3 py-2 text-white shadow-[0_10px_30px_-10px_rgb(22_35_26/60%)]'
+  const caja = 'rounded-xl bg-[#0c2018] px-3 py-2 text-white shadow-[0_10px_30px_-10px_rgb(12_32_24/60%)]'
 
   if (filas.length === 1) {
     const p = filas[0]

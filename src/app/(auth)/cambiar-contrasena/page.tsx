@@ -7,7 +7,6 @@ import { cambiarContrasenaInicial } from '@/lib/supabase/actions'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { toast } from 'sonner'
-import { Ic } from '@/components/ui/icon'
 
 /**
  * Quien entra con la contraseña temporal que le dio el administrador tiene que
@@ -48,10 +47,8 @@ export default function CambiarContrasenaPage() {
     <main className="flex min-h-screen items-center justify-center bg-background p-6">
       <div className="pagina-entra w-full max-w-sm">
         <div className="mb-8 flex items-center gap-2.5">
-          <span className="flex size-8 items-center justify-center rounded-lg bg-green-700 text-white">
-            <Ic n="hoja" className="size-4" strokeWidth={2} />
-          </span>
-          <span className="font-heading text-xl font-medium tracking-tight text-gray-900">AgroGestión</span>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/marca/engranja-horizontal-color.svg" alt="Engranja" className="h-8 w-auto" />
         </div>
 
         <h2 className="font-heading text-3xl font-medium text-gray-900">Pon tu contraseña</h2>

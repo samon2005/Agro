@@ -40,7 +40,7 @@ export function CalendarioMes({ valores, formato = v => v.toLocaleString('es-CO'
   const min = delMes.length ? Math.min(...delMes) : 0
   const max = delMes.length ? Math.max(...delMes) : 1
   // Del verde claro (el día con menos) al oscuro (el día con más)
-  const tonos = ['#b6d6a6', '#8cbd78', '#62a24c', '#418b30', '#2a5d22']
+  const tonos = ['#c0e0cf', '#95c8ae', '#62aa88', '#328a65', '#11583c']
   const tonoDe = (v: number) => tonos[max > min ? Math.round(((v - min) / (max - min)) * (tonos.length - 1)) : 2]
   const masViejo = [desde, ...valores.keys()].filter((x): x is string => Boolean(x)).reduce((m, f) => (f < m ? f : m), hoy)
   const registrados = [...valores.keys()].filter(f => f.startsWith(mes)).length
@@ -70,7 +70,7 @@ export function CalendarioMes({ valores, formato = v => v.toLocaleString('es-CO'
           return (
             <Celda key={f} {...(Celda === 'button' ? { type: 'button' as const, onClick: () => onElegir!(f), 'aria-pressed': seleccionado === f } : {})} title={`${new Date(f + 'T00:00:00').toLocaleDateString('es-CO', { day: 'numeric', month: 'short' })}: ${v != null ? formato(v) : futuro ? '' : 'sin registro'}`}
               className={cn('relative flex h-8 items-center justify-center rounded-lg text-[0.6875rem] tabular-nums',
-                v != null ? (tono === '#b6d6a6' || tono === '#8cbd78' ? 'font-medium text-green-950' : 'font-semibold text-white') : futuro ? 'text-gray-300' : 'bg-gray-50 text-gray-400',
+                v != null ? (tono === '#c0e0cf' || tono === '#95c8ae' ? 'font-medium text-green-950' : 'font-semibold text-white') : futuro ? 'text-gray-300' : 'bg-gray-50 text-gray-400',
                 f === hoy && 'ring-2 ring-green-700 ring-offset-1',
                 seleccionado === f && f !== hoy && 'ring-2 ring-gray-900 ring-offset-1',
                 Celda === 'button' && 'cursor-pointer transition-transform hover:scale-110')}
@@ -85,7 +85,7 @@ export function CalendarioMes({ valores, formato = v => v.toLocaleString('es-CO'
         <span>{registrados} día{registrados === 1 ? '' : 's'} con registro</span>
         <span className="flex items-center gap-1.5">
           <span className="size-2.5 rounded bg-gray-100" />{leyenda[0]}
-          <span className="ml-2 size-2.5 rounded" style={{ background: '#62a24c' }} />{leyenda[1]}
+          <span className="ml-2 size-2.5 rounded" style={{ background: '#62aa88' }} />{leyenda[1]}
         </span>
       </div>
     </div>

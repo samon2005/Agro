@@ -30,7 +30,7 @@ export function Widget({ titulo, icono, info, accion, className, children, cuerp
   const cerrado = plegable && !abierto
   return (
     <section className={cn(
-      'flex min-w-0 flex-col rounded-2xl bg-white p-4 sm:p-5 shadow-[0_1px_2px_rgb(22_35_26/4%),0_8px_24px_-12px_rgb(22_35_26/10%)] ring-1 ring-black/5',
+      'flex min-w-0 flex-col rounded-2xl bg-white p-4 sm:p-5 shadow-[0_1px_2px_rgb(12_32_24/4%),0_8px_24px_-12px_rgb(12_32_24/10%)] ring-1 ring-black/5',
       className,
     )}>
       {(titulo || accion) && (

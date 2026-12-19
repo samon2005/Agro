@@ -17,12 +17,12 @@ import { cn } from '@/lib/utils'
 import { semanaDePostura } from '@/lib/postura'
 
 const TAMANOS = [
-  { key: 'huevos_c', label: 'C', color: '#d9ead0' },
-  { key: 'huevos_b', label: 'B', color: '#b6d6a6' },
-  { key: 'huevos_a', label: 'A', color: '#8cbd78' },
-  { key: 'huevos_aa', label: 'AA', color: '#62a24c' },
-  { key: 'huevos_aaa', label: 'AAA', color: '#337327' },
-  { key: 'huevos_jumbo', label: 'Jumbo', color: '#193617' },
+  { key: 'huevos_c', label: 'C', color: '#e0f0e7' },
+  { key: 'huevos_b', label: 'B', color: '#c0e0cf' },
+  { key: 'huevos_a', label: 'A', color: '#95c8ae' },
+  { key: 'huevos_aa', label: 'AA', color: '#62aa88' },
+  { key: 'huevos_aaa', label: 'AAA', color: '#196e4d' },
+  { key: 'huevos_jumbo', label: 'Jumbo', color: '#0b3423' },
 ] as const
 
 type Clave = typeof TAMANOS[number]['key']

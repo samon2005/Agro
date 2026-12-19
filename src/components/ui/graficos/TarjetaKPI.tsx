@@ -37,9 +37,9 @@ export function TarjetaKPI({ etiqueta, valor, cambio, enPuntos, subirEsBueno = t
   const conTendencia = datos.filter(d => d.v != null).length >= 2
 
   const idDeg = `kpi-${etiqueta.replace(/[^a-z0-9]/gi, '')}`
-  const trazo = malo ? TINTA.malo : '#2a5d22'
+  const trazo = malo ? TINTA.malo : '#11583c'
   return (
-    <div className={cn('flex flex-col rounded-2xl bg-white p-4 shadow-[0_1px_2px_rgb(22_35_26/4%),0_8px_24px_-12px_rgb(22_35_26/10%)] ring-1 ring-black/5', destacada && 'ring-green-700/15')}>
+    <div className={cn('flex flex-col rounded-2xl bg-white p-4 shadow-[0_1px_2px_rgb(12_32_24/4%),0_8px_24px_-12px_rgb(12_32_24/10%)] ring-1 ring-black/5', destacada && 'ring-green-700/15')}>
       <p className="truncate text-xs font-medium text-gray-500">{etiqueta}</p>
       <p className="mt-1.5 text-[1.6rem] leading-tight font-semibold tracking-tight whitespace-nowrap text-gray-900 tabular-nums">{valor}</p>
       <div className="mt-auto flex items-end justify-between gap-2 pt-2">

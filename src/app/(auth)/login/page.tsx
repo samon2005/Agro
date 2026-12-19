@@ -6,7 +6,6 @@ import Link from 'next/link'
 import { createClient } from '@/lib/supabase/client'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { Ic } from '@/components/ui/icon'
 import MediaFinca from '@/components/agro/MediaFinca'
 import { toast } from 'sonner'
 
@@ -33,13 +32,11 @@ export default function LoginPage() {
   return (
     <div className="grid min-h-screen bg-background lg:grid-cols-[1.1fr_1fr]">
       {/* Lado de marca: un plano de color, tipografía grande y una frase */}
-      <aside className="relative hidden flex-col justify-between overflow-hidden bg-green-950 p-12 text-green-50 lg:flex">
+      <aside className="relative hidden flex-col justify-between overflow-hidden bg-monte p-12 text-green-50 lg:flex">
         <MediaFinca />
         <div className="relative z-10 flex items-center gap-2.5">
-          <span className="flex size-9 items-center justify-center rounded-lg bg-green-50/10 ring-1 ring-green-50/20">
-            <Ic n="hoja" className="size-[18px]" strokeWidth={2} />
-          </span>
-          <span className="font-heading text-2xl font-medium tracking-tight">AgroGestión</span>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/marca/engranja-horizontal-sobre-monte.svg" alt="Engranja" className="h-9 w-auto" />
         </div>
 
         <div className="pagina-entra relative z-10 max-w-md">
@@ -60,10 +57,8 @@ export default function LoginPage() {
       <main className="flex items-center justify-center p-6 sm:p-12">
         <div className="pagina-entra w-full max-w-sm">
           <div className="mb-8 flex items-center gap-2.5 lg:hidden">
-            <span className="flex size-8 items-center justify-center rounded-lg bg-green-700 text-white">
-              <Ic n="hoja" className="size-4" strokeWidth={2} />
-            </span>
-            <span className="font-heading text-xl font-medium tracking-tight text-gray-900">AgroGestión</span>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/marca/engranja-horizontal-color.svg" alt="Engranja" className="h-8 w-auto" />
           </div>
 
           <h2 className="font-heading text-3xl font-medium text-gray-900">Iniciar sesión</h2>

@@ -333,7 +333,7 @@ export default function VentasFinca({ fincaId, lotes }: Props) {
             onClick={() => setSubTab(item.id)}
             className={cn(
               'inline-flex h-8 items-center gap-2 rounded-lg px-3.5 text-sm font-medium transition-colors',
-              subTab === item.id ? 'bg-white text-gray-900 shadow-[0_1px_2px_rgb(22_35_26/10%)]' : 'text-gray-500 hover:text-gray-800'
+              subTab === item.id ? 'bg-white text-gray-900 shadow-[0_1px_2px_rgb(12_32_24/10%)]' : 'text-gray-500 hover:text-gray-800'
             )}
           >
             <Ic n={item.icono} className="size-4" />

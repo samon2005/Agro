@@ -5,15 +5,25 @@
 @custom-variant dark (&:is(.dark *));
 
 /*
- * Sistema visual de AgroGestión
+ * Sistema visual de Engranja (propuesta 2: barra superior)
  * ─────────────────────────────
- * Fondo verde suave con tarjetas blancas, neutros con un punto de verde, y una
+ * Verde Monte y amarillo Yema; fondo verde suave con tarjetas blancas, neutros con un punto de verde, y una
  * familia de acento por especie; bordes de 1 px y sombras casi nulas.
  * Las escalas de Tailwind se redefinen aquí para que los cientos de utilidades
  * ya escritas en la app (bg-green-700, text-gray-500, border-amber-200…) cambien
  * de golpe a la nueva paleta sin tocarlas una por una.
  */
 @theme {
+  /* Yema: el acento de la marca */
+  --color-yema-50: #fff9e9;
+  --color-yema-100: #ffefca;
+  --color-yema-300: #ffce5e;
+  --color-yema-400: #ffbf1f;
+  --color-yema-500: #e6a900;
+  --color-monte: #0f4630;
+  --color-monte-oscuro: #0b3423;
+  --color-tinta: #0c2018;
+
   /* Neutros cálidos */
   --color-gray-50: #f6f9f4;
   --color-gray-100: #edf2ea;
@@ -24,21 +34,21 @@
   --color-gray-600: #526054;
   --color-gray-700: #3a4a3e;
   --color-gray-800: #243127;
-  --color-gray-900: #16231a;
+  --color-gray-900: #0c2018;
   --color-gray-950: #0f1811;
 
   /* Verde botánico — la marca */
-  --color-green-50: #eef6ea;
-  --color-green-100: #d9ead0;
-  --color-green-200: #b6d6a6;
-  --color-green-300: #8cbd78;
-  --color-green-400: #62a24c;
-  --color-green-500: #418b30;
-  --color-green-600: #337327;
-  --color-green-700: #2a5d22;
-  --color-green-800: #22491c;
-  --color-green-900: #193617;
-  --color-green-950: #151e13;
+  --color-green-50: #f0f8f3;
+  --color-green-100: #e0f0e7;
+  --color-green-200: #c0e0cf;
+  --color-green-300: #95c8ae;
+  --color-green-400: #62aa88;
+  --color-green-500: #328a65;
+  --color-green-600: #196e4d;
+  --color-green-700: #11583c;
+  --color-green-800: #0f4630;
+  --color-green-900: #0b3423;
+  --color-green-950: #071f15;
 
   --color-emerald-50: var(--color-green-50);
   --color-emerald-100: var(--color-green-100);
@@ -74,7 +84,7 @@
   --color-amber-200: #f3d98a;
   --color-amber-300: #ebc35a;
   --color-amber-400: #dfa832;
-  --color-amber-500: #c98f1c;
+  --color-amber-500: #e6a900;
   --color-amber-600: #a67217;
   --color-amber-700: #815814;
   --color-amber-800: #614211;
@@ -228,16 +238,16 @@
 }
 
 :root {
-  --font-sans: var(--font-manrope), ui-sans-serif, system-ui, sans-serif;
-  --font-heading-family: var(--font-fraunces), Georgia, "Times New Roman", serif;
+  --font-sans: var(--font-figtree), ui-sans-serif, system-ui, sans-serif;
+  --font-heading-family: var(--font-gabarito), ui-sans-serif, system-ui, sans-serif;
 
-  --background: #f3f7f1;
-  --foreground: #16231a;
+  --background: #f4f8f3;
+  --foreground: #0c2018;
   --card: #ffffff;
-  --card-foreground: #16231a;
+  --card-foreground: #0c2018;
   --popover: #ffffff;
-  --popover-foreground: #16231a;
-  --primary: #2a5d22;
+  --popover-foreground: #0c2018;
+  --primary: #11583c;
   --primary-foreground: #f7faf3;
   --secondary: #e9f0e6;
   --secondary-foreground: #243127;
@@ -248,21 +258,21 @@
   --destructive: #92433a;
   --border: #e3eade;
   --input: #cdd8c8;
-  --ring: #62a24c;
-  --chart-1: #2a5d22;
-  --chart-2: #c98f1c;
+  --ring: #62aa88;
+  --chart-1: #11583c;
+  --chart-2: #e6a900;
   --chart-3: #4574ad;
   --chart-4: #cc5f2c;
   --chart-5: #815aa3;
   --radius: 0.75rem;
-  --sidebar: #f3f7f1;
+  --sidebar: #0f4630;
   --sidebar-foreground: #243127;
-  --sidebar-primary: #2a5d22;
+  --sidebar-primary: #11583c;
   --sidebar-primary-foreground: #f7faf3;
   --sidebar-accent: #e9f0e6;
-  --sidebar-accent-foreground: #16231a;
+  --sidebar-accent-foreground: #0c2018;
   --sidebar-border: #d9e3d4;
-  --sidebar-ring: #62a24c;
+  --sidebar-ring: #62aa88;
 }
 
 .dark {
@@ -273,7 +283,7 @@
   --popover: #1f1e1a;
   --popover-foreground: #efece5;
   --primary: #a4ba91;
-  --primary-foreground: #151e13;
+  --primary-foreground: #071f15;
   --secondary: #2b2925;
   --secondary-foreground: #efece5;
   --muted: #2b2925;
@@ -287,7 +297,7 @@
   --sidebar: #1f1e1a;
   --sidebar-foreground: #efece5;
   --sidebar-primary: #a4ba91;
-  --sidebar-primary-foreground: #151e13;
+  --sidebar-primary-foreground: #071f15;
   --sidebar-accent: #2b2925;
   --sidebar-accent-foreground: #efece5;
   --sidebar-border: rgb(255 255 255 / 10%);
@@ -310,16 +320,14 @@
     font-feature-settings: "ss01", "cv11";
   }
 
-  /* Serif solo en los títulos de página (h1, o un h2 con la clase font-heading);
-     los títulos de sección van en la sans. */
-  h1, .font-heading {
-    letter-spacing: -0.015em;
-    font-variation-settings: "opsz" 72, "SOFT" 30;
+  /* Los títulos van en Gabarito, la letra de la marca */
+  h1, h2, h3, .font-heading {
+    font-family: var(--font-heading-family);
+    letter-spacing: -0.01em;
   }
 
-  h1 {
-    font-family: var(--font-heading-family);
-    font-weight: 500;
+  h1, h2.font-heading {
+    font-weight: 700 !important;
   }
 
   /* Las cifras alineadas en tablas y tarjetas */
@@ -351,8 +359,8 @@
   }
 
   ::selection {
-    background: #b6d6a6;
-    color: #16231a;
+    background: #c0e0cf;
+    color: #0c2018;
   }
 
   /* Barra de scroll discreta */
@@ -408,14 +416,14 @@
   [data-slot="indicador"],
   .superficie {
     background-color: #ffffff;
-    box-shadow: 0 0 0 1px rgb(22 35 26 / 5%), 0 1px 2px rgb(22 35 26 / 4%), 0 8px 24px -12px rgb(22 35 26 / 10%);
+    box-shadow: 0 0 0 1px rgb(12 32 24 / 5%), 0 1px 2px rgb(12 32 24 / 4%), 0 8px 24px -12px rgb(12 32 24 / 10%);
     transition: box-shadow 200ms var(--ease-out-soft), transform 200ms var(--ease-out-soft);
   }
   a > [data-slot="card"]:hover,
   button > [data-slot="card"]:hover,
   [data-slot="card"][class*="cursor-pointer"]:hover,
   [data-slot="indicador"]:hover {
-    box-shadow: 0 0 0 1px rgb(22 35 26 / 6%), 0 10px 24px -12px rgb(22 35 26 / 18%);
+    box-shadow: 0 0 0 1px rgb(12 32 24 / 6%), 0 10px 24px -12px rgb(12 32 24 / 18%);
   }
   a > [data-slot="card"]:hover,
   button > [data-slot="card"]:hover {

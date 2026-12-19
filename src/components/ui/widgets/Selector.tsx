@@ -63,7 +63,7 @@ function MiniAnillo({ pct, centro, activa, icono, vacia }: { pct: number | null;
     <span className="relative flex shrink-0 items-center justify-center" style={{ width: t, height: t }}>
       <svg width={t} height={t} className="absolute inset-0 -rotate-90">
         <circle cx={t / 2} cy={t / 2} r={r} fill="none" stroke={activa ? 'rgb(255 255 255 / 20%)' : '#eef3ea'} strokeWidth={g} />
-        {p > 0 && <circle cx={t / 2} cy={t / 2} r={r} fill="none" stroke={activa ? '#b6d6a6' : '#2a5d22'} strokeWidth={g} strokeLinecap="round" strokeDasharray={`${(p / 100) * c} ${c}`} />}
+        {p > 0 && <circle cx={t / 2} cy={t / 2} r={r} fill="none" stroke={activa ? '#c0e0cf' : '#11583c'} strokeWidth={g} strokeLinecap="round" strokeDasharray={`${(p / 100) * c} ${c}`} />}
       </svg>
       {centro && pct != null ? (
         <span className={cn('text-[0.625rem] font-bold tabular-nums', activa ? 'text-white' : 'text-gray-800')}>{centro}</span>

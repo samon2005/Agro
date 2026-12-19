@@ -435,7 +435,7 @@ export default function TabAlimentoAves({ lotes, fincaId: fincaDada, loteInicial
               <Button
                 className="bg-green-700 hover:bg-green-800 text-white text-sm"
                 disabled={tiposActivos.length === 0}
-                title={tiposActivos.length === 0 ? 'Primero crea el alimento en Alimento (menú izquierdo)' : undefined}
+                title={tiposActivos.length === 0 ? 'Primero crea el alimento en Alimento (menú de arriba)' : undefined}
                 onClick={() => { setConsumoEditar(null); setConsumoDesdeFinca(false); setModalConsumo(true) }}
               >
                 + Registrar consumo
@@ -532,7 +532,7 @@ export default function TabAlimentoAves({ lotes, fincaId: fincaDada, loteInicial
             }
             detalle={
               sinEntradas
-                ? <span className="font-medium text-red-700">Registra la entrada en Alimento (menú izquierdo)</span>
+                ? <span className="font-medium text-red-700">Registra la entrada en Alimento (menú de arriba)</span>
                 : stockActivo.bultos_disponibles <= 0
                   ? <span className="font-medium text-red-700">Se acabó: registra la entrada en Alimento</span>
                   : diasQueAlcanza != null
@@ -687,7 +687,7 @@ export default function TabAlimentoAves({ lotes, fincaId: fincaDada, loteInicial
           <p className="text-sm font-semibold text-amber-800">Empieza por registrar un alimento</p>
           <p className="text-xs text-amber-700 mt-0.5">
             {enGalpon
-              ? <>El catálogo de alimento es de la finca: créalo en <Link href="/alimento" className="font-medium underline">Alimento</Link> (menú izquierdo) y vuelve aquí a registrar el consumo.</>
+              ? <>El catálogo de alimento es de la finca: créalo en <Link href="/alimento" className="font-medium underline">Alimento</Link> (menú de arriba) y vuelve aquí a registrar el consumo.</>
               : editaConsumo ? 'Sin alimento no se pueden registrar aves en los galpones.' : 'Sin alimento no se pueden registrar aves en los galpones. Avisa al Administrador o Zootecnista.'}
           </p>
         </div>

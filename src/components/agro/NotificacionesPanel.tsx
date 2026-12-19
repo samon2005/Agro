@@ -289,7 +289,7 @@ export default function NotificacionesPanel() {
       {abierto && (
         <>
           <div className="fixed inset-0 z-40" onClick={() => setAbierto(false)} />
-          <div className="fixed inset-x-3 top-16 md:absolute md:inset-x-auto md:top-full md:left-0 md:mt-2 md:w-80 bg-white border border-gray-200 rounded-xl shadow-[0_16px_40px_-20px_rgb(27_26_23/30%)] z-50 animate-in fade-in-0 slide-in-from-top-1 duration-200 max-h-96 overflow-y-auto">
+          <div className="fixed inset-x-3 top-16 md:absolute md:inset-x-auto md:top-full md:right-0 md:mt-2 md:w-80 bg-white border border-gray-200 rounded-xl shadow-[0_16px_40px_-20px_rgb(27_26_23/30%)] z-50 animate-in fade-in-0 slide-in-from-top-1 duration-200 max-h-96 overflow-y-auto">
             <div className="p-3 border-b border-gray-100 flex items-center justify-between">
               <p className="text-sm font-semibold text-gray-700">Notificaciones</p>
               <Badge variant="secondary">{notificaciones.length}</Badge>

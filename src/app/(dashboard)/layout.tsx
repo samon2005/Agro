@@ -1,6 +1,6 @@
 import { createClient } from '@/lib/supabase/server'
 import { redirect } from 'next/navigation'
-import DashboardSidebar from '@/components/agro/DashboardSidebar'
+import BarraSuperior from '@/components/agro/BarraSuperior'
 import FincaProvider from '@/components/agro/FincaProvider'
 import RolProvider from '@/components/agro/RolProvider'
 import PaginaEntra from '@/components/agro/PaginaEntra'
@@ -26,13 +26,15 @@ export default async function DashboardLayout({ children }: { children: React.Re
     <RolProvider rol={rol} esAdmin={esAdmin === true}>
       <FincaProvider>
         <RegistroGuiadoProvider>
-        <div className="flex h-screen bg-background">
-          <DashboardSidebar user={user} />
-          {/* En celular deja lugar para la barra superior del menú */}
-          <main className="flex-1 overflow-auto pt-14 md:pt-0">
-            {/* CB-71: el registro de la finca en pequeño mientras falte algún paso */}
-            <RegistroGuiadoBarra />
-            <PaginaEntra><GuardiaSeccion>{children}</GuardiaSeccion></PaginaEntra>
+        <div className="flex h-screen flex-col bg-background">
+          <BarraSuperior user={user} />
+          <main className="min-h-0 flex-1 overflow-auto">
+            {/* El contenido va centrado y a lo ancho, sin menú al lado */}
+            <div className="mx-auto w-full max-w-[1240px]">
+              {/* CB-71: el registro de la finca en pequeño mientras falte algún paso */}
+              <RegistroGuiadoBarra />
+              <PaginaEntra><GuardiaSeccion>{children}</GuardiaSeccion></PaginaEntra>
+            </div>
           </main>
           {/* La finca sin especie elige la suya antes de seguir */}
           <ElegirEspecieFinca />

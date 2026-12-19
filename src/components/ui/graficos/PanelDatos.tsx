@@ -24,7 +24,7 @@ export function PanelDatos({ titulo, subtitulo, vistas = ['grafica', 'tabla'], i
 }) {
   const [vista, setVista] = useState<VistaDatos>(inicial ?? vistas[0])
   return (
-    <section className={cn('flex flex-col rounded-2xl bg-white p-5 shadow-[0_1px_2px_rgb(22_35_26/4%),0_8px_24px_-12px_rgb(22_35_26/10%)] ring-1 ring-black/5', className)}>
+    <section className={cn('flex flex-col rounded-2xl bg-white p-5 shadow-[0_1px_2px_rgb(12_32_24/4%),0_8px_24px_-12px_rgb(12_32_24/10%)] ring-1 ring-black/5', className)}>
       <header className="mb-4 flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0">
           <h3 className="text-[0.9375rem] font-semibold tracking-tight" style={{ color: TINTA.primaria }}>{titulo}</h3>

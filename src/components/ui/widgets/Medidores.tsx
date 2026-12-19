@@ -5,9 +5,9 @@ import { cn } from '@/lib/utils'
 export type EstadoMedidor = 'normal' | 'suave' | 'bien' | 'revisar' | 'mal' | 'vacio'
 
 const COLOR: Record<EstadoMedidor, string> = {
-  normal: '#2a5d22',
-  suave: '#8cbd78',
-  bien: '#418b30',
+  normal: '#11583c',
+  suave: '#95c8ae',
+  bien: '#328a65',
   revisar: '#d39b1f',
   mal: '#d0453b',
   vacio: '#c9cec5',
@@ -138,7 +138,7 @@ export function MiniBarras({ valores, etiquetas, alto = 48, formato = v => v.toL
 }) {
   const max = Math.max(1, ...valores.map(v => v ?? 0))
   const n = valores.length
-  const tonos = ['#d9ead0', '#b6d6a6', '#8cbd78', '#62a24c', '#418b30', '#2a5d22']
+  const tonos = ['#e0f0e7', '#c0e0cf', '#95c8ae', '#62aa88', '#328a65', '#11583c']
   return (
     <div className="flex items-end gap-1" style={{ height: alto }}>
       {valores.map((v, i) => {
