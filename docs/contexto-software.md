@@ -111,7 +111,7 @@ Cada persona tiene un rol o una categoría propia en la finca. Solo el administr
 
 ## 4. Resumen
 
-**Registra tu finca en orden** (CB-62, CB-67, CB-71 y CB-79; solo fincas con aves ponedoras; lo ven el Dueño y el Administrador, hasta completar los 4 pasos). En Resumen sale arriba de todo, con 4 pasos. Cada uno dice **Hecho**, **Siguiente**, **Bloqueado** o **Disponible**, y al tocarlo lleva a su pantalla (los bloqueados no se tocan).
+**Registra tu finca en orden** (CB-62, CB-67, CB-71 y CB-79; solo fincas con aves ponedoras; lo ven el Dueño y el Administrador, hasta completar los 4 pasos). En Resumen sale debajo de las cifras, como **«Registra tu finca paso a paso»**: barra de avance, los 4 pasos siempre a la vista unidos por una línea (en celular, uno debajo del otro) y el botón **Continuar**. Cada uno dice **Hecho**, **Siguiente**, **Bloqueado** o **Disponible**, y al tocarlo lleva a su pantalla (los bloqueados no se tocan).
 
 | Paso | Queda hecho cuando | Espera a | Lleva a |
 |---|---|---|---|
@@ -122,7 +122,7 @@ Cada persona tiene un rol o una categoría propia en la finca. Solo el administr
 
 - **Se pone al día solo** (CB-84): al crear o quitar un galpón, un alimento o un lote, la guía y la barra cambian en ese momento, sin recargar. Si otra persona lo hace, se ve al cambiar de pantalla.
 - Con los 4 hechos, desaparece y no vuelve a salir, aunque después se borre el alimento o se elimine a la persona. Las fincas que ya estaban completas no lo ven.
-- **Barra en las demás pantallas** (CB-71): fuera de Resumen sale una barra delgada arriba: "Registro de la finca · 2 de 4 · Información de la finca", con el enlace al paso siguiente. La flecha abre los 4 pasos. No se puede cerrar. En celular se ve más corta.
+- **Barra en las demás pantallas** (CB-71): fuera de Resumen sale una píldora pequeña arriba con los 4 pasos como puntos unidos, «Registro 2 de 4 · Información de la finca» y una flecha al paso que sigue. Cada punto lleva a su paso (los bloqueados no se tocan). No se puede cerrar. En celular solo se ven los puntos, el nombre y la flecha.
 - **Paso 4** (CB-67 y CB-79): registrar máquinas en Inventario no cuenta. Dice "Agrega a las personas de la finca, cuando quieras"; si ya hay alguien agregado que no ha entrado, "Falta que entre a la finca la persona que agregaste".
   - Cuenta cuando la persona abre **esta finca** por primera vez. Que ya haya usado la app en otra finca no cuenta (CB-79: por eso el registro desaparecía antes de tiempo).
   - Las personas que ya estaban en una sola finca cuentan como que ya entraron. Las que están en varias cuentan cuando vuelvan a abrir la finca.
@@ -133,7 +133,7 @@ La portada de la finca. Se abre tocando el nombre de la finca arriba (CB-95). De
 2. **Cifras grandes:** aves: huevos hoy, postura, aves y utilidad del mes; cerdos: alimento hoy, muertes en 7 días, animales y utilidad del mes. La utilidad solo la ve quien ve dinero.
 3. **Lo que hay que atender:** las 3 alertas más urgentes y **Ver los N →**.
 4. **¿Qué necesitas hoy?** (19 dic): hasta 8 tarjetas de acceso según el rol: «Voy a anotar el día» (Galpones o Naves), «Llegó o se acaba el alimento», «Vendí huevos o aves», «Compré un insumo o un fármaco», «Qué toca vacunar», «Cuánta plata entró y salió», «Cómo va la producción», «Tareas, turnos y pagos». Con **Solo ver resultados** no salen las de anotar.
-5. **Registro de la finca** (si falta): una línea con «N de 4 pasos», el paso siguiente y **Ver los pasos**.
+5. **Registro de la finca** (si falta): el paso a paso, debajo de las cifras.
 6. Los recuadros: dinero, galpones o naves, radar de galpones, alimento en bodega, registros del mes e inventario.
 
 **Movimiento** (19 dic): las cifras suben desde cero, las tarjetas entran en fila, el punto de una alerta urgente late, los anillos y barras se llenan y el símbolo de la marca gira en la franja. Con «reducir movimiento» en el equipo, todo queda quieto.
@@ -731,6 +731,7 @@ Pestañas: Producción, Ambiental, Sanitario, Ventas, Finanzas, Equipos y Estad�
 ## 13. Finanzas, Reportes y Equipo
 
 **Finanzas** (Administrador, Contador, Asesor)
+- **Cómo se ve** (19 dic): franja verde con el título y los botones **Registrar costo** y **Registrar venta**, las 4 cifras grandes (Ventas, Costos, Utilidad, Margen) montadas sobre la franja, y debajo las pestañas, los filtros y las tablas.
 - **General:** Ventas, Costos, Utilidad = ventas − costos, Margen = utilidad ÷ ventas × 100, la utilidad mes a mes y el costo por huevo de cada galpón.
 - **Costos:** por categoría: Pollitas/Lechones/Pollitos (compra de animales), Alimento, Servicios públicos, Mano de obra, Mantenimiento, Sanitario, Equipos, las categorías de Inventario que tengan compras (CB-123: Fármacos, Desinfectantes, Empaque, Insumos generales o las propias) y Otro. **Sanitario** queda para vacunaciones, tratamientos y desinfecciones registrados en los galpones. Los costos generales de la finca se reparten entre los lotes.
 - **Ventas:**
