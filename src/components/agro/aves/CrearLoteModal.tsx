@@ -26,6 +26,7 @@ import { resumenDeGuia } from '@/lib/lineas'
 import { gramosGuiaEnSemana } from '@/lib/consumoGuia'
 import MensajeGuia from '@/components/agro/alimento/aves/MensajeGuia'
 import SugerenciaAlimento from '@/components/agro/alimento/aves/SugerenciaAlimento'
+import CrearTipoAlimentoModal from '@/components/agro/alimento/aves/CrearTipoAlimentoModal'
 import { agregarVacunaFinca, normalizarVacuna, useVacunasFinca } from '@/lib/vacunas'
 import { BotonMasVacuna, FormAgregarVacuna } from './sanitario/AgregarVacuna'
 import { PROPOSITOS, type Proposito } from '@/lib/lotesAves'
@@ -156,6 +157,12 @@ export default function CrearLoteModal({ open, onClose, fincaId, galpones, ocupa
   const { vacunas: vacunasFinca, guardada: listaGuardada } = useVacunasFinca(fincaId)
   // CB-85: quien define el esquema agrega aquí mismo una vacuna que no está en la lista
   const { manejarLotes: puedeAgregarVacuna } = usePermisos()
+  // CB-153: quien maneja los lotes (Zootecnista incluido) registra el alimento que falta sin salir de aquí
+  const [modalAlimento, setModalAlimento] = useState(false)
+  const recargarAlimentos = () => {
+    supabase.from('tipos_alimento_aves').select('*').eq('finca_id', fincaId).eq('activo', true).order('nombre')
+      .then(({ data }) => setAlimentos(data ?? []))
+  }
   const [agregandoVacuna, setAgregandoVacuna] = useState(false)
   async function agregarVacunaTraida(nombre: string, semana: number | null): Promise<string | null> {
     const error = await agregarVacunaFinca(fincaId, { vacunas: vacunasFinca, guardada: listaGuardada }, nombre, semana, false)
@@ -401,6 +408,7 @@ export default function CrearLoteModal({ open, onClose, fincaId, galpones, ocupa
   const boton = (activo: boolean) => cn('rounded-lg border p-2.5 text-left transition-colors disabled:opacity-40', activo ? 'border-green-600 bg-green-50' : 'border-gray-200 hover:border-gray-300')
 
   return (
+    <>
     <Dialog open={open} onOpenChange={v => !v && onClose()}>
       <DialogContent className="max-h-[90vh] max-w-lg overflow-y-auto">
         <DialogHeader>
@@ -583,10 +591,14 @@ export default function CrearLoteModal({ open, onClose, fincaId, galpones, ocupa
                 <SugerenciaAlimento
                   manual={{ fechaNacimiento, referenciaId: form.referencia_id || null, linea, pesoG: Number(form.peso_llegada_g) > 0 ? Number(form.peso_llegada_g) : null, enPostura, nombre: 'este lote' }}
                   tipos={alimentos} elegidoId={form.alimento_id} onElegir={id => set('alimento_id', id)}
+                  onCrear={puedeAgregarVacuna ? () => setModalAlimento(true) : undefined}
                 />
               </div>
               <div className="space-y-1">
-                <Label>Alimento *</Label>
+                <div className="flex items-center justify-between gap-2">
+                  <Label>Alimento *</Label>
+                  {puedeAgregarVacuna && <button type="button" className="text-xs font-medium text-monte underline" onClick={() => setModalAlimento(true)}>+ Alimento</button>}
+                </div>
                 <Select value={form.alimento_id} onValueChange={v => set('alimento_id', v ?? '')}
                   items={Object.fromEntries(alimentos.map(a => [a.id, a.nombre]))}>
                   <SelectTrigger className="w-full"><SelectValue placeholder="Seleccionar..." /></SelectTrigger>
@@ -713,5 +725,9 @@ export default function CrearLoteModal({ open, onClose, fincaId, galpones, ocupa
         )}
       </DialogContent>
     </Dialog>
+    {puedeAgregarVacuna && (
+      <CrearTipoAlimentoModal open={modalAlimento} onClose={() => setModalAlimento(false)} fincaId={fincaId} tipoExistente={null} onCreated={recargarAlimentos} />
+    )}
+    </>
   )
 }

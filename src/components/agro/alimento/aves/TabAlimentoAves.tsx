@@ -415,7 +415,8 @@ export default function TabAlimentoAves({ lotes, fincaId: fincaDada, loteInicial
   const puedeConsumo = editaConsumo && lotes.length > 0
   const sinAlimento = tiposActivos.length === 0
   const botonVidrio = 'h-11 rounded-full bg-white/10 px-5 font-semibold text-white ring-1 ring-white/25 hover:bg-white/20'
-  const acciones = vacia ? null : (
+  // CB-153: «+ Alimento» sale siempre a quien maneja los lotes, también cuando aún no hay alimento
+  const acciones = vacia ? (editaConsumo ? <Button onClick={nuevoAlimento} className={botonVidrio}><Ic n="mas" /> Alimento</Button> : null) : (
     <>
       {puedeConsumo && (
         <Button onClick={nuevoConsumo} disabled={sinAlimento} className="h-11 rounded-full bg-yema-400 px-5 font-semibold text-tinta shadow-lg shadow-black/20 hover:bg-yema-300">
@@ -495,7 +496,7 @@ export default function TabAlimentoAves({ lotes, fincaId: fincaDada, loteInicial
       {vacia && (
         <PantallaVacia icono="alimento" titulo="Aún no hay alimento registrado"
           frase={editaConsumo ? 'Registra el primer alimento para seguir con los lotes' : 'Avisa al Administrador o Zootecnista para que registre el alimento'}
-          boton={editaConsumo ? { texto: 'Registrar alimento', onClick: () => { setTipoEditar(null); setModalTipo(true) } } : undefined}>
+          boton={editaConsumo ? { texto: '+ Alimento', onClick: () => { setTipoEditar(null); setModalTipo(true) } } : undefined}>
           {tipos.length > 0 && !enGalpon && (
             <button type="button" onClick={() => setVerDesactivados(true)} className="mt-4 block w-full text-xs text-gray-500 hover:text-gray-800 hover:underline">
               Ver {tipos.length === 1 ? 'el alimento desactivado' : `los ${tipos.length} alimentos desactivados`}
@@ -840,7 +841,7 @@ export default function TabAlimentoAves({ lotes, fincaId: fincaDada, loteInicial
             consumoActualKg={alimentoActivo?.consumo_activo_kg}
             nombreGalpon={lote.nombre}
             stock={stockAlimento}
-            onCrearAlimento={!enGalpon && editaConsumo ? () => { setModalConsumo(false); setTipoEditar(null); setModalTipo(true) } : undefined}
+            onCrearAlimento={editaConsumo ? () => { setModalConsumo(false); setTipoEditar(null); setModalTipo(true) } : undefined}
             galpones={consumoDesdeFinca ? lotes.map(l => ({ id: l.id, nombre: l.nombre, aves_actuales: l.aves_actuales, consumo_activo_kg: l.consumo_activo_kg })) : undefined}
             onCreated={() => {
               // Desde el galpón, el galpón se refresca solo (ya puede registrar días);
