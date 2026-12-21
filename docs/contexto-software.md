@@ -2,7 +2,7 @@
 
 Qué hace la app: pantallas, campos, roles y fórmulas. Describe la app con CB-01 a CB-36, CB-61 a CB-86, CB-88 a CB-119 y CB-121 a CB-139 publicados (incluido CB-120 nuevo), y los cambios del 19 de diciembre de 2026 (programa de alimentación, líneas de la finca, secciones por persona y Mi perfil), la nueva página de Alimento y las fases propias de la finca, el nuevo diseño de Galpones, Huevos de la finca y las pestañas de Alimento, y la comparación general de proveedores.
 
-**Publicado el:** 19 de diciembre de 2026 (nueva estética con el menú arriba, accesos «¿Qué necesitas hoy?», buscador y animaciones; CB-138 y CB-139); 18 de diciembre (CB-131 a CB-137 en la segunda tanda del día; CB-126 a CB-130 en la primera; el día antes: CB-120, CB-124 y CB-125)
+**Publicado el:** 20 de diciembre de 2026 (CB-144: Guía Activa, Banco de Guías y Agregar Guía); 19 de diciembre de 2026 (nueva estética con el menú arriba, accesos «¿Qué necesitas hoy?», buscador y animaciones; CB-138 y CB-139); 18 de diciembre (CB-131 a CB-137 en la segunda tanda del día; CB-126 a CB-130 en la primera; el día antes: CB-120, CB-124 y CB-125)
 
 **Cómo usar este archivo**
 - Cada sección empieza con `##` y su número. Cuando cambie una pantalla, se manda la sección completa con el mismo nombre para reemplazarla.
@@ -665,7 +665,11 @@ Pestañas: Producción, Ambiental, Sanitario, Ventas, Finanzas, Equipos y Estad�
 - **Programa de alimentación** (rediseño del 19 dic; Administrador, Zootecnista y Asesor lo manejan, los demás lo ven):
   - Arriba, un botón grande por cada línea con un **programa activo** en algún galpón, con cuántos galpones tiene (si no hay ninguno activo, las líneas de los galpones con aves). Las demás guías y los programas propios que no se usan están en el desplegable **Otras Guías**.
   - El programa se ve en dos bloques, **Levante** y **Postura**, una fila por fase: **semanas**, alimento, **g por ave al día**, **peso del ave** al terminar la fase, **cambio de alimento** (al pesar X g en levante; en qué semana en postura), la nota y **Aquí hoy**. Debajo, **Ver Semana por Semana**: tabla con alimento, gramos, peso, postura y peso del huevo de cada semana. Arriba sale la fuente y **Abrir la Guía Oficial**.
-  - Solo hay dos botones. **Activar programa**: pregunta en qué galpones queda activo; cada galpón tiene uno solo y es el que sugiere el consumo (CB-128) y el tipo de alimento. **Configurar**: (1) líneas genéticas de la finca; (2) las fases: la guía de la línea no se cambia, **Personalizar esta guía** crea la copia de la finca y ahí se ajustan, agregan y quitan fases, o se borra el programa si ningún galpón lo usa; (3) programa desde cero.
+  - Cuatro botones pequeños (CB-144; ya no existe **Activar programa**): **Guía Activa**, **Banco de Guías**, **Agregar Guía** y **Configurar** (los tres de edición, solo para Administrador, Zootecnista y Asesor).
+  - **Guía Activa**: ventana con las guías de la línea (cada una con **Oficial** o **Propia**; la que se usa lleva **En uso**) y los galpones. Se elige una guía y los galpones, y **Dejar Activa** la deja en ellos. Siempre hay una: al elegir otra, la anterior deja de usarse. Cada galpón tiene una sola y es la que sugiere el consumo (CB-128) y el tipo de alimento.
+  - **Banco de Guías**: lista de todas las guías de la finca, oficiales y propias, cada una con su nombre, su línea genética, la etiqueta **Oficial** o **Propia** y **En uso**; con **Ver** se abre y con **Dejar Activa** se activa.
+  - **Agregar Guía** pregunta **«¿En base a una guía oficial o desde cero?»**. En base a una oficial: se elige la guía y se copian sus fases. Desde cero: sin fases. En los dos casos el **Nombre de la guía** es obligatorio y no puede repetir otro (ni el de una oficial; sin importar mayúsculas ni tildes). La guía nueva queda en el Banco de Guías como Propia.
+  - **Configurar**: (1) líneas genéticas de la finca; (2) las fases: la guía oficial no se edita ni se borra; **Duplicar esta Guía con mi nombre** abre el mismo cuadro de nombre y la copia se ajusta (fases, semanas, gramos); la propia se edita y se borra si ningún galpón la usa.
   - Si la línea tiene varios programas (la guía y los de la finca), se elige cuál ver; el activo lo dice.
   - Ya no están: Comparar con otro programa, Quitar suelto, ni el selector por galpón debajo.
   - Los tipos que ofrece **+ Alimento** salen de los programas que usan los galpones y de los programas propios de la finca.
@@ -991,8 +995,10 @@ Cada una se contesta con sí/no o con A/B. Entre paréntesis, lo que hace la app
 114. **CB-137 · Pasadas:** con un filtro, la lista trae también las actividades pasadas, sin límite de fechas. ¿Está bien o solo el último año? Sí / No, solo el último año
 115. **Estrellas del perfil:** hoy valen mitad tareas cumplidas y mitad puntualidad en los últimos 30 días; los turnos se muestran pero no puntúan. ¿Está bien? Sí / No, que los turnos también cuenten
 116. **Secciones por persona:** marcar una sección deja verla, pero lo que puede registrar sigue saliendo del rol. ¿Está bien? Sí / No, la sección también debe dar permiso de registrar
-117. **Programa de alimentación:** se quitaron «Comparar con otro programa» y el selector por galpón para dejar solo dos botones. ¿Está bien? Sí / No, devolver la comparación
+117. **Programa de alimentación · Comparar:** «Comparar con otro programa» no está; en el **Banco de Guías** se abre una guía a la vez con **Ver**. ¿Hace falta ver dos guías lado a lado? Sí / No (Hoy: no)
 118. **CB-138 · Bovans Brown:** resuelto el 19 dic: ya usa su propia guía oficial.
-119. **CB-138 · Babcock B-380:** no tiene guía cargada, así que no salen las ayudas (la app lo dice). ¿Tienes su guía para cargarla? Sí / No
-120. **CB-138 · Iniciación a las 6 semanas:** depende de la línea: en Hy-Line a las 6 semanas es Iniciación, en ISA y Bovans ya es Crecimiento, y en Lohmann es Crecimiento. ¿Está bien que mande la guía de cada línea? Sí / No
+119. **CB-138 · Babcock B-380:** resuelto el 20 dic: usa la guía oficial que el fabricante publica como Babcock Brown (no hay una aparte para B-380). ¿Tu proveedor confirma que sirve? Sí / No, mando la de mi proveedor
+120. **CB-138 · Iniciación a las 6 semanas:** depende de la línea: en Hy-Line a las 6 semanas es Iniciación; en ISA, Bovans y Babcock Iniciación llega hasta la semana 5 y la 6 ya es Crecimiento; en Lohmann es Crecimiento. ¿Está bien que mande la guía de cada línea? Sí / No
 121. **CB-139 · Unidades de contenido:** se ofrecen ml, litros, g, kg, unidades, cubetas, bandejas y bolsas. ¿Falta alguna? No / Sí, cuál
+122. **CB-144 · Guía activa por galpón:** en **Guía Activa** se marcan los galpones donde queda la guía (cada galpón tiene una sola). ¿A) una por galpón, como hoy, o B) una sola para toda la línea? (Hoy: A)
+123. **CB-144 · Borrar una guía propia:** no se borra si algún galpón la usa; hay que dejar activa otra antes. ¿Está bien? Sí / No (Hoy: sí)

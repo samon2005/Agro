@@ -202,9 +202,15 @@ export default function ProgramaFinca({ fincaId, lotes, onCambio }: Props) {
   const [elegido, setElegido] = useState('')
   const [asignados, setAsignados] = useState<Record<string, string>>({})
   const [activando, setActivando] = useState(false)
+  const [guiaElegida, setGuiaElegida] = useState('')
+  const [banco, setBanco] = useState(false)
+  const [agregando, setAgregando] = useState(false)
+  const [modo, setModo] = useState<'oficial' | 'cero'>('oficial')
+  const [baseId, setBaseId] = useState('')
   const [marcados, setMarcados] = useState<Set<string>>(new Set())
   const [configurando, setConfigurando] = useState(false)
   const [nuevoNombre, setNuevoNombre] = useState('')
+  const [errorNombre, setErrorNombre] = useState('')
   const [borrando, setBorrando] = useState(false)
   const [trabajando, setTrabajando] = useState(false)
   const [version, setVersion] = useState(0)
@@ -236,6 +242,16 @@ export default function ProgramaFinca({ fincaId, lotes, onCambio }: Props) {
   const aLaVista = opciones.filter(p => enUso.has(p.id) || p.id === visto?.id)
   const otrosProgramas = opciones.filter(p => !aLaVista.includes(p))
   const galponesDe = visto ? activos.filter(g => deLote(g) === visto.id) : []
+  const norm = (t: string) => t.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ')
+  const nombresUsados = new Set(programas.flatMap(p => [norm(p.nombre), norm(nombrePrograma(p))]))
+  // El banco: todas las guías, las oficiales de las líneas y las propias de la finca
+  const lineaDe = (p: LineaReferencia) => p.finca_id
+    ? LINEAS_PONEDORAS.find(x => guiaDe(x)?.id === p.basada_en) ?? 'Sin línea'
+    : LINEAS_PONEDORAS.find(x => guiaDe(x)?.id === p.id) ?? p.nombre
+  const guiasDelBanco = programas
+    .filter(p => p.finca_id || LINEAS_PONEDORAS.some(x => guiaDe(x)?.id === p.id))
+    .sort((a, b) => Number(enUso.has(b.id)) - Number(enUso.has(a.id)) || Number(!!a.finca_id) - Number(!!b.finca_id) || a.nombre.localeCompare(b.nombre))
+  const guiasOficiales = LINEAS_PONEDORAS.map(guiaDe).filter((g): g is LineaReferencia => !!g)
   const ver = (x: string, programa = '') => { setLinea(x); setElegido(programa); setActivando(false) }
   // Los gramos salen de la tabla semanal: la del programa o, si es propio, la de la guía de la línea
   const tablaId = visto ? (visto.finca_id ? visto.basada_en ?? oficial?.id ?? visto.id : visto.id) : null
@@ -243,46 +259,65 @@ export default function ProgramaFinca({ fincaId, lotes, onCambio }: Props) {
   const aqui = galponesDe.filter(g => g.fecha_nacimiento)
     .map(g => ({ nombre: g.nombre, vida: semanaDeVida(g.fecha_nacimiento!, hoy) ?? 0 }))
 
+  function abrirActiva(id?: string) {
+    setGuiaElegida(id ?? visto?.id ?? '')
+    setMarcados(new Set(galpones.map(g => g.id)))
+    setBanco(false)
+    setActivando(true)
+  }
+
   async function activar() {
-    if (!visto || marcados.size === 0) { toast.error('Marca al menos un galpón'); return }
+    if (!guiaElegida) { toast.error('Elige la guía que queda activa'); return }
+    if (marcados.size === 0) { toast.error('Marca al menos un galpón'); return }
     setTrabajando(true)
-    const { error } = await supabase.from('lotes_aves').update({ referencia_id: visto.id }).in('id', [...marcados])
+    const { error } = await supabase.from('lotes_aves').update({ referencia_id: guiaElegida }).in('id', [...marcados])
     setTrabajando(false)
-    if (error) { toast.error('No se pudo activar el programa'); return }
-    setAsignados(prev => ({ ...prev, ...Object.fromEntries([...marcados].map(id => [id, visto.id])) }))
-    toast.success(`Programa activado en ${marcados.size} galpón${marcados.size === 1 ? '' : 'es'}`)
+    if (error) { toast.error('No se pudo cambiar la guía activa'); return }
+    setAsignados(prev => ({ ...prev, ...Object.fromEntries([...marcados].map(id => [id, guiaElegida])) }))
+    toast.success(`Guía activa cambiada en ${marcados.size} galpón${marcados.size === 1 ? '' : 'es'}`)
     setActivando(false)
     onCambio?.()
   }
 
-  async function copiar() {
-    if (!visto) return
-    setTrabajando(true)
-    const { data, error } = await dbGenerico(supabase).rpc('copiar_referencia', { p_linea: visto.id, p_finca: fincaId, p_nombre: `${visto.nombre} (finca)` })
-    setTrabajando(false)
-    if (error || !data) { toast.error('No se pudo crear el programa de la finca'); return }
-    await recargar()
-    setElegido(data as string)
-    toast.success('Ya tienes una copia tuya: ajusta sus fases')
+  function abrirAgregar(m: 'oficial' | 'cero', base?: string) {
+    setModo(m)
+    setBaseId(base ?? oficial?.id ?? guiasOficiales[0]?.id ?? '')
+    setNuevoNombre('')
+    setErrorNombre('')
+    setConfigurando(false)
+    setBanco(false)
+    setAgregando(true)
   }
 
-  async function desdeCero() {
+  async function agregarGuia() {
     const nombre = nuevoNombre.trim()
-    if (!nombre) { toast.error('Ponle un nombre al programa'); return }
+    if (!nombre) { setErrorNombre('Ponle un nombre a la guía'); return }
+    if (nombresUsados.has(norm(nombre))) { setErrorNombre('Ya hay una guía con ese nombre: ponle otro'); return }
+    if (modo === 'oficial' && !baseId) { setErrorNombre('Elige la guía oficial de base'); return }
     setTrabajando(true)
-    const { data, error } = await supabase.from('lineas_referencia')
-      .insert({ finca_id: fincaId, codigo: `finca-${Date.now().toString(36)}`, nombre, especie: 'aves_ponedoras', basada_en: oficial?.id ?? null })
-      .select('id').single()
+    let nueva: string | null = null
+    if (modo === 'oficial') {
+      const { data, error } = await dbGenerico(supabase).rpc('copiar_referencia', { p_linea: baseId, p_finca: fincaId, p_nombre: nombre })
+      if (!error && data) nueva = data as string
+    } else {
+      const { data, error } = await supabase.from('lineas_referencia')
+        .insert({ finca_id: fincaId, codigo: `finca-${Date.now().toString(36)}`, nombre, especie: 'aves_ponedoras', basada_en: oficial?.id ?? null })
+        .select('id').single()
+      if (!error && data) nueva = data.id
+    }
     setTrabajando(false)
-    if (error || !data) { toast.error('No se pudo crear el programa'); return }
-    setNuevoNombre('')
+    if (!nueva) { toast.error('No se pudo crear la guía'); return }
     await recargar()
-    setElegido(data.id)
+    const base = modo === 'oficial' ? oficiales.find(p => p.id === baseId) : oficial
+    const linea = LINEAS_PONEDORAS.find(x => guiaDe(x)?.id === base?.id) ?? lineaActual
+    ver(linea, nueva)
+    setAgregando(false)
+    toast.success(modo === 'oficial' ? `«${nombre}» quedó en el banco: ajusta sus fases en Configurar` : `«${nombre}» quedó en el banco, sin fases todavía`)
   }
 
   async function borrar() {
     if (!visto?.finca_id) return
-    if (activos.some(l => deLote(l) === visto.id)) { toast.error('Está en uso: activa otro programa en esos galpones antes de borrarlo'); return }
+    if (activos.some(l => deLote(l) === visto.id)) { toast.error('Está en uso: deja activa otra guía en esos galpones antes de borrarla'); return }
     if (!borrando) { setBorrando(true); return }
     const { error } = await supabase.from('lineas_referencia').delete().eq('id', visto.id)
     setBorrando(false)
@@ -335,16 +370,16 @@ export default function ProgramaFinca({ fincaId, lotes, onCambio }: Props) {
               <p className="text-xl font-semibold text-gray-900">{visto ? nombrePrograma(visto) : 'Sin programa para esta línea'}</p>
               <p className="text-sm text-gray-500">
                 {visto && enUso.has(visto.id)
-                  ? <><span className="mr-1.5 rounded-full bg-green-600 px-2.5 py-0.5 text-xs font-semibold text-white">Activo</span>{galponesDe.map(g => g.nombre).join(', ')}</>
-                  : 'Solo de consulta: ningún galpón lo tiene activo.'}
+                  ? <><span className="mr-1.5 rounded-full bg-green-600 px-2.5 py-0.5 text-xs font-semibold text-white">En uso</span>{galponesDe.map(g => g.nombre).join(', ')}</>
+                  : 'Solo de consulta: ningún galpón la usa.'}
               </p>
             </div>
-            {edita && (
-              <div className="flex gap-2">
-                <Button size="lg" disabled={!visto} onClick={() => { setMarcados(new Set(galpones.map(g => g.id))); setActivando(true) }}>Activar programa</Button>
-                <Button size="lg" variant="outline" onClick={() => { setConfigurando(true); setBorrando(false) }}><Ic n="ajustes" /> Configurar</Button>
-              </div>
-            )}
+            <div className="flex flex-wrap gap-2">
+              {edita && <Button size="sm" disabled={!visto} onClick={() => abrirActiva()}><Ic n="listo" /> Guía Activa</Button>}
+              <Button size="sm" variant="outline" onClick={() => setBanco(true)}><Ic n="diario" /> Banco de Guías</Button>
+              {edita && <Button size="sm" variant="outline" onClick={() => abrirAgregar('oficial')}><Ic n="mas" /> Agregar Guía</Button>}
+              {edita && <Button size="sm" variant="outline" onClick={() => { setConfigurando(true); setBorrando(false) }}><Ic n="ajustes" /> Configurar</Button>}
+            </div>
           </div>
 
           {aLaVista.length > 1 && (
@@ -352,7 +387,7 @@ export default function ProgramaFinca({ fincaId, lotes, onCambio }: Props) {
               {aLaVista.map(p => (
                 <button key={p.id} onClick={() => setElegido(p.id)} aria-pressed={p.id === visto?.id}
                   className={cn('rounded-full px-3 py-1.5 text-sm', p.id === visto?.id ? 'bg-gray-900 text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200')}>
-                  {nombrePrograma(p)}{enUso.has(p.id) ? ' · activo' : ''}
+                  {nombrePrograma(p)}{enUso.has(p.id) ? ' · en uso' : ''}
                 </button>
               ))}
             </div>
@@ -369,9 +404,20 @@ export default function ProgramaFinca({ fincaId, lotes, onCambio }: Props) {
       </section>
 
       <Dialog open={activando} onOpenChange={setActivando}>
-        <DialogContent className="max-w-md">
-          <DialogHeader><DialogTitle>Activar {visto ? nombrePrograma(visto) : ''}</DialogTitle></DialogHeader>
-          <p className="text-sm text-gray-500">Elige los galpones. Cada galpón tiene un solo programa activo y es el que sugiere el consumo.</p>
+        <DialogContent className="max-h-[90vh] max-w-md overflow-y-auto">
+          <DialogHeader><DialogTitle>Guía Activa · {lineaActual}</DialogTitle></DialogHeader>
+          <p className="text-sm text-gray-500">La guía activa es la que usa la app para sugerir el consumo y el alimento. Siempre hay una: al elegir otra, la anterior deja de usarse.</p>
+          <div className="space-y-2">
+            {opciones.map(p => (
+              <label key={p.id} className={cn('flex cursor-pointer items-center gap-3 rounded-xl border p-3 text-sm', guiaElegida === p.id && 'border-green-600 bg-green-50')}>
+                <input type="radio" name="guia-activa" className="size-4" checked={guiaElegida === p.id} onChange={() => setGuiaElegida(p.id)} />
+                <span className="font-medium">{nombrePrograma(p)}</span>
+                <span className="rounded-full bg-gray-100 px-2 py-0.5 text-xs text-gray-600">{p.finca_id ? 'Propia' : 'Oficial'}</span>
+                {enUso.has(p.id) && <span className="ml-auto rounded-full bg-green-600 px-2 py-0.5 text-xs font-semibold text-white">En uso</span>}
+              </label>
+            ))}
+          </div>
+          <p className="pt-1 text-sm font-semibold text-gray-700">¿En qué galpones?</p>
           <div className="space-y-2">
             {activos.length === 0 ? <p className="text-sm text-gray-400">No hay galpones con aves.</p> : activos.map(l => (
               <label key={l.id} className="flex items-center gap-3 rounded-xl border p-3 text-sm">
@@ -384,7 +430,69 @@ export default function ProgramaFinca({ fincaId, lotes, onCambio }: Props) {
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setActivando(false)}>Cancelar</Button>
-            <Button onClick={activar} disabled={trabajando}>Activar</Button>
+            <Button onClick={activar} disabled={trabajando}>Dejar Activa</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={banco} onOpenChange={setBanco}>
+        <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
+          <DialogHeader><DialogTitle>Banco de Guías</DialogTitle></DialogHeader>
+          <p className="text-sm text-gray-500">Todas las guías de la finca: las oficiales no se editan; las propias son copias con tu nombre.</p>
+          <ul className="space-y-2">
+            {guiasDelBanco.map(p => (
+              <li key={p.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-2xl border border-gray-100 p-3">
+                <div className="min-w-40 flex-1">
+                  <p className="font-semibold leading-tight text-tinta">{p.finca_id ? p.nombre : `Guía ${p.nombre}`}</p>
+                  <p className="text-xs text-gray-500">{lineaDe(p)}</p>
+                </div>
+                <span className={cn('rounded-full px-2.5 py-0.5 text-xs font-semibold', p.finca_id ? 'bg-yema-100 text-tinta' : 'bg-gray-100 text-gray-600')}>{p.finca_id ? 'Propia' : 'Oficial'}</span>
+                {enUso.has(p.id) && <span className="rounded-full bg-green-600 px-2.5 py-0.5 text-xs font-semibold text-white">En uso</span>}
+                <div className="flex gap-1.5">
+                  <Button size="sm" variant="outline" onClick={() => { ver(lineaDe(p) === 'Sin línea' ? lineaActual : lineaDe(p), p.id); setBanco(false) }}>Ver</Button>
+                  {edita && !enUso.has(p.id) && (
+                    <Button size="sm" onClick={() => { ver(lineaDe(p) === 'Sin línea' ? lineaActual : lineaDe(p), p.id); abrirActiva(p.id) }}>Dejar Activa</Button>
+                  )}
+                </div>
+              </li>
+            ))}
+          </ul>
+          {edita && <Button variant="outline" onClick={() => abrirAgregar('oficial')}><Ic n="mas" /> Agregar Guía</Button>}
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={agregando} onOpenChange={setAgregando}>
+        <DialogContent className="max-w-md">
+          <DialogHeader><DialogTitle>Agregar Guía</DialogTitle></DialogHeader>
+          <p className="text-sm font-semibold text-gray-700">¿En base a una guía oficial o desde cero?</p>
+          <div className="grid grid-cols-2 gap-2">
+            {([['oficial', 'En base a una guía oficial', 'Copia sus fases y las ajustas'], ['cero', 'Desde cero', 'Empieza sin fases']] as const).map(([m, t, d]) => (
+              <button key={m} type="button" aria-pressed={modo === m} onClick={() => { setModo(m); setErrorNombre('') }}
+                className={cn('rounded-2xl border p-3 text-left', modo === m ? 'border-green-700 bg-green-50' : 'border-gray-200 hover:border-green-600')}>
+                <span className="block text-sm font-semibold text-tinta">{t}</span>
+                <span className="block text-xs text-gray-500">{d}</span>
+              </button>
+            ))}
+          </div>
+          {modo === 'oficial' && (
+            <div className="space-y-1.5">
+              <p className="text-sm font-medium text-gray-700">Guía oficial de base</p>
+              <div className="flex flex-wrap gap-1.5">
+                {guiasOficiales.map(g => (
+                  <button key={g.id} type="button" aria-pressed={baseId === g.id} onClick={() => setBaseId(g.id)}
+                    className={cn('rounded-full px-3 py-1.5 text-sm', baseId === g.id ? 'bg-gray-900 text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200')}>{g.nombre}</button>
+                ))}
+              </div>
+            </div>
+          )}
+          <div className="space-y-1.5">
+            <label htmlFor="nombre-guia" className="text-sm font-medium text-gray-700">Nombre de la guía *</label>
+            <Input id="nombre-guia" placeholder="Ej: ISA Brown clima cálido" value={nuevoNombre} onChange={e => { setNuevoNombre(e.target.value); setErrorNombre('') }} />
+            {errorNombre && <p className="text-sm text-red-600">{errorNombre}</p>}
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setAgregando(false)}>Cancelar</Button>
+            <Button onClick={agregarGuia} disabled={trabajando}>Crear Guía</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -417,19 +525,12 @@ export default function ProgramaFinca({ fincaId, lotes, onCambio }: Props) {
               </>
             ) : visto ? (
               <div className="rounded-xl bg-gray-50 p-4 text-sm text-gray-600">
-                <p>La guía de la línea no se cambia. Haz tu copia para ajustar las fases.</p>
-                <Button size="sm" className="mt-2" onClick={copiar} disabled={trabajando}>Personalizar esta guía</Button>
+                <p>La guía oficial no se edita ni se borra. Duplícala con tu nombre para ajustar las fases: la copia queda en el Banco de Guías.</p>
+                <Button size="sm" className="mt-2" onClick={() => abrirAgregar('oficial', visto.id)}>Duplicar esta Guía con mi nombre</Button>
               </div>
-            ) : <p className="text-sm text-gray-500">Esta línea no tiene guía: crea tu programa abajo.</p>}
+            ) : <p className="text-sm text-gray-500">Esta línea no tiene guía oficial: crea la tuya con Agregar Guía.</p>}
           </section>
 
-          <section className="space-y-2 border-t pt-3">
-            <p className="text-sm font-semibold text-gray-700">3. Hacer un programa desde cero</p>
-            <div className="flex flex-wrap gap-2">
-              <Input className="max-w-xs" placeholder="Nombre (ej: Programa Los Alisos)" value={nuevoNombre} onChange={e => setNuevoNombre(e.target.value)} />
-              <Button size="sm" variant="outline" onClick={desdeCero} disabled={trabajando}>Crear</Button>
-            </div>
-          </section>
         </DialogContent>
       </Dialog>
     </div>
