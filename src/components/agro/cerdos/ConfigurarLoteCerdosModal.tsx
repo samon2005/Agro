@@ -114,11 +114,6 @@ export default function ConfigurarLoteCerdosModal({ open, onClose, lote, onUpdat
       <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle><Ic n="ajustes" /> Configuración del Lote</DialogTitle>
-          <p className="text-sm text-gray-500">
-            {esCria
-              ? 'Datos del núcleo de cría: instalación, edad de las hembras y costos de referencia.'
-              : 'Tamaño del corral, meta de peso y costos de referencia para calcular indicadores.'}
-          </p>
         </DialogHeader>
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="grid grid-cols-2 gap-4">
@@ -129,7 +124,7 @@ export default function ConfigurarLoteCerdosModal({ open, onClose, lote, onUpdat
             <div className="space-y-1">
               <Label>Corral / Instalación</Label>
               <Input placeholder="Ej: Corral A-3" value={form.corral} disabled={conCorral} onChange={e => set('corral', e.target.value)} />
-              {conCorral && <p className="text-xs text-gray-400">Se cambia en Datos de la finca</p>}
+              {conCorral && <p className="text-xs text-gray-400">Se cambia en Naves y finca</p>}
             </div>
             <div className="space-y-1">
               <Label>Área del corral (m²)</Label>
@@ -206,7 +201,7 @@ export default function ConfigurarLoteCerdosModal({ open, onClose, lote, onUpdat
 
           <DialogFooter>
             <Button type="button" variant="outline" onClick={onClose}>Cancelar</Button>
-            <Button type="submit" disabled={loading} className="bg-orange-600 hover:bg-orange-700 text-white">
+            <Button type="submit" disabled={loading} className="bg-green-700 hover:bg-green-700 text-white">
               {loading ? 'Guardando...' : 'Guardar configuración'}
             </Button>
           </DialogFooter>

@@ -16,6 +16,7 @@ import { actualizarEstadoCerda, finCuarentena } from '@/lib/estadoCerda'
 import { cn } from '@/lib/utils'
 import { nombrePuestos, type NaveRef } from '@/lib/instalaciones'
 import { gruposDeFinca } from '@/lib/serviciosCerdas'
+import { Info } from '@/components/ui/info'
 
 type LoteCerdos = Database['public']['Tables']['lotes_cerdos']['Row']
 type Reproductora = Database['public']['Tables']['reproductoras_cerdos']['Row']
@@ -239,19 +240,17 @@ export default function RegistrarReproductoraModal({ open, onClose, lote, naveId
               </select>
             </div>
             <div className="space-y-1">
-              <Label>Partos antes de llegar</Label>
+              <Label>Partos antes de llegar <Info className="ml-1">Los que tuvo en otra granja. Los de aquí se suman solos</Info></Label>
               <Input type="number" min="0" value={form.partos_previos} onChange={e => set('partos_previos', e.target.value)} />
-              <p className="text-xs text-gray-400">Los que tuvo en otra granja. Los de aquí se suman solos</p>
             </div>
             <div className="space-y-1">
               <Label>Peso (kg)</Label>
               <Input type="number" min="0" step="0.1" placeholder="Ej: 180" value={form.peso_kg} onChange={e => set('peso_kg', e.target.value)} />
             </div>
             <div className="col-span-2 space-y-1">
-              <Label>Grupo sincronizado</Label>
+              <Label>Grupo sincronizado <Info className="ml-1">Se llena solo al servirla y queda el de su último servicio</Info></Label>
               <Input list="grupos-cerda" placeholder="Opcional. Ej: Grupo 12 (nov)" value={form.grupo_sincronizado} onChange={e => set('grupo_sincronizado', e.target.value)} />
               <datalist id="grupos-cerda">{grupos.map(g => <option key={g} value={g} />)}</datalist>
-              <p className="text-xs text-gray-400">Se llena solo al servirla y queda el de su último servicio</p>
             </div>
             <div className="col-span-2 space-y-1">
               <Label>Observaciones</Label>
@@ -294,7 +293,7 @@ export default function RegistrarReproductoraModal({ open, onClose, lote, naveId
           )}
           <DialogFooter>
             <Button type="button" variant="outline" onClick={onClose}>Cancelar</Button>
-            <Button type="submit" disabled={loading} className="bg-pink-600 hover:bg-pink-700 text-white">
+            <Button type="submit" disabled={loading} className="bg-green-700 hover:bg-green-700 text-white">
               {loading ? 'Guardando...' : reproductoraExistente ? 'Guardar cambios' : 'Registrar'}
             </Button>
           </DialogFooter>

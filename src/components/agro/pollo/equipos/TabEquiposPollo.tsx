@@ -92,7 +92,7 @@ export default function TabEquiposPollo({ loteActual }: Props) {
             {vencidos > 0 && <Badge className="bg-amber-100 text-amber-700 text-xs">{vencidos} mant. vencido</Badge>}
           </div>
         </div>
-        <Button onClick={() => setShowForm(v => !v)} className="bg-yellow-600 hover:bg-yellow-700 text-white text-sm">
+        <Button onClick={() => setShowForm(v => !v)} className="bg-green-700 hover:bg-green-700 text-white text-sm">
           {showForm ? 'Cerrar' : '+ Nuevo equipo'}
         </Button>
       </div>
@@ -127,7 +127,7 @@ export default function TabEquiposPollo({ loteActual }: Props) {
             <div className="space-y-1"><Label className="text-xs">Próximo mantenimiento</Label><Input type="date" value={form.proximo_mantenimiento} onChange={e => setForm(p => ({ ...p, proximo_mantenimiento: e.target.value }))} /></div>
             <div className="space-y-1"><Label className="text-xs">N° serie</Label><Input value={form.numero_serie} onChange={e => setForm(p => ({ ...p, numero_serie: e.target.value }))} /></div>
             <div className="col-span-2 md:col-span-3 flex justify-end">
-              <Button type="submit" disabled={saving} className="bg-yellow-600 hover:bg-yellow-700 text-white">{saving ? 'Guardando...' : 'Registrar equipo'}</Button>
+              <Button type="submit" disabled={saving} className="bg-green-700 hover:bg-green-700 text-white">{saving ? 'Guardando...' : 'Registrar equipo'}</Button>
             </div>
           </form>
         </CardContent></Card>
@@ -166,9 +166,7 @@ export default function TabEquiposPollo({ loteActual }: Props) {
                       <Ic n="herramienta" /> {new Date(eq.proximo_mantenimiento + 'T00:00:00').toLocaleDateString('es-CO', { day: '2-digit', month: 'short', year: 'numeric' })}
                     </p>
                   )}
-                  {eq.sensor_id
-                    ? <p className="text-xs text-blue-600"><Ic n="sensor" /> {eq.sensor_id}</p>
-                    : <p className="text-xs text-gray-300"><Ic n="sensor" /> Sin sensor IoT</p>}
+                  {eq.sensor_id && <p className="text-xs text-blue-600"><Ic n="sensor" /> {eq.sensor_id}</p>}
                   <div className="flex gap-1.5 pt-1 flex-wrap">
                     {eq.estado !== 'operativo' && <button onClick={() => cambiarEstado(eq.id, 'operativo')} className="text-[10px] px-2 py-0.5 rounded-full bg-green-100 text-green-700 hover:bg-green-200"><Ic n="check" /> Operativo</button>}
                     {eq.estado !== 'falla' && <button onClick={() => cambiarEstado(eq.id, 'falla')} className="text-[10px] px-2 py-0.5 rounded-full bg-red-100 text-red-700 hover:bg-red-200"><Ic n="x" /> Falla</button>}
@@ -181,18 +179,6 @@ export default function TabEquiposPollo({ loteActual }: Props) {
         </div>
       )}
 
-      <Card className="border-dashed border-gray-300 bg-gray-50">
-        <CardContent className="p-4 text-center space-y-1">
-          <p className="text-xl"><Ic n="robot" /></p>
-          <p className="font-medium text-gray-600 text-sm">Automatización de Galpón — Próximamente</p>
-          <p className="text-xs text-gray-400">Control automático de cortinas, ventiladores y calefactores según T° y HR. Comederos y bebederos con sensores de nivel.</p>
-          <div className="flex justify-center gap-2 mt-2">
-            {['LoRaWAN', 'Modbus', 'Alertas SMS', 'Email'].map(b => (
-              <span key={b} className="text-[10px] px-2 py-0.5 rounded-full bg-gray-200 text-gray-600">{b}</span>
-            ))}
-          </div>
-        </CardContent>
-      </Card>
     </div>
   )
 }

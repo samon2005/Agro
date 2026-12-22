@@ -191,9 +191,9 @@ export default function TabNutricion({ loteActual }: Props) {
                   {registros.map(r => (
                     <TableRow key={r.id}>
                       <TableCell className="font-medium text-sm">{fmt(r.fecha)}</TableCell>
-                      <TableCell className="text-right font-semibold">{Number(r.alimento_kg).toFixed(1)}</TableCell>
+                      <TableCell className="text-right font-semibold">{fijo(Number(r.alimento_kg), 1)}</TableCell>
                       <TableCell className="text-sm text-gray-500">{r.tipo_alimento ?? '—'}</TableCell>
-                      <TableCell className="text-right text-sm">{r.agua_litros ? Number(r.agua_litros).toFixed(1) : '—'}</TableCell>
+                      <TableCell className="text-right text-sm">{r.agua_litros ? fijo(Number(r.agua_litros), 1) : '—'}</TableCell>
                       <TableCell className="text-sm text-gray-500">{r.aditivos ?? '—'}</TableCell>
                       {verDinero && <TableCell className="text-right text-sm">{r.costo_alimento ? cop(Number(r.costo_alimento)) : '—'}</TableCell>}
                     </TableRow>
@@ -205,13 +205,6 @@ export default function TabNutricion({ loteActual }: Props) {
         </CardContent>
       </Card>
 
-      <Card className="border-dashed border-gray-300 bg-gray-50">
-        <CardContent className="p-4 text-center space-y-1">
-          <p className="text-xl"><Ic n="ajustes" /></p>
-          <p className="font-medium text-gray-600 text-sm">Báscula dinámica + medidor de flujo de agua — Próximamente</p>
-          <p className="text-xs text-gray-400">Registro automático de consumo en tiempo real mediante sensores IoT (protocolo LoRaWAN/MQTT)</p>
-        </CardContent>
-      </Card>
     </div>
   )
 }

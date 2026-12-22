@@ -33,6 +33,7 @@ import { categoriasCosto, categoriaInfo, conCategoriasDeInventario } from '@/lib
 import { CONFIG_ESPECIES, dbGenerico } from '@/lib/especiesConfig'
 import type { EspecieFinca } from '@/lib/especies'
 import { cop } from '@/lib/huevos'
+import { Info } from '@/components/ui/info'
 import {
   cargarFinanzasFinca, tiposIngresoDe, TIPOS_INGRESO,
   type CostoFinca, type Ingreso, type LoteFinanzas, type TipoIngreso, type VentaAvesLote,
@@ -111,6 +112,13 @@ export default function FinanzasPage() {
   }, [fincaActual, supabase])
 
   useEffect(() => { fetchTodo() }, [fetchTodo])
+
+  // «Registrar costo» del Resumen abre de una vez el formulario
+  useEffect(() => {
+    if (!especie || soloVer || new URLSearchParams(window.location.search).get('registrar') !== 'costo') return
+    window.history.replaceState(null, '', '/finanzas')
+    setModalCosto(true)
+  }, [especie, soloVer])
 
   if (fincaLoading) return <div className="p-4 md:p-8"><Skeleton className="h-64 rounded-xl" /></div>
   if (rol === 'trabajador') return <div className="p-4 md:p-8"><AccesoRestringido /></div>
@@ -200,7 +208,6 @@ export default function FinanzasPage() {
       <div>
         <FranjaSeccion
           titulo="Finanzas"
-          detalle={fincaActual ? `${fincaActual.nombre} · control de costos, ventas y utilidad` : 'Selecciona una finca'}
           acciones={<>
             {(tab === 'general' || tab === 'costos') && !soloVer && (
               <Button onClick={() => { setCostoEditar(null); setModalCosto(true) }} disabled={!especie}
@@ -358,8 +365,7 @@ export default function FinanzasPage() {
 
               <Card className="entra-en-fila rounded-3xl pt-5">
                 <CardHeader className="pb-2">
-                  <CardTitle className="text-lg font-bold text-tinta">Por {lugar}</CardTitle>
-                  <p className="text-xs text-gray-400">Los gastos de toda la finca van aparte: no son de un {lugar} en particular.</p>
+                  <CardTitle className="text-lg font-bold text-tinta">Por {lugar} <Info>Los gastos de toda la finca van aparte: no son de un {lugar} en particular.</Info></CardTitle>
                 </CardHeader>
                 <CardContent className="p-0">
                   {porLote.length === 0 ? <Vacio texto="Sin movimientos con estos filtros" /> : (
@@ -482,7 +488,7 @@ export default function FinanzasPage() {
               {conAves && (
                 <p className="text-xs text-gray-500">
                   El huevo cuenta el día en que entró el pago; las ventas y cobros de huevo se registran en{' '}
-                  <Link href="/ventas" className="font-medium text-green-700 hover:underline">Ventas de la finca</Link>.
+                  <Link href="/ventas" className="font-medium text-green-700 hover:underline">Ventas</Link>.
                   Al vender gallinas o pollas, salen del galpón.
                 </p>
               )}

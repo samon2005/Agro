@@ -18,6 +18,7 @@ import { semanaDeVida } from '@/lib/referencias'
 import { gramosGuiaEnSemana } from '@/lib/consumoGuia'
 import MensajeGuia from './MensajeGuia'
 import SugerenciaAlimento from './SugerenciaAlimento'
+import { Info } from '@/components/ui/info'
 
 type TipoAlimento = Database['public']['Tables']['tipos_alimento_aves']['Row']
 type ProduccionDiaria = Database['public']['Tables']['produccion_diaria_aves']['Row']
@@ -231,17 +232,9 @@ export default function RegistrarConsumoAlimentoModal({
     <Dialog open={open} onOpenChange={v => !v && onClose()}>
       <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>{consumoExistente ? 'Editar Consumo de Alimento' : 'Registrar Consumo de Alimento'}</DialogTitle>
+          <DialogTitle>{consumoExistente ? 'Editar consumo' : 'Registrar consumo'}</DialogTitle>
         </DialogHeader>
         <form onSubmit={handleSubmit} className="space-y-4">
-          <div className="p-3 bg-amber-50 border border-amber-300 rounded-lg">
-            <p className="text-sm font-semibold text-amber-800"><Ic n="alerta" /> Este consumo queda fijo hasta la fecha que pongas</p>
-            <p className="text-xs text-amber-700 mt-0.5">
-              Rige para el galpón todos los días hasta &quot;Rige hasta&quot;: no hay que registrarlo a diario.
-              Dos días antes se avisa para cambiarlo, y después de esa fecha no se puede registrar el día
-              sin definir el nuevo. Si ya hay horarios, ajusta sus porciones a mano.
-            </p>
-          </div>
           {galpones && (
             <div className="space-y-1">
               <Label>Galpón *</Label>
@@ -267,7 +260,7 @@ export default function RegistrarConsumoAlimentoModal({
               <SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger>
               <SelectContent>
                 {tiposAlimento.length === 0
-                  ? <div className="px-2 py-1.5 text-xs text-gray-400">Créalo primero en la pestaña Alimento</div>
+                  ? <div className="px-2 py-1.5 text-xs text-gray-400">Primero registra el alimento</div>
                   : tiposAlimento.map(t => <SelectItem key={t.id} value={t.id}>{t.nombre}</SelectItem>)}
               </SelectContent>
             </Select>
@@ -287,7 +280,7 @@ export default function RegistrarConsumoAlimentoModal({
                 <Input type="number" min="0" step="0.1" placeholder="Ej: 112" value={form.g_ave} onChange={e => set('g_ave', e.target.value)} />
                 <p className="text-xs text-gray-600">
                   {avesActuales > 0
-                    ? <>= <strong>{kgCalculado.toLocaleString('es-CO', { maximumFractionDigits: 2 })} kg/día</strong> para {avesActuales.toLocaleString('es-CO')} aves ({fijo(Number(form.g_ave) || 0, 1)} g × aves ÷ 1.000)</>
+                    ? <>= <strong>{kgCalculado.toLocaleString('es-CO', { maximumFractionDigits: 2 })} kg/día</strong> para {avesActuales.toLocaleString('es-CO')} aves</>
                     : 'El galpón no tiene aves.'}
                 </p>
               </>
@@ -296,7 +289,7 @@ export default function RegistrarConsumoAlimentoModal({
                 <Input type="number" min="0" step="any" placeholder="0,0" value={form.alimento_kg} onChange={e => set('alimento_kg', e.target.value)} />
                 {gAve != null && (
                   <p className="text-xs text-gray-600">
-                    = <strong>{fijo(gAve, 1)} g por ave</strong> para {avesActuales.toLocaleString('es-CO')} aves (kg × 1.000 ÷ aves)
+                    = <strong>{fijo(gAve, 1)} g por ave</strong> para {avesActuales.toLocaleString('es-CO')} aves
                   </p>
                 )}
                 {avesActuales <= 0 && <p className="text-xs text-gray-600">El galpón no tiene aves: no se puede pasar a g por ave.</p>}
@@ -312,9 +305,6 @@ export default function RegistrarConsumoAlimentoModal({
               </p>
             )}
             <MensajeGuia gAve={gAve} guia={gramosGuia} semana={referencia.size > 0 ? semanaGuia : null} sinGuia={datosLote?.id === loteDestino && !datosLote.referencia_id} />
-            <p className="text-xs text-gray-400">
-              Es el total del galpón por día. En Horarios de alimentación decides cómo se raciona.
-            </p>
           </div>
 
           <div className="grid grid-cols-2 gap-3">
@@ -323,27 +313,23 @@ export default function RegistrarConsumoAlimentoModal({
               <Input id="consumo-desde" type="date" disabled={!!consumoExistente} value={form.fecha} onChange={e => set('fecha', e.target.value)} />
             </div>
             <div className="space-y-1">
-              <Label htmlFor="consumo-hasta">Rige hasta *</Label>
+              <Label htmlFor="consumo-hasta">Rige hasta * <Info className="ml-1">Rige todos los días hasta esta fecha: no hay que registrarlo a diario. Dos días antes se avisa para cambiarlo; después no se puede registrar el día sin definir el nuevo.</Info></Label>
               <Input id="consumo-hasta" type="date" min={form.fecha} value={form.consumo_hasta} onChange={e => set('consumo_hasta', e.target.value)} />
             </div>
           </div>
           {requerimientoProduccion && (
-            <div className="p-3 bg-purple-50 border border-purple-200 rounded-lg space-y-1.5">
-              <p className="text-xs font-semibold text-purple-800"><Ic n="huevo" /> Requerimiento con postura</p>
-              <p className="text-xs text-purple-600">
-                Lo que necesita cada ave hoy: mantenimiento más lo que pide poner huevo
-                {posturaFraccion > 0 ? ` (postura al ${fijo(posturaFraccion * 100, 0)}%)` : ''}.
-              </p>
+            <div className="p-3 bg-gray-50 border border-gray-200 rounded-lg space-y-1.5">
+              <p className="text-xs font-semibold text-gray-800"><Ic n="huevo" /> Requerimiento con postura{posturaFraccion > 0 ? ` (${fijo(posturaFraccion * 100, 0)} %)` : ''} <Info className="ml-1">Lo que necesita cada ave hoy: mantenimiento más lo que pide poner huevo.</Info></p>
               <div className="grid grid-cols-2 gap-x-4 gap-y-1 pt-1">
                 {requerimientoProduccion.map(n => (
                   <div key={n.label} className="flex items-center justify-between text-xs">
-                    <span className="text-purple-700">{n.label}</span>
-                    <span className="font-semibold text-purple-900">{fijo(n.total, 2)} g/ave</span>
+                    <span className="text-gray-700">{n.label}</span>
+                    <span className="font-semibold text-gray-900">{fijo(n.total, 2)} g/ave</span>
                   </div>
                 ))}
               </div>
               {avesActuales > 0 && (
-                <p className="text-xs text-purple-500 pt-1">
+                <p className="text-xs text-gray-500 pt-1">
                   Para las {avesActuales.toLocaleString('es-CO')} aves del galpón.
                 </p>
               )}

@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useEffect } from 'react'
-import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
+import { Bar, BarChart, CartesianGrid, LabelList, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { createClient } from '@/lib/supabase/client'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Panel } from '@/components/agro/alimento/aves/PanelAlimento'
@@ -74,14 +74,14 @@ export default function HuevosFinca({ fincaId, lotes }: Props) {
     grupos.set(g, (grupos.get(g) ?? 0) + p.huevos)
   }
   const serie = [...grupos].map(([nombre, huevos]) => ({ nombre, huevos })).slice(-PERIODOS.find(p => p.id === periodo)!.cuantos)
-  const tamanos = TAMANOS_HUEVO.map(t => ({ nombre: t.label, puestos: puestos[t.key], vendidos: vendidos[t.key] }))
+  const tamanos = TAMANOS_HUEVO.map(t => ({ nombre: t.label, bodega: Math.max(0, disponible[t.key]), vendidos: vendidos[t.key] }))
 
   return (
     <div className="space-y-4">
       <div className="relative -mt-12 grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-4">
-        <Cifra icono="huevo" etiqueta="Disponibles en la finca" valor={mil(totalTamanos(disponible))} detalle="huevos sin vender" ancha />
-        <Cifra icono="tendencia" etiqueta="Puestos" valor={mil(totalFinca)} detalle="desde que hay registro" />
-        <Cifra icono="recibo" etiqueta="Vendidos" valor={mil(totalTamanos(vendidos))} detalle="desde que hay registro" />
+        <Cifra icono="huevo" etiqueta="En bodega" valor={mil(totalTamanos(disponible))}  ancha />
+        <Cifra icono="tendencia" etiqueta="Puestos en total" valor={mil(totalFinca)} />
+        <Cifra icono="recibo" etiqueta="Vendidos en total" valor={mil(totalTamanos(vendidos))} />
       </div>
 
       {negativos.length > 0 && (
@@ -91,7 +91,7 @@ export default function HuevosFinca({ fincaId, lotes }: Props) {
         </p>
       )}
 
-      <Panel icono="tendencia" titulo="Huevos puestos" detalle="Todos los galpones juntos"
+      <Panel icono="tendencia" titulo="Huevos puestos"
         extra={
           <div className="inline-flex rounded-full bg-gray-100 p-0.5">
             {PERIODOS.map(p => (
@@ -120,7 +120,7 @@ export default function HuevosFinca({ fincaId, lotes }: Props) {
       </Panel>
 
       <div className="grid gap-4 xl:grid-cols-2">
-        <Panel icono="huevo" titulo="Por tamaño" detalle="Lo que hay en bodega es lo puesto menos lo vendido">
+        <Panel icono="huevo" titulo="Por tamaño" info="Cada barra es lo que se ha puesto: lo que sigue en bodega más lo que ya se vendió">
           <div className="h-56">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={tamanos} margin={{ top: 8, right: 4, left: 0, bottom: 0 }}>
@@ -128,24 +128,17 @@ export default function HuevosFinca({ fincaId, lotes }: Props) {
                 <XAxis dataKey="nombre" {...EJE} interval={0} />
                 <YAxis {...EJE_Y} tickFormatter={v => mil(Number(v))} />
                 <Tooltip cursor={CURSOR_BARRA} content={<TooltipGrafico />} />
-                <Bar dataKey="puestos" name="Puestos" fill={C.principal} {...BARRA} />
-                <Bar dataKey="vendidos" name="Vendidos" fill={C.claro} {...BARRA} />
+                <Bar dataKey="bodega" name="En bodega" stackId="t" fill={C.principal} maxBarSize={BARRA.maxBarSize}>
+                  <LabelList dataKey="bodega" position="inside" fill="#fff" fontSize={11} fontWeight={600} formatter={v => Number(v) > 0 ? mil(Number(v)) : ''} />
+                </Bar>
+                <Bar dataKey="vendidos" name="Vendidos" stackId="t" fill={C.claro} {...BARRA} />
               </BarChart>
             </ResponsiveContainer>
           </div>
-          <Leyenda items={[{ nombre: 'Puestos', color: C.principal }, { nombre: 'Vendidos', color: C.claro }]} />
-          <ul className="mt-4 grid grid-cols-3 gap-2">
-            {TAMANOS_HUEVO.map(t => (
-              <li key={t.key} className="rounded-2xl bg-gray-50 px-2 py-2.5 text-center">
-                <p className="text-xs text-gray-500">{t.label}</p>
-                <p className={cn('font-heading text-xl font-bold tabular-nums', disponible[t.key] < 0 ? 'text-red-600' : 'text-tinta')}>{mil(disponible[t.key])}</p>
-                <p className="text-[0.6875rem] text-gray-500">en bodega</p>
-              </li>
-            ))}
-          </ul>
+          <Leyenda items={[{ nombre: 'En bodega', color: C.principal }, { nombre: 'Vendidos', color: C.claro }]} />
         </Panel>
 
-        <Panel icono="gallina" titulo="Lo que ha puesto cada galpón" detalle="Sumando los lotes que han pasado por él">
+        <Panel icono="gallina" titulo="Lo que ha puesto cada galpón" info="Sumando los lotes que han pasado por él">
           {filas.length === 0 ? (
             <p className="text-sm text-gray-500">No hay galpones con huevo todavía.</p>
           ) : (
@@ -180,7 +173,7 @@ export default function HuevosFinca({ fincaId, lotes }: Props) {
   )
 }
 
-function Cifra({ icono, etiqueta, valor, detalle, ancha }: { icono: NombreIcono; etiqueta: string; valor: string; detalle: string; ancha?: boolean }) {
+function Cifra({ icono, etiqueta, valor, ancha }: { icono: NombreIcono; etiqueta: string; valor: string; ancha?: boolean }) {
   return (
     <div className={cn('superficie entra-en-fila rounded-2xl p-5', ancha && 'col-span-2 md:col-span-1')}>
       <p className="flex items-center gap-2 text-sm text-gray-500">
@@ -188,7 +181,6 @@ function Cifra({ icono, etiqueta, valor, detalle, ancha }: { icono: NombreIcono;
         {etiqueta}
       </p>
       <p className="mt-3 font-heading text-3xl font-bold tabular-nums text-tinta"><NumeroAnimado texto={valor} /></p>
-      <p className="text-xs text-gray-500">{detalle}</p>
     </div>
   )
 }

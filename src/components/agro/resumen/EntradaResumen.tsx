@@ -15,7 +15,6 @@ interface Props {
   lugar: string
   /** Lo que pasa hoy, en una frase */
   frase: string
-  boton: { texto: string; href: string } | null
   /** Solo para quien configura la finca */
   onEditarFinca?: () => void
   cifras: CifraEntrada[]
@@ -24,6 +23,8 @@ interface Props {
   pestanas?: ReactNode
   /** El paso a paso del registro y otros avisos, justo debajo de las cifras */
   avisos?: ReactNode
+  /** Registrar día, entrada de alimento, venta y costo */
+  acciones?: ReactNode
 }
 
 const PUNTO = { urgente: 'bg-red-500', revisar: 'bg-yema-500', info: 'bg-green-500' }
@@ -44,8 +45,8 @@ function saludo() {
   return h < 12 ? 'Buenos días' : h < 19 ? 'Buenas tardes' : 'Buenas noches'
 }
 
-/** La entrada del Resumen: saludo, el botón del día, las cifras grandes y lo que hay que atender. */
-export default function EntradaResumen({ nombre, lugar, frase, boton, onEditarFinca, cifras, alertas, pestanas, avisos }: Props) {
+/** La entrada del Resumen: saludo, las acciones del día, las cifras grandes y lo que hay que atender. */
+export default function EntradaResumen({ nombre, lugar, frase, onEditarFinca, cifras, alertas, pestanas, avisos, acciones }: Props) {
   const [todas, setTodas] = useState(false)
   const lista = [...alertas].sort((a, b) => ORDEN[a.nivel] - ORDEN[b.nivel])
   const vistas = todas ? lista : lista.slice(0, 3)
@@ -76,12 +77,6 @@ export default function EntradaResumen({ nombre, lugar, frase, boton, onEditarFi
                   <Ic n="ubicacion" className="size-4 text-yema-400" /> Editar finca
                 </button>
               )}
-              {boton && (
-                <Link href={boton.href} className="group inline-flex h-12 items-center gap-3 rounded-full bg-yema-400 pr-2 pl-6 text-sm font-semibold text-tinta shadow-lg shadow-black/20 hover:bg-yema-300">
-                  {boton.texto}
-                  <span aria-hidden className="flex size-8 items-center justify-center rounded-full bg-tinta text-yema-400 transition-transform group-hover:translate-x-0.5">→</span>
-                </Link>
-              )}
             </div>
           </div>
         </div>
@@ -110,6 +105,8 @@ export default function EntradaResumen({ nombre, lugar, frase, boton, onEditarFi
           </div>
         )}
       </div>
+
+      {acciones}
 
       {avisos}
 

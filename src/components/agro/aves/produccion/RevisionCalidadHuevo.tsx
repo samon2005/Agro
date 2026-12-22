@@ -12,6 +12,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import type { Database } from '@/types/database'
 import { hoyLocal, aFechaLocal } from '@/lib/fechas'
 import { Ic } from '@/components/ui/icon'
+import { Info } from '@/components/ui/info'
 
 type Revision = Database['public']['Tables']['revisiones_calidad_huevo_aves']['Row']
 type ProduccionDiaria = Database['public']['Tables']['produccion_diaria_aves']['Row']
@@ -185,8 +186,8 @@ export default function RevisionCalidadHuevo({ loteId, fincaId, fechaInicioPostu
   return (
     <Card>
       <CardHeader className="pb-2 flex flex-row items-center justify-between">
-        <CardTitle className="text-sm font-semibold text-gray-700"><Ic n="huevo" /> Revisión semanal de calidad (clasificación por peso)</CardTitle>
-        <Button size="sm" onClick={() => setModalOpen(true)} className="bg-amber-600 hover:bg-amber-700 text-white">
+        <CardTitle className="text-sm font-semibold text-gray-700"><Ic n="huevo" /> Revisión semanal de calidad <Info>La semana en curso se suma sola con lo registrado cada día. La máquina cuenta-huevos clasifica por peso: B, A, AA, AAA y JUMBO.</Info></CardTitle>
+        <Button size="sm" onClick={() => setModalOpen(true)} className="bg-green-700 hover:bg-green-800 text-white">
           + Revisión semanal
         </Button>
       </CardHeader>
@@ -218,12 +219,7 @@ export default function RevisionCalidadHuevo({ loteId, fincaId, fechaInicioPostu
 
         <div className="p-3 bg-amber-50 border border-amber-200 rounded-lg">
           <p className="text-xs font-semibold text-amber-700 mb-1">
-            <Ic n="calendario" /> {esSemanaActual ? 'Semana en curso (automático)' : `Semana ${numSemana + 1}`}: {formatDateCorta(inicioSemana)} – {formatDateCorta(finSemana)}
-          </p>
-          <p className="text-xs text-amber-600 mb-2">
-            {esSemanaActual
-              ? 'Se calcula solo con lo que ya registraste día a día — va aumentando a medida que pasan los días'
-              : 'Lo que se registró día a día en esa semana'}
+            <Ic n="calendario" /> {esSemanaActual ? 'Semana en curso' : `Semana ${numSemana + 1}`}: {formatDateCorta(inicioSemana)} – {formatDateCorta(finSemana)}
           </p>
           <div className="grid grid-cols-3 sm:grid-cols-6 gap-2 text-center">
             {CATEGORIAS.map(c => (
@@ -244,14 +240,14 @@ export default function RevisionCalidadHuevo({ loteId, fincaId, fechaInicioPostu
         ) : revisionesVisibles.length === 0 ? (
           <p className="text-sm text-gray-400">
             {revisiones.length === 0
-              ? 'Sin revisiones registradas. La máquina cuenta-huevos clasifica por peso: B, A, AA, AAA y JUMBO.'
+              ? 'Sin revisiones registradas.'
               : 'No hay revisiones registradas en esta semana.'}
             {revisiones.length > 0 && !verTodas && (
               <button type="button" onClick={() => setVerTodas(true)} className="ml-2 font-medium text-green-700 hover:underline">Ver todas</button>
             )}
           </p>
         ) : revisiones.length === 0 ? (
-          <p className="text-sm text-gray-400">Sin revisiones registradas. La máquina cuenta-huevos clasifica por peso: B, A, AA, AAA y JUMBO.</p>
+          <p className="text-sm text-gray-400">Sin revisiones registradas.</p>
         ) : (
           <div className="overflow-x-auto">
             <Table>
@@ -302,7 +298,7 @@ export default function RevisionCalidadHuevo({ loteId, fincaId, fechaInicioPostu
         <DialogContent className="max-w-lg">
           <DialogHeader>
             <DialogTitle><Ic n="huevo" /> Revisión semanal de calidad de huevo</DialogTitle>
-            <p className="text-sm text-gray-500">Precargado con lo registrado día a día en la semana en curso — ajústalo si la máquina cuenta-huevos difiere</p>
+            <p className="text-sm text-gray-500">Precargado con lo registrado día a día en la semana en curso: corrígelo si la máquina da otro dato</p>
           </DialogHeader>
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="space-y-1">

@@ -3,31 +3,23 @@
 import Link from 'next/link'
 import { Ic } from '@/components/ui/icon'
 import { usePermisos } from '@/components/agro/RolProvider'
-import { atajosDe } from '@/lib/atajos'
+import { accionesDirectas } from '@/lib/atajos'
 
-/** «¿Qué necesitas hoy?»: se entra por lo que la persona quiere hacer, no por el nombre de la sección */
-export default function Atajos({ especies }: { especies: string[] }) {
+/** Las acciones de todos los días: cada una abre su formulario, sin pasar por la sección */
+export default function Atajos({ especies, loteId }: { especies: string[]; loteId?: string | null }) {
   const p = usePermisos()
-  const atajos = atajosDe({ ve: p.ve, especies, soloVer: p.soloVer }).slice(0, 8)
-  if (atajos.length < 2) return null
+  const acciones = accionesDirectas({ ve: p.ve, especies, soloVer: p.soloVer, registraDinero: p.verDinero, loteId })
+  if (acciones.length === 0) return null
   return (
-    <section aria-label="Accesos directos">
-      <h2 className="mb-3 text-xl font-bold text-tinta">¿Qué necesitas <span className="text-green-700">hoy</span>?</h2>
-      <ul className="grid grid-cols-2 gap-3 md:grid-cols-4 md:gap-4">
-        {atajos.map((a, i) => (
-          <li key={a.href} className="animate-in fade-in-0 slide-in-from-bottom-3 fill-mode-both duration-500 motion-reduce:animate-none" style={{ animationDelay: `${i * 50}ms` }}>
-            <Link href={a.href} className="group superficie flex h-full flex-col justify-between gap-5 rounded-2xl p-4 md:p-5">
-              <span className="flex items-start justify-between gap-2">
-                <span className="text-xs leading-snug text-gray-500">{a.quiero}</span>
-                <span aria-hidden className="flex size-7 shrink-0 items-center justify-center rounded-full bg-gray-100 text-gray-600 transition-colors group-hover:bg-green-50 group-hover:text-monte">→</span>
-              </span>
-              <span className="flex items-center gap-2 font-heading text-base font-bold text-tinta md:text-lg">
-                <Ic n={a.icono} className="size-5 text-monte" /> {a.titulo}
-              </span>
-            </Link>
-          </li>
-        ))}
-      </ul>
-    </section>
+    <ul aria-label="Acciones directas" className="grid grid-cols-2 gap-3 md:flex md:flex-wrap md:gap-4">
+      {acciones.map((a, i) => (
+        <li key={a.href} className="entra-en-fila md:flex-1" style={{ animationDelay: `${i * 50}ms` }}>
+          <Link href={a.href} className="superficie flex h-full items-center gap-3 rounded-2xl p-4 text-sm font-semibold text-tinta transition-transform hover:-translate-y-0.5">
+            <span aria-hidden className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-yema-400 text-tinta"><Ic n={a.icono} className="size-[18px]" /></span>
+            {a.texto}
+          </Link>
+        </li>
+      ))}
+    </ul>
   )
 }

@@ -100,9 +100,6 @@ export default function AccionesLoteModal({ accion, lote, galpones, ocupados, on
           <DialogTitle className="flex items-center gap-2">
             <Ic n={accion === 'proposito' ? 'ciclo' : 'flecha'} /> {accion === 'proposito' ? `Para qué están · ${lote.nombre}` : `Trasladar el lote de ${lote.nombre}`}
           </DialogTitle>
-          <p className="text-sm text-gray-500">
-            {accion === 'proposito' ? 'Los planes cambian en el camino: se puede cambiar en las dos direcciones.' : 'Sigue siendo el mismo lote, con su historia. Solo cambia el galpón.'}
-          </p>
         </DialogHeader>
         <div className="space-y-3">
           {accion === 'proposito' ? (

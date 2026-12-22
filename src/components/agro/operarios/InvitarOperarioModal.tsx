@@ -101,7 +101,6 @@ export default function InvitarOperarioModal({ open, onClose, fincaId, onCreated
           <>
             <DialogHeader>
               <DialogTitle><Ic n="operario" /> Agregar persona al equipo</DialogTitle>
-              <p className="text-sm text-gray-500">Se crea su cuenta y entra a la finca con el rol que le des. Si prefieres que la persona cree su propia cuenta, dale un código.</p>
             </DialogHeader>
             <form onSubmit={handleSubmit} className="space-y-4">
               <div className="space-y-1">

@@ -18,6 +18,7 @@ import { sumarDias } from '@/lib/cierreSemanal'
 import { dbGenerico } from '@/lib/especiesConfig'
 import { LABORES, alCambiarLabores, horaDe, quedoEnCurso, type Labor } from '@/lib/labores'
 import { cargarAlimentosSinPrecio, quienYCuando } from '@/lib/precioAlimento'
+import { faseEnEspanol } from '@/lib/programaAlimento'
 
 type Notificacion = { tipo: 'stock' | 'equipo' | 'recoleccion' | 'postura' | 'ventas' | 'tarea' | 'programada' | 'consumo' | 'precio'; mensaje: string; href: string }
 
@@ -185,7 +186,7 @@ export default function NotificacionesPanel() {
             if (dias >= 0 && dias <= 7) {
               notifs.push({
                 tipo: 'stock',
-                mensaje: `"${lote.nombre}" pasa a ${sug.siguiente.nombre} ${dias === 0 ? 'hoy' : `en ${dias} día${dias === 1 ? '' : 's'}`}: revisa que haya ese alimento`,
+                mensaje: `"${lote.nombre}" pasa a ${faseEnEspanol(sug.siguiente.nombre)} ${dias === 0 ? 'hoy' : `en ${dias} día${dias === 1 ? '' : 's'}`}: revisa que haya ese alimento`,
                 href: `/aves-ponedoras?lote=${lote.id}`,
               })
             }

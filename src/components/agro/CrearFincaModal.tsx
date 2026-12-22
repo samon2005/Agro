@@ -56,7 +56,7 @@ export default function CrearFincaModal({ open, onCreated }: Props) {
   const [areaUnidad, setAreaUnidad] = useState('ha')
   const [unidadOtra, setUnidadOtra] = useState('')
   const [unidadesGuardadas, setUnidadesGuardadas] = useState<string[]>([])
-  // CB-09: precio de venta por huevo de cada tamaño, opcional (los mismos de Ventas de la finca)
+  // CB-09: precio de venta por huevo de cada tamaño, opcional (los mismos de Ventas)
   const [preciosHuevo, setPreciosHuevo] = useState<Record<string, string>>({})
   // Los lugares de cada especie: galpones de las aves, naves de los cerdos
   const [lugares, setLugares] = useState<Partial<Record<EspecieFinca, GalponNuevo[]>>>({})
@@ -197,7 +197,7 @@ export default function CrearFincaModal({ open, onCreated }: Props) {
       const { error: errGalpones } = await supabase.from('instalaciones').insert(filas)
       if (errGalpones) {
         // La finca ya quedó: los lugares se pueden agregar después desde su configuración
-        toast.warning('La finca se creó, pero sus galpones o naves no se guardaron. Agrégalos en Datos de la finca.')
+        toast.warning('La finca se creó, pero sus galpones o naves no se guardaron. Agrégalos en Editar finca.')
       }
     }
 
@@ -279,7 +279,6 @@ export default function CrearFincaModal({ open, onCreated }: Props) {
             </div>
             <div className="space-y-1.5">
               <Label>¿Qué produce la finca? *</Label>
-              <p className="text-xs text-gray-400">Marca todo lo que produce la finca: el panel mostrará lo de cada producción.</p>
               <div className="grid grid-cols-3 gap-2">
                 {ESPECIES_FINCA.map(esp => {
                   const elegida = especies.includes(esp.value)
@@ -346,13 +345,13 @@ export default function CrearFincaModal({ open, onCreated }: Props) {
               <div className="space-y-2 rounded-lg border border-gray-200 p-3">
                 <div>
                   <p className="text-sm font-medium text-gray-800">Precio de venta por huevo <span className="font-normal text-gray-400">(opcional)</span></p>
-                  <p className="text-xs text-gray-500">Uno por tamaño. Puedes dejarlos vacíos y ponerlos después en Ventas de la finca.</p>
+                  <p className="text-xs text-gray-500">Uno por tamaño. Puedes dejarlos vacíos y ponerlos después en Ventas.</p>
                 </div>
                 <div className="grid grid-cols-3 gap-2">
                   {TAMANOS_HUEVO.map(t => (
                     <div key={t.key} className="space-y-1">
                       <Label className="text-xs">{t.label}</Label>
-                      <CurrencyInput placeholder="$" value={preciosHuevo[t.key] ?? ''}
+                      <CurrencyInput placeholder="0" value={preciosHuevo[t.key] ?? ''}
                         onValueChange={v => setPreciosHuevo(prev => ({ ...prev, [t.key]: v ?? '' }))} />
                     </div>
                   ))}
@@ -363,7 +362,7 @@ export default function CrearFincaModal({ open, onCreated }: Props) {
               <p className="rounded-lg bg-gray-50 px-3 py-2 text-xs text-gray-500">
                 Una nave por etapa. Cría: {USOS_CORRAL.filter(u => u.grupo === 'cria').map(u => u.label.toLowerCase()).join(', ')}.
                 Engorde: {USOS_CORRAL.filter(u => u.grupo === 'engorde').map(u => u.label.toLowerCase()).join(', ')}.
-                Los corrales de cada nave y las jaulas o parideras se agregan después en Datos de la finca.
+                Los corrales de cada nave y las jaulas o parideras se agregan después en Editar finca.
               </p>
             )}
             <div className="flex gap-2">

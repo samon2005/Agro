@@ -74,9 +74,6 @@ export default function RegistrarPagoModal({ open, onClose, venta, pagos, onCrea
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>Registrar pago</DialogTitle>
-          <p className="text-sm text-gray-500">
-            Cuando el dinero entra, se suma a los ingresos por ventas.
-          </p>
         </DialogHeader>
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="grid grid-cols-3 gap-2 rounded-xl bg-gray-50 p-3 text-center">

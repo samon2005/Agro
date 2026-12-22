@@ -27,10 +27,10 @@ import TabEquiposCerdos from '@/components/agro/cerdos/equipos/TabEquiposCerdos'
 import VentasCerdos from '@/components/agro/cerdos/ventas/VentasCerdos'
 import EconomiaGrupo from '@/components/agro/cerdos/ventas/EconomiaGrupo'
 import VisitasModal from '@/components/agro/comun/VisitasModal'
-import { AccionesResponsive } from '@/components/ui/acciones-responsive'
 import { useConfigCerdos } from '@/lib/useConfigCerdos'
 import { hoyLocal } from '@/lib/fechas'
 import { sumarDias } from '@/lib/cierreSemanal'
+import FranjaSeccion, { BOTON_FRANJA_2 } from '@/components/ui/widgets/FranjaSeccion'
 
 type LoteCerdos = Database['public']['Tables']['lotes_cerdos']['Row']
 type Instalacion = Database['public']['Tables']['instalaciones']['Row']
@@ -189,7 +189,9 @@ export default function CerdosPage() {
   const totalCerdas = Object.values(cerdasPorNave).reduce((s, n) => s + n, 0)
   const unidadesNaves: Unidad[] = [
     ...naves.map((n): Unidad => {
-      const uso = usoCorralLabel(n.uso)?.toLowerCase() ?? 'sin tipo'
+      const tipo = usoCorralLabel(n.uso)
+      // La nave que se llama como su tipo no lo repite debajo
+      const uso = tipo?.toLowerCase() === n.nombre.trim().toLowerCase() ? '' : `${tipo ?? 'Sin tipo'} · `
       if (esNaveDeCria(n.uso)) {
         const cerdas = cerdasPorNave[n.id] ?? 0
         const cupo = nombrePuestos(n.uso) ? n.puestos : null
@@ -200,8 +202,8 @@ export default function CerdosPage() {
           // CB-05 (José): en parideras se cuentan cerdas y lechones juntos como "animales".
           // El número grande sigue contando solo cerdas.
           sub: n.uso === 'parideras' || lechonesPorNave[n.id]
-            ? (() => { const t = cerdas + (lechonesPorNave[n.id] ?? 0); return `${uso} · ${t} ${t === 1 ? 'animal' : 'animales'}` })()
-            : `${uso} · ${cerdas} ${cerdas === 1 ? 'cerda' : 'cerdas'}${cupo ? ` de ${cupo}` : ''}`,
+            ? (() => { const t = cerdas + (lechonesPorNave[n.id] ?? 0); return `${uso}${t} ${t === 1 ? 'animal' : 'animales'}` })()
+            : `${uso}${cerdas} ${cerdas === 1 ? 'cerda' : 'cerdas'}${cupo ? ` de ${cupo}` : ''}`,
         }
       }
       const grupos = n.corrales.map(c => lotePorLugar.get(c.id)).filter((l): l is LoteCerdos => l != null)
@@ -211,7 +213,7 @@ export default function CerdosPage() {
         id: n.id, nombre: n.nombre, estado: animales > 0 ? 'activo' : 'vacio',
         pct: iniciales > 0 ? (animales / iniciales) * 100 : null,
         centro: animales > 0 ? animales.toLocaleString('es-CO') : undefined,
-        sub: `${uso} · ${n.corrales.length} ${n.corrales.length === 1 ? 'corral' : 'corrales'}`,
+        sub: `${uso}${n.corrales.length} ${n.corrales.length === 1 ? 'corral' : 'corrales'}`,
       }
     }),
     ...(sueltos.length > 0 ? [{ id: SUELTOS, nombre: 'Corrales sin nave', estado: 'activo' as const, sub: `${sueltos.length} ${sueltos.length === 1 ? 'corral' : 'corrales'}` }] : []),
@@ -221,35 +223,17 @@ export default function CerdosPage() {
     })),
   ]
 
+  const gruposEngorde = lotes.filter(l => l.sistema !== 'cria').length
+
   return (
-    <div className="flex-1 space-y-4 overflow-auto p-4 md:space-y-5 md:p-6">
-      <div className="flex items-start justify-between gap-3 sm:flex-wrap sm:items-end">
-        <div className="min-w-0">
-          <h1 className="text-2xl font-medium text-gray-900 md:text-3xl">{nombreSeccion('cerdos', fincaActual.tipo_produccion)}</h1>
-          <p className="text-sm text-gray-500">
-            {fincaActual.nombre} · {naves.length} {naves.length === 1 ? 'nave' : 'naves'}
-            {totalCerdas > 0 && <> · {totalCerdas} {totalCerdas === 1 ? 'cerda' : 'cerdas'}</>}
-            {' '}· {lotes.filter(l => l.sistema !== 'cria').length} {lotes.filter(l => l.sistema !== 'cria').length === 1 ? 'grupo' : 'grupos'} de engorde
-          </p>
-        </div>
-        {/* En celular, en "Más" para no llenar la pantalla */}
-        <AccionesResponsive>
-          {manejarLotes && (
-            <button onClick={() => setModalParametros(true)}
-              className="inline-flex h-9 items-center gap-1.5 rounded-full px-3 text-sm text-gray-500 transition-colors hover:bg-white hover:text-gray-800">
-              <Ic n="grafica" className="size-4" /> Parámetros
-            </button>
-          )}
-          <button onClick={() => setModalVisitas(true)}
-            className="inline-flex h-9 items-center gap-1.5 rounded-full px-3 text-sm text-gray-500 transition-colors hover:bg-white hover:text-gray-800">
-            <Ic n="desinfeccion" className="size-4" /> Visitas
-          </button>
-          {manejarLotes && <button onClick={() => setModalFinca(true)}
-            className="inline-flex h-9 items-center gap-1.5 rounded-full px-3 text-sm text-gray-500 transition-colors hover:bg-white hover:text-gray-800">
-            <Ic n="ajustes" className="size-4" /> Naves y finca
-          </button>}
-        </AccionesResponsive>
-      </div>
+    <div className="space-y-4 p-4 md:space-y-5 md:p-8">
+      <FranjaSeccion corta titulo={nombreSeccion('cerdos', fincaActual.tipo_produccion)}
+        detalle={<>{naves.length} {naves.length === 1 ? 'nave' : 'naves'}{totalCerdas > 0 && <> · {totalCerdas} {totalCerdas === 1 ? 'cerda' : 'cerdas'}</>} · {gruposEngorde} {gruposEngorde === 1 ? 'grupo' : 'grupos'} de engorde</>}
+        acciones={<>
+          <button type="button" onClick={() => setModalVisitas(true)} className={BOTON_FRANJA_2}><Ic n="desinfeccion" className="size-4" /> Visitas</button>
+          {manejarLotes && <button type="button" onClick={() => setModalParametros(true)} className={BOTON_FRANJA_2}><Ic n="grafica" className="size-4" /> Parámetros</button>}
+          {manejarLotes && <button type="button" onClick={() => setModalFinca(true)} className={BOTON_FRANJA_2}><Ic n="ajustes" className="size-4" /> Naves y finca</button>}
+        </>} />
 
       {/* Las naves: las de cría con sus cerdas (frente a sus puestos), las de engorde con sus cerdos */}
       {cargando ? (
@@ -297,7 +281,7 @@ export default function CerdosPage() {
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-1.5">
             <span className="mr-1 text-sm font-semibold text-gray-800">{loteActual.nombre}</span>
-            <Pildora tono="verde" icono="cerdo">{loteActual.sistema === 'cria' ? 'Pie de cría' : usoCorralLabel(loteActual.etapa_actual) ?? 'Engorde'}</Pildora>
+            {(loteActual.sistema !== 'cria' || loteActual.nombre !== 'Pie de cría') && <Pildora tono="verde" icono="cerdo">{loteActual.sistema === 'cria' ? 'Pie de cría' : usoCorralLabel(loteActual.etapa_actual) ?? 'Engorde'}</Pildora>}
             {loteActual.sistema === 'cria'
               ? <Pildora>{totalCerdas.toLocaleString('es-CO')} {totalCerdas === 1 ? 'cerda' : 'cerdas'} en la granja</Pildora>
               : <Pildora>{loteActual.animales_actuales.toLocaleString('es-CO')} animales</Pildora>}

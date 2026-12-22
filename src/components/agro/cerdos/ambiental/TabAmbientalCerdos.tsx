@@ -162,14 +162,6 @@ export default function TabAmbientalCerdos({ loteActual }: Props) {
         </CardContent>
       </Card>
 
-      <Card className="border-dashed border-gray-300 bg-gray-50">
-        <CardContent className="p-4 text-center space-y-1">
-          <p className="text-xl"><Ic n="sensor" /></p>
-          <p className="font-medium text-gray-600 text-sm">Sensores IoT para Porqueriza — Próximamente</p>
-          <p className="text-xs text-gray-400">SHT40 (T°/HR), MQ-135 (NH₃), MH-Z19B (CO₂). Protocolo LoRaWAN para zonas sin WiFi. Sensores con sellado IP67.</p>
-          <p className="text-xs text-gray-400 mt-1">Regla: <em>IF T° &gt; 28°C AND HR &gt; 75% → Activar ventilación forzada</em></p>
-        </CardContent>
-      </Card>
     </div>
   )
 }

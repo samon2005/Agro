@@ -21,6 +21,7 @@ import SistemaGranja from './cerdos/SistemaGranja'
 import UbicacionFinca from './UbicacionFinca'
 import { departamentoDeLista, municipioDeLista } from '@/lib/municipios'
 import { geocodeMunicipio } from '@/lib/clima'
+import { Info } from '@/components/ui/info'
 
 type Finca = {
   id: string
@@ -213,7 +214,7 @@ export default function EditarFincaModal({ open, onClose, finca, onUpdated, onDe
       )
     }
 
-    toast.success('Datos de la finca guardados')
+    toast.success('Finca guardada')
     onUpdated()
     onClose()
   }
@@ -224,12 +225,9 @@ export default function EditarFincaModal({ open, onClose, finca, onUpdated, onDe
         <DialogContent className="max-h-[90vh] max-w-lg overflow-y-auto">
           <DialogHeader>
             <DialogTitle><Ic n="ajustes" /> Editar galpones</DialogTitle>
-            <p className="text-sm text-gray-500">Los lugares fijos donde entran las aves. Agrega uno cuando se construya, o corrige su nombre o su medida.</p>
           </DialogHeader>
-          <GalponesFinca fincaId={finca.id} especie="aves_ponedoras" onCambio={onUpdated} />
-          <DialogFooter>
-            <Button type="button" variant="outline" onClick={onClose}>Cerrar</Button>
-          </DialogFooter>
+          <GalponesFinca fincaId={finca.id} especie="aves_ponedoras" onCambio={onUpdated} onGuardado={onClose}
+            cancelar={<Button type="button" variant="outline" onClick={onClose}>Cancelar</Button>} />
         </DialogContent>
       </Dialog>
     )
@@ -239,8 +237,7 @@ export default function EditarFincaModal({ open, onClose, finca, onUpdated, onDe
     <Dialog open={open} onOpenChange={v => !v && onClose()}>
       <DialogContent className="max-h-[90vh] max-w-lg overflow-y-auto">
         <DialogHeader>
-          <DialogTitle><Ic n="ubicacion" /> Datos de la finca</DialogTitle>
-          <p className="text-sm text-gray-500">Datos de referencia de la finca — se usan para contextualizar las lecturas de cada galpón/corral</p>
+          <DialogTitle><Ic n="ubicacion" /> Editar finca</DialogTitle>
         </DialogHeader>
         <form onSubmit={handleSubmit} className="space-y-4">
           <UbicacionFinca departamento={ubic.departamento} municipio={ubic.municipio} onChange={setUbic}
@@ -357,18 +354,16 @@ export default function EditarFincaModal({ open, onClose, finca, onUpdated, onDe
           )}
           {especies.includes('aves_ponedoras') && (
             <div className="space-y-1.5 rounded-lg border border-gray-200 p-3">
-              <Label>Alerta de huevos rotos desde</Label>
+              <Label>Alerta de huevos rotos desde <Info className="ml-1">Las guías buscan menos de 3 %. Si se pasa, o si los rotos suben de golpe, el galpón sugiere revisar la clasificadora.</Info></Label>
               <div className="flex items-center gap-2">
                 <Input type="number" min="0.5" max="50" step="0.5" className="w-24" value={umbralRotos} onChange={e => setUmbralRotos(e.target.value)} />
                 <span className="text-sm text-gray-500">% de rotos en la semana</span>
               </div>
-              <p className="text-xs text-gray-400">Las guías buscan menos de 3 %. Si se pasa, o si los rotos suben de golpe, el galpón sugiere revisar la clasificadora.</p>
             </div>
           )}
           {especies.includes('aves_ponedoras') && (
             <div className="space-y-2 rounded-lg border border-gray-200 p-3">
-              <Label>Cómo trabaja la finca con sus aves</Label>
-              <p className="text-xs text-gray-400">Cambia de un productor a otro. Con esto el registro de aves propone las fechas y la app avisa a tiempo.</p>
+              <Label>Cómo trabaja la finca con sus aves <Info className="ml-1">Con esto el registro de aves propone las fechas y la app avisa a tiempo.</Info></Label>
               <div className="grid grid-cols-2 gap-2">
                 <label className="space-y-0.5 text-xs text-gray-600">Las pollas se venden en la semana
                   <div className="flex items-center gap-1.5"><Input type="number" className="h-8 w-20" value={encuesta.semanaVentaPollas} onChange={e => setEncuesta(p => ({ ...p, semanaVentaPollas: e.target.value }))} /><span className="text-gray-400">de vida</span></div>
@@ -394,12 +389,7 @@ export default function EditarFincaModal({ open, onClose, finca, onUpdated, onDe
           {/* Los lugares fijos de la finca: galpones de aves o corrales de cerdos */}
           {(finca.tipo_produccion ?? []).filter((e): e is EspecieFinca => LUGAR[e as EspecieFinca] != null).map(especie => (
             <div key={especie} className="space-y-1.5">
-              <Label>{LUGAR[especie]!.plural.charAt(0).toUpperCase() + LUGAR[especie]!.plural.slice(1)} de la finca</Label>
-              <p className="text-xs text-gray-500">
-                {especie === 'cerdos'
-                  ? 'Una nave por cada etapa (gestación, parideras, precebo, levante, ceba, clínica…). Las de engorde se dividen en corrales; las de cría pueden tener jaulas o parideras numeradas.'
-                  : 'Los lugares fijos donde entran las aves. Agrega uno cuando se construya, o corrige su nombre o su medida.'}
-              </p>
+              <Label>{LUGAR[especie]!.plural.charAt(0).toUpperCase() + LUGAR[especie]!.plural.slice(1)}{especie === 'cerdos' && <Info className="ml-1">Una nave por cada etapa (gestación, parideras, precebo, levante, ceba, clínica…). Las de engorde se dividen en corrales; las de cría pueden tener jaulas o parideras numeradas.</Info>}</Label>
               {especie === 'cerdos'
                 ? <div className="space-y-4"><SistemaGranja fincaId={finca.id} etapas={finca.etapas_cerdos} onCambio={onUpdated} /><NavesFinca fincaId={finca.id} onCambio={onUpdated} /></div>
                 : <GalponesFinca fincaId={finca.id} especie={especie} onCambio={onUpdated} />}

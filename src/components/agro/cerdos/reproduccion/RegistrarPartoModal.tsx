@@ -437,7 +437,7 @@ export default function RegistrarPartoModal({ open, onClose, lote, hembras, serv
 
           <DialogFooter>
             <Button type="button" variant="outline" onClick={onClose}>Cancelar</Button>
-            <Button type="submit" disabled={loading} className="bg-pink-600 hover:bg-pink-700 text-white">
+            <Button type="submit" disabled={loading} className="bg-green-700 hover:bg-green-700 text-white">
               {loading ? 'Guardando...' : partoExistente ? 'Guardar cambios' : 'Registrar parto'}
             </Button>
           </DialogFooter>

@@ -155,7 +155,7 @@ export default function ResultadoServicioModal({ open, onClose, servicio, codigo
 
         <DialogFooter>
           <Button type="button" variant="outline" onClick={onClose}>Cancelar</Button>
-          <Button type="button" onClick={guardar} disabled={guardando || !resultado} className="bg-pink-600 text-white hover:bg-pink-700">
+          <Button type="button" onClick={guardar} disabled={guardando || !resultado} className="bg-green-700 text-white hover:bg-green-700">
             {guardando ? 'Guardando...' : 'Guardar'}
           </Button>
         </DialogFooter>

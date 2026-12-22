@@ -39,6 +39,7 @@ import TrasladarCerdaModal from './TrasladarCerdaModal'
 import ResumenNaveCria from './ResumenNaveCria'
 import type { MotivoTraslado } from '@/lib/trasladosCerdas'
 import { fijo } from '@/lib/numeros'
+import { Info } from '@/components/ui/info'
 
 type LoteCerdos = Database['public']['Tables']['lotes_cerdos']['Row']
 type Reproductora = Database['public']['Tables']['reproductoras_cerdos']['Row']
@@ -307,10 +308,7 @@ export default function TabReproduccion({ loteActual, onLoteUpdated, nave, naves
     <div className="space-y-4">
       <div className="flex items-center justify-between flex-wrap gap-2">
         <div>
-          <h2 className="text-lg font-semibold text-gray-800">{nave.nombre}</h2>
-          <p className="text-xs text-gray-400">
-            Gestación de {cfg.reproduccion.diasGestacion} días · destete entre los {cfg.reproduccion.lactanciaMin} y los {cfg.reproduccion.lactanciaMax} días · la cerda repite celo a los {cfg.reproduccion.cicloEstral} días si no prendió
-          </p>
+          <h2 className="text-lg font-semibold text-gray-800">{nave.nombre} <Info className="ml-1">Gestación de {cfg.reproduccion.diasGestacion} días · destete entre los {cfg.reproduccion.lactanciaMin} y los {cfg.reproduccion.lactanciaMax} días · la cerda repite celo a los {cfg.reproduccion.cicloEstral} días si no prendió</Info></h2>
         </div>
         {modo === 'registro' && <div className="flex flex-wrap gap-2">
           <Button variant="outline" className="text-sm" onClick={() => setModalMachos(true)}>
@@ -322,7 +320,7 @@ export default function TabReproduccion({ loteActual, onLoteUpdated, nave, naves
             </Button>
           )}
           {subTab === 'hembras' && (
-            <Button onClick={() => { setHembraEditar(null); setModalHembra(true) }} className="bg-pink-600 hover:bg-pink-700 text-white text-sm">
+            <Button onClick={() => { setHembraEditar(null); setModalHembra(true) }} className="bg-green-700 hover:bg-green-700 text-white text-sm">
               + Registrar hembra
             </Button>
           )}
@@ -330,7 +328,7 @@ export default function TabReproduccion({ loteActual, onLoteUpdated, nave, naves
             <Button
               onClick={() => { setServicioEditar(null); setServirCerda(null); setModalServicio(true) }}
               disabled={activas.length === 0}
-              className="bg-pink-600 hover:bg-pink-700 text-white text-sm"
+              className="bg-green-700 hover:bg-green-700 text-white text-sm"
             >
               + Registrar servicio
             </Button>
@@ -339,7 +337,7 @@ export default function TabReproduccion({ loteActual, onLoteUpdated, nave, naves
             <Button
               onClick={() => { setServicioParaParto(null); setPartoEditar(null); setModalParto(true) }}
               disabled={activas.length === 0}
-              className="bg-pink-600 hover:bg-pink-700 text-white text-sm"
+              className="bg-green-700 hover:bg-green-700 text-white text-sm"
             >
               + Registrar parto
             </Button>
@@ -348,7 +346,7 @@ export default function TabReproduccion({ loteActual, onLoteUpdated, nave, naves
             <Button
               onClick={() => { setPartoParaDestete(null); setModalDestete(true) }}
               disabled={camadasLactando.length === 0}
-              className="bg-pink-600 hover:bg-pink-700 text-white text-sm"
+              className="bg-green-700 hover:bg-green-700 text-white text-sm"
             >
               + Registrar destete
             </Button>
@@ -547,7 +545,7 @@ export default function TabReproduccion({ loteActual, onLoteUpdated, nave, naves
                               })()}
                               {/* CB-04: el parto se registra desde la lista de la nave donde se pare */}
                               {sePuedeParir && servicioActivo && (h.estado === 'servida' || h.estado === 'gestante') && (
-                                <Button size="sm" className="h-7 bg-pink-600 text-xs text-white hover:bg-pink-700"
+                                <Button size="sm" className="h-7 bg-green-700 text-xs text-white hover:bg-green-700"
                                   onClick={() => { setServicioParaParto(servicioActivo); setPartoEditar(null); setModalParto(true) }}>
                                   Parió
                                 </Button>
@@ -700,7 +698,7 @@ export default function TabReproduccion({ loteActual, onLoteUpdated, nave, naves
                         <TableCell className="py-2 text-sm text-gray-600">{l.fecha_nacimiento ? fmt(l.fecha_nacimiento) : '—'}</TableCell>
                         <TableCell className="py-2 text-right text-sm">{l.fecha_nacimiento ? diasDesde(l.fecha_nacimiento) : '—'}</TableCell>
                         <TableCell className="py-2 text-right text-sm">
-                          {l.peso_nacimiento_kg != null ? `${Number(l.peso_nacimiento_kg).toFixed(2)} kg` : '—'}
+                          {l.peso_nacimiento_kg != null ? `${fijo(Number(l.peso_nacimiento_kg), 2)} kg` : '—'}
                         </TableCell>
                         <TableCell className="py-2 text-sm text-gray-600">{l.sexo ?? '—'}</TableCell>
                       </TableRow>
@@ -742,10 +740,10 @@ export default function TabReproduccion({ loteActual, onLoteUpdated, nave, naves
                           <TableCell className="text-right text-sm text-gray-500">{p.momificados || '—'}</TableCell>
                           <TableCell className="text-right text-sm text-red-600">{p.muertos_postparto || '—'}</TableCell>
                           <TableCell className="text-right text-sm">
-                            {p.peso_camada_kg != null ? `${Number(p.peso_camada_kg).toFixed(1)} kg` : '—'}
+                            {p.peso_camada_kg != null ? `${fijo(Number(p.peso_camada_kg), 1)} kg` : '—'}
                             {p.peso_camada_kg != null && p.nacidos_vivos > 0 && (
                               <span className="block text-[11px] text-gray-400">
-                                {(Number(p.peso_camada_kg) / p.nacidos_vivos).toFixed(2)} kg/lechón
+                                {fijo(Number(p.peso_camada_kg) / p.nacidos_vivos, 2)} kg/lechón
                               </span>
                             )}
                           </TableCell>
@@ -827,7 +825,7 @@ export default function TabReproduccion({ loteActual, onLoteUpdated, nave, naves
                                 : <span className="text-gray-500">Día {dias} de {cfg.reproduccion.lactanciaObjetivo}</span>}
                           </TableCell>
                           <TableCell className="text-right">
-                            <Button size="sm" className="h-7 bg-pink-600 text-xs text-white hover:bg-pink-700"
+                            <Button size="sm" className="h-7 bg-green-700 text-xs text-white hover:bg-green-700"
                               onClick={() => { setPartoParaDestete(p); setModalDestete(true) }}>
                               Destetar
                             </Button>
@@ -914,7 +912,7 @@ function Vacio({ emoji, texto, accion, etiqueta }: { emoji: string; texto: strin
     <div className="py-10 text-center">
       <p className="text-4xl mb-2">{emoji}</p>
       <p className="text-gray-600 font-medium">{texto}</p>
-      <Button onClick={accion} className="mt-4 bg-pink-600 hover:bg-pink-700 text-white">{etiqueta}</Button>
+      <Button onClick={accion} className="mt-4 bg-green-700 hover:bg-green-700 text-white">{etiqueta}</Button>
     </div>
   )
 }

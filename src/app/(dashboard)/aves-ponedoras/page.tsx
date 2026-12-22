@@ -26,6 +26,8 @@ import RegistrarVentaAvesModal from '@/components/agro/finanzas/RegistrarVentaAv
 import { PROPOSITO_LABEL } from '@/lib/lotesAves'
 import EditarFincaModal from '@/components/agro/EditarFincaModal'
 import TabProduccion from '@/components/agro/aves/produccion/TabProduccion'
+import MetasLoteModal from '@/components/agro/aves/produccion/MetasLoteModal'
+import ConfigurarGalponModal from '@/components/agro/aves/produccion/ConfigurarGalponModal'
 import TabAmbiental from '@/components/agro/aves/ambiental/TabAmbiental'
 import TabSanitario from '@/components/agro/aves/sanitario/TabSanitario'
 import TabEquipos from '@/components/agro/aves/equipos/TabEquipos'
@@ -48,7 +50,7 @@ type Equipo = Database['public']['Tables']['equipos_aves']['Row']
 type Ambiental = Database['public']['Tables']['parametros_ambientales_aves']['Row']
 type Produccion = Database['public']['Tables']['produccion_diaria_aves']['Row']
 
-type Tab = 'produccion' | 'alimento' | 'ambiental' | 'sanitario' | 'equipos' | 'pesajes' | 'semanal' | 'rentabilidad' | 'estadisticas' | 'analisis'
+type Tab = 'produccion' | 'alimento' | 'ambiental' | 'sanitario' | 'equipos' | 'pesajes' | 'semanal' | 'rentabilidad' | 'analisis'
 
 const TABS: { id: Tab; label: string; icon: NombreIcono }[] = [
   { id: 'produccion', label: 'Producción', icon: 'tendencia' },
@@ -59,16 +61,15 @@ const TABS: { id: Tab; label: string; icon: NombreIcono }[] = [
   { id: 'pesajes', label: 'Pesajes', icon: 'bascula' },
   { id: 'semanal', label: 'Resumen semanal', icon: 'resumen' },
   { id: 'rentabilidad', label: 'Rentabilidad', icon: 'dinero' },
-  { id: 'estadisticas', label: 'Estadísticas', icon: 'grafica' },
-  // Todo el lote: mejor y peor mes, mortalidad frente a la guía, gráficas, con filtro de tiempo
-  { id: 'analisis', label: 'Análisis', icon: 'idea' },
+  // Indicadores, mejor y peor mes, mortalidad frente a la guía y gráficas, con filtro de tiempo
+  { id: 'analisis', label: 'Análisis', icon: 'grafica' },
 ]
 
 const GRUPOS_TABS: { label: string; icon: NombreIcono; ids: Tab[] }[] = [
   { label: 'Producción', icon: 'tendencia', ids: ['produccion', 'semanal', 'pesajes'] },
   { label: 'Alimento', icon: 'alimento', ids: ['alimento'] },
   { label: 'Cuidado', icon: 'vacuna', ids: ['sanitario', 'ambiental', 'equipos'] },
-  { label: 'Informes', icon: 'grafica', ids: ['rentabilidad', 'estadisticas', 'analisis'] },
+  { label: 'Informes', icon: 'grafica', ids: ['rentabilidad', 'analisis'] },
 ]
 
 const fechaLarga = (f: string) => new Date(f + 'T00:00:00').toLocaleDateString('es-CO', { day: 'numeric', month: 'short', year: 'numeric' })
@@ -97,6 +98,9 @@ export default function AvesPonedorasPage() {
   // Acciones del lote (José): cambiar el propósito, trasladar y vender aves
   const [accionLote, setAccionLote] = useState<'proposito' | 'traslado' | null>(null)
   const [editarRegistro, setEditarRegistro] = useState(false)
+  const [configurar, setConfigurar] = useState<'metas' | 'galpon' | null>(null)
+  // «Registrar día» del Resumen abre de una vez el formulario
+  const [pideRegistro, setPideRegistro] = useState(false)
   const [venderAves, setVenderAves] = useState(false)
   const [loteActual, setLoteActual] = useState<LoteAves | null>(null)
   const [loadingLotes, setLoadingLotes] = useState(true)
@@ -156,6 +160,10 @@ export default function AvesPonedorasPage() {
         // Al volver desde Alimento (?lote=), se abre el galpón del que se venía
         const pedido = new URLSearchParams(window.location.search).get('lote')
         setLoteActual(data.find(l => l.id === pedido) ?? data[0])
+        if (new URLSearchParams(window.location.search).get('registrar') === 'dia') {
+          setPideRegistro(true)
+          window.history.replaceState(null, '', '/aves-ponedoras')
+        }
         // La campana lleva directo al consumo que hay que cambiar (CB-64)
         if (!soloProduccion && new URLSearchParams(window.location.search).get('pestana') === 'alimento') setActiveTab('alimento')
       } else {
@@ -187,9 +195,9 @@ export default function AvesPonedorasPage() {
       ])
 
       if (ultimoAmb?.temperatura_interior && ultimoAmb.temperatura_interior > 30)
-        nuevasAlertas.push({ tipo: 'danger', mensaje: `Temperatura interior: ${ultimoAmb.temperatura_interior}°C — crítico > 30°C` })
+        nuevasAlertas.push({ tipo: 'danger', mensaje: `Temperatura interior: ${fijo(ultimoAmb.temperatura_interior, 1)} °C, crítico desde 30 °C` })
       if (ultimoAmb?.nh3_ppm && ultimoAmb.nh3_ppm > 25)
-        nuevasAlertas.push({ tipo: 'danger', mensaje: `NH₃: ${ultimoAmb.nh3_ppm} ppm — supera el límite (25 ppm)` })
+        nuevasAlertas.push({ tipo: 'danger', mensaje: `NH₃: ${ultimoAmb.nh3_ppm} ppm, supera el límite de 25 ppm` })
 
       // En las primeras semanas de postura lo normal es estar subiendo: no es alerta
       const semanasPostura = loteActual.estado === 'activo' && loteActual.fecha_inicio_postura
@@ -198,7 +206,7 @@ export default function AvesPonedorasPage() {
       if (semanasPostura > 6 && ultimaProd?.huevos_totales && ultimaProd?.aves_en_dia && ultimaProd.aves_en_dia > 0) {
         const postura = (ultimaProd.huevos_totales / ultimaProd.aves_en_dia) * 100
         if (postura < 70)
-          nuevasAlertas.push({ tipo: 'warning', mensaje: `Postura: ${fijo(postura, 1)}% — por debajo del umbral (70%)` })
+          nuevasAlertas.push({ tipo: 'warning', mensaje: `Postura: ${fijo(postura, 1)} %, por debajo del 70 %` })
       }
 
       const hoy = new Date()
@@ -226,7 +234,7 @@ export default function AvesPonedorasPage() {
   const ocupados = new Set(lotes.map(l => l.instalacion_id).filter((x): x is string => Boolean(x)))
   // Las pestañas que le tocan a este galpón y a este rol
   const tabsVisibles = loteActual
-    ? TABS.filter(tab => (tab.id !== 'rentabilidad' || puedeVerCostos) && (tab.id !== 'estadisticas' || !esCerrado(loteActual)) && (!soloProduccion || tab.id === 'produccion'))
+    ? TABS.filter(tab => (tab.id !== 'rentabilidad' || puedeVerCostos) && (!soloProduccion || tab.id === 'produccion'))
     : []
   // Galpones vacíos que todavía están en limpieza y desinfección: hasta qué día
   const vacioSanitario: Record<string, string> = {}
@@ -241,7 +249,7 @@ export default function AvesPonedorasPage() {
     const postura = h && h.aves ? (h.huevos / h.aves) * 100 : null
     if (l.estado === 'activo') {
       return {
-        id: l.id, nombre: l.nombre, estado: 'activo', pct: postura, centro: postura != null ? `${Math.round(postura)}%` : undefined,
+        id: l.id, nombre: l.nombre, estado: 'activo', pct: postura, centro: postura != null ? `${Math.round(postura)} %` : undefined,
         sub: `En postura · ${l.aves_actuales.toLocaleString('es-CO')} aves`, aviso: !h,
       }
     }
@@ -274,8 +282,8 @@ export default function AvesPonedorasPage() {
   // CB-63: la finca se registra en orden. Los lotes que ya hay siguen abriendo aunque se quede sin alimento
   if (!loadingLotes && !hayAlimento && lotes.length === 0 && cerrados.length === 0) {
     return (
-      <div className="flex-1 space-y-4 overflow-auto p-4 md:p-6">
-        <h1 className="text-2xl font-medium text-gray-900 md:text-3xl">{nombreSeccion('aves_ponedoras', fincaActual.tipo_produccion)}</h1>
+      <div className="space-y-4 p-4 md:p-8">
+        <FranjaSeccion corta titulo={nombreSeccion('aves_ponedoras', fincaActual.tipo_produccion)} />
         <AlimentoPrimero />
       </div>
     )
@@ -287,7 +295,7 @@ export default function AvesPonedorasPage() {
       <div>
       <FranjaSeccion
         titulo={nombreSeccion('aves_ponedoras', fincaActual.tipo_produccion)}
-        detalle={`${fincaActual.nombre} · ${lotes.length} ${lotes.length === 1 ? 'galpón' : 'galpones'} con aves de ${galpones.length}`}
+        detalle={`${lotes.length} ${lotes.length === 1 ? 'galpón' : 'galpones'} con aves de ${galpones.length}`}
         acciones={<>
           {manejarLotes && galpones.some(g => !ocupados.has(g.id)) && (
             <button onClick={() => abrirRegistrarAves(null)}
@@ -396,11 +404,17 @@ export default function AvesPonedorasPage() {
               </div>
             ))}
           </dl>
-          {!esCerrado(loteActual) && (manejarLotes || puedeVerCostos) && (
+          {esCerrado(loteActual) ? (
+            <div className="mt-4 border-t border-gray-100 pt-4">
+              <MenuGrupo icono="meta" texto="Metas" acciones={[{ texto: 'Ver metas', icono: 'meta', onClick: () => setConfigurar('metas') }]} />
+            </div>
+          ) : (
             <div className="mt-4 flex flex-wrap gap-2 border-t border-gray-100 pt-4">
-              <MenuGrupo icono="editar" texto="Datos del lote" acciones={[
+              <MenuGrupo icono="ajustes" texto="Configurar lote" acciones={[
                 manejarLotes && { texto: 'Editar datos del lote', icono: 'editar', onClick: () => setEditarRegistro(true) },
                 manejarLotes && { texto: 'Cambiar para qué están', icono: 'ciclo', onClick: () => setAccionLote('proposito') },
+                manejarLotes && { texto: 'Configurar galpón', icono: 'ajustes', onClick: () => setConfigurar('galpon') },
+                { texto: 'Metas', icono: 'meta', onClick: () => setConfigurar('metas') },
               ]} />
               <MenuGrupo icono="flecha" texto="Movimientos" acciones={[
                 manejarLotes && { texto: loteActual.fecha_salida_programada ? 'Cambiar la salida' : 'Programar salida', icono: 'calendario', onClick: () => setCambiarSalida(true) },
@@ -423,7 +437,7 @@ export default function AvesPonedorasPage() {
           {galpones.length === 0 ? (
             <>
               <p className="mb-1 text-xl font-semibold text-gray-700">La finca no tiene galpones</p>
-              <p className="mb-5 text-gray-400">Registra tus galpones con su medida y luego las aves que entran a cada uno</p>
+              <div className="mb-5" />
               {manejarLotes && (
               <button
                 onClick={() => setModalFinca(true)}
@@ -436,15 +450,6 @@ export default function AvesPonedorasPage() {
           ) : (
             <>
               <p className="mb-1 text-xl font-semibold text-gray-700">Ningún galpón tiene aves</p>
-              <p className="mb-5 text-gray-400">Registra las aves que entran a uno de tus galpones</p>
-              {manejarLotes && (
-              <button
-                onClick={() => abrirRegistrarAves(null)}
-                className="rounded-lg bg-green-700 px-6 py-2.5 font-medium text-white transition-colors hover:bg-green-800"
-              >
-                Registrar aves
-              </button>
-              )}
             </>
           )}
         </div>
@@ -476,12 +481,10 @@ export default function AvesPonedorasPage() {
                     fetchLotes()
                     if (updated) setLoteActual(updated)
                   }}
-                  onLoteDeleted={() => {
-                    setLoteActual(null)
-                    fetchLotes()
-                  }}
                   onIrAlimento={() => setActiveTab('alimento')}
-                  onImportarExcel={() => setImportarPara(loteActual.id)}
+                  onConfigurar={setConfigurar}
+                  abrirRegistro={pideRegistro}
+                  onRegistroAbierto={() => setPideRegistro(false)}
                   diaVista={diaPorLote[loteActual.id] ?? null}
                   onDiaVista={d => setDiaPorLote(prev => ({ ...prev, [loteActual.id]: d }))}
                 />
@@ -521,12 +524,14 @@ export default function AvesPonedorasPage() {
               {activeTab === 'pesajes' && <TabPesajes key={loteActual.id} loteActual={loteActual} />}
               {activeTab === 'semanal' && <TabResumenSemanal key={loteActual.id} loteActual={loteActual} hasta={esCerrado(loteActual) ? loteActual.fecha_fin ?? undefined : undefined} />}
               {activeTab === 'rentabilidad' && puedeVerCostos && <TabRentabilidad key={loteActual.id} loteActual={loteActual} />}
-              {(activeTab === 'analisis' || (activeTab === 'estadisticas' && esCerrado(loteActual))) && (
-                <AnalisisFinca key={loteActual.id} fincaId={fincaActual.id} loteId={loteActual.id} />
-              )}
-              {activeTab === 'estadisticas' && !esCerrado(loteActual) && (
-                <TableroReportes key={loteActual.id} fincaId={fincaActual.id} fincaNombre={fincaActual.nombre} especies={['aves_ponedoras']}
-                  especie="aves_ponedoras" loteId={loteActual.id} verDinero={puedeVerCostos} />
+              {activeTab === 'analisis' && (
+                <div key={loteActual.id} className="space-y-8">
+                  {!esCerrado(loteActual) && (
+                    <TableroReportes fincaId={fincaActual.id} fincaNombre={fincaActual.nombre} especies={['aves_ponedoras']}
+                      especie="aves_ponedoras" loteId={loteActual.id} verDinero={puedeVerCostos} />
+                  )}
+                  <AnalisisFinca fincaId={fincaActual.id} loteId={loteActual.id} />
+                </div>
               )}
             </div>
           </div>
@@ -536,6 +541,15 @@ export default function AvesPonedorasPage() {
       {editarRegistro && loteActual && (
         <EditarRegistroLoteModal lote={loteActual} verDinero={puedeVerCostos}
           onClose={() => setEditarRegistro(false)} onGuardado={l => { setLoteActual(l); fetchLotes() }} />
+      )}
+      {configurar === 'metas' && loteActual && (
+        <MetasLoteModal open onClose={() => setConfigurar(null)} lote={loteActual} soloLectura={esCerrado(loteActual) || !manejarLotes}
+          onUpdated={l => { setLoteActual(l); fetchLotes() }} />
+      )}
+      {loteActual && (
+        <ConfigurarGalponModal open={configurar === 'galpon'} onClose={() => setConfigurar(null)} lote={loteActual}
+          onUpdated={l => { setLoteActual(l); fetchLotes() }}
+          onDeleted={() => { setLoteActual(null); fetchLotes() }} />
       )}
       {accionLote && loteActual && (
         <AccionesLoteModal accion={accionLote} lote={loteActual} galpones={galpones} ocupados={ocupados}

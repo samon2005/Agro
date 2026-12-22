@@ -8,6 +8,7 @@ import { cargarProgramadas } from '@/lib/programadas'
 import { dbGenerico } from '@/lib/especiesConfig'
 import { obtenerMiembrosFinca } from '@/lib/operarios'
 import { todasLasFilas } from '@/lib/todasLasFilas'
+import { faseEnEspanol } from '@/lib/programaAlimento'
 
 export type CategoriaCalendario =
   | 'vacuna' | 'tratamiento' | 'retiro' | 'recordatorio' | 'desinfeccion' | 'evento'
@@ -196,7 +197,7 @@ export async function cargarCalendario(
       for (const f of propias) {
         const fecha = fechaDeSemanaDeVida(l.fecha_nacimiento, f.desde_semana!)
         if (fecha < l.fecha_inicio) continue
-        ev.push({ id: `ali-${l.id}-${f.id}`, categoria: 'alimento', fecha, hasta: null, titulo: `Pasa a ${f.nombre}`, detalle: f.notas, loteId: l.id, galpon: l.nombre, programado: fecha >= hoy })
+        ev.push({ id: `ali-${l.id}-${f.id}`, categoria: 'alimento', fecha, hasta: null, titulo: `Pasa a ${faseEnEspanol(f.nombre)}`, detalle: f.notas, loteId: l.id, galpon: l.nombre, programado: fecha >= hoy })
       }
     }
   }

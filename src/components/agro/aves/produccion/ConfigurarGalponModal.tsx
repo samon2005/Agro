@@ -22,6 +22,7 @@ import { useBaseFinca } from '@/lib/useBaseFinca'
 import { huevosDeMeta, leerMetasSemanales, metasParaGuardar, semanasDelCiclo, type MetasSemanales } from '@/lib/metasPostura'
 import { PROPOSITOS, type Proposito } from '@/lib/lotesAves'
 import { useVerDinero } from '@/components/agro/RolProvider'
+import { Info } from '@/components/ui/info'
 
 type LoteAves = Database['public']['Tables']['lotes_aves']['Row']
 
@@ -178,12 +179,7 @@ export default function ConfigurarGalponModal({ open, onClose, lote, onUpdated, 
     <Dialog open={open} onOpenChange={v => !v && onClose()}>
       <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle><Ic n="ajustes" /> Configuración del Galpón</DialogTitle>
-          <p className="text-sm text-gray-500">
-            {enLevante
-              ? 'El galpón está en levante: la postura se configura al marcar su inicio.'
-              : 'Define el tamaño, la meta de postura y los costos de referencia para calcular indicadores'}
-          </p>
+          <DialogTitle><Ic n="ajustes" /> Configurar lote</DialogTitle>
         </DialogHeader>
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="grid grid-cols-2 gap-4">
@@ -196,11 +192,8 @@ export default function ConfigurarGalponModal({ open, onClose, lote, onUpdated, 
               <Input disabled value={densidad ? `${densidad} aves/m²` : '—'} />
             </div>
             <div className="space-y-1">
-              <Label>Fecha de entrada al galpón</Label>
+              <Label>Fecha de entrada al galpón <Info className="ml-1">De esta fecha salen la edad del lote y las semanas de preparación: corrígela si se digitó mal.</Info></Label>
               <Input type="date" value={form.fecha_inicio} onChange={e => set('fecha_inicio', e.target.value)} />
-              <p className="text-xs text-gray-400">
-                De esta fecha salen la edad del lote y las semanas de preparación: corrígela si se digitó mal.
-              </p>
             </div>
             <EdadAlLlegarInput
               valor={form.edad_llegada} unidad={form.edad_unidad}
@@ -260,7 +253,6 @@ export default function ConfigurarGalponModal({ open, onClose, lote, onUpdated, 
               <div className="space-y-1">
                 <Label>Fecha de inicio real de postura</Label>
                 <Input type="date" value={form.fecha_inicio_postura} onChange={e => set('fecha_inicio_postura', e.target.value)} />
-                <p className="text-xs text-gray-400">Se usa para contar la semana de postura del lote</p>
               </div>
             )}
             <div className="space-y-1">
@@ -295,10 +287,6 @@ export default function ConfigurarGalponModal({ open, onClose, lote, onUpdated, 
               aves={lote.aves_actuales} pico={pico}
               semanaInicio={semanasCiclo[0] ?? null} guia={guia} base={base}
             />
-          )}
-
-          {!enLevante && verDinero && (
-            <p className="text-xs text-gray-400">El precio de venta por tamaño de huevo se define en Ventas de la finca.</p>
           )}
 
           <div className="grid grid-cols-2 gap-4">

@@ -15,6 +15,7 @@ import { Ic, type NombreIcono } from '@/components/ui/icon'
 import { Skeleton } from '@/components/ui/skeleton'
 import AccesoRestringido from '@/components/agro/AccesoRestringido'
 import { cn } from '@/lib/utils'
+import FranjaSeccion from '@/components/ui/widgets/FranjaSeccion'
 
 interface Estado {
   lugares: number
@@ -96,16 +97,16 @@ export default function ArranquePage() {
   const pasos: { icono: NombreIcono; titulo: string; hecho: boolean; texto: string; detalle?: string; accion?: React.ReactNode; opcional?: boolean }[] = !e ? [] : [
     {
       icono: 'casa', titulo: `Los ${lugar}`, hecho: e.lugares > 0,
-      texto: `Los lugares fijos de la finca, con su medida.`,
-      detalle: e.lugares > 0 ? `${e.lugares} registrados` : undefined,
-      accion: <Link href={rutaAnimales}><Button size="sm" variant="outline">Ir a {cerdos && !aves ? 'Naves' : 'Galpones'} → «{cerdos && !aves ? 'Naves' : 'Galpones'} y finca»</Button></Link>,
+      texto: `Regístralos con su medida en «${cerdos && !aves ? 'Naves y finca' : 'Editar galpones'}».`,
+      detalle: e.lugares > 0 ? `${e.lugares} ${e.lugares === 1 ? 'registrado' : 'registrados'}` : undefined,
+      accion: <Link href={rutaAnimales}><Button size="sm" variant="outline">Ir a {cerdos && !aves ? 'Naves' : 'Galpones'}</Button></Link>,
     },
     {
       icono: aves ? 'gallina' : 'cerdo', titulo: 'Los lotes y sus días viejos', hecho: e.lotes > 0,
       texto: aves
         ? 'Registra las aves de cada galpón. Si ya tenías los registros en Excel, impórtalos: el lote se crea con todos sus días (no tocan la bodega).'
         : 'Registra las cerdas del pie de cría y los grupos de engorde que hay hoy.',
-      detalle: e.lotes > 0 ? `${e.lotes} lotes${aves ? ` · ${e.diasImportados.toLocaleString('es-CO')} días importados de Excel` : ''}` : undefined,
+      detalle: e.lotes > 0 ? `${e.lotes} ${e.lotes === 1 ? 'lote' : 'lotes'}${aves && e.diasImportados > 0 ? ` · ${e.diasImportados.toLocaleString('es-CO')} días importados de Excel` : ''}` : undefined,
       accion: <Link href={rutaAnimales}><Button size="sm" variant="outline">{aves ? 'Registrar aves o importar Excel' : 'Ir a Naves'}</Button></Link>,
     },
     ...(aves ? [{
@@ -116,19 +117,19 @@ export default function ArranquePage() {
     {
       icono: 'alimento', titulo: 'El alimento y los insumos en bodega', hecho: e.alimento > 0,
       texto: 'Crea los alimentos que usas y anota lo que hay hoy como una entrada (sin precio si no lo sabes). Los insumos (vacunas, desinfectantes…) van en Inventario.',
-      detalle: e.alimento > 0 || e.insumos > 0 ? `${e.alimento} alimentos o entradas · ${e.insumos} insumos` : undefined,
+      detalle: e.alimento > 0 || e.insumos > 0 ? `${e.alimento} ${e.alimento === 1 ? 'alimento' : 'alimentos'} · ${e.insumos} ${e.insumos === 1 ? 'insumo' : 'insumos'}` : undefined,
       accion: <span className="flex flex-wrap gap-2"><Link href="/alimento"><Button size="sm" variant="outline">Alimento</Button></Link><Link href="/inventario"><Button size="sm" variant="outline">Inventario</Button></Link></span>,
     },
     {
       icono: 'recibo', titulo: 'Las ventas viejas', hecho: e.ventas > 0, opcional: true,
       texto: 'Si quieres el historial de plata, carga las ventas de antes. Si no, la finca arranca con la plata desde hoy.',
-      detalle: e.ventas > 0 ? `${e.ventas} ventas` : undefined,
+      detalle: e.ventas > 0 ? `${e.ventas} ${e.ventas === 1 ? 'venta' : 'ventas'}` : undefined,
       accion: puede.verDinero ? <Link href={aves ? '/ventas' : '/finanzas'}><Button size="sm" variant="outline">Ir a {aves ? 'Ventas' : 'Finanzas'}</Button></Link> : undefined,
     },
     {
       icono: 'operario', titulo: 'El equipo', hecho: e.equipo > 0, opcional: true,
       texto: 'Crea los códigos para que cada persona entre con su rol.',
-      detalle: e.equipo > 0 ? `${e.equipo} personas` : undefined,
+      detalle: e.equipo > 0 ? `${e.equipo} ${e.equipo === 1 ? 'persona' : 'personas'}` : undefined,
       accion: <Link href="/operarios"><Button size="sm" variant="outline">Ir a Equipo</Button></Link>,
     },
   ]
@@ -137,10 +138,7 @@ export default function ArranquePage() {
 
   return (
     <div className="space-y-4 p-4 md:space-y-5 md:p-8">
-      <div>
-        <h1 className="text-2xl font-medium text-gray-900 md:text-3xl">Arrancar con datos viejos</h1>
-        <p className="text-sm text-gray-500">{fincaActual.nombre} · para una finca que ya tenía producción antes de usar la app. En orden, y cada paso se puede volver a hacer.</p>
-      </div>
+      <FranjaSeccion corta titulo="Cargar datos viejos" />
 
       {!e ? <Skeleton className="h-64 rounded-xl" /> : (
         <>
@@ -190,15 +188,6 @@ export default function ArranquePage() {
             ))}
           </ol>
 
-          <div className="superficie space-y-1 rounded-2xl p-4 text-sm text-gray-600">
-            <p className="font-medium text-gray-800">Revisión final</p>
-            {pasos.map(p => (
-              <p key={p.titulo} className={p.hecho ? 'text-green-800' : p.opcional ? 'text-gray-500' : 'text-amber-700'}>
-                {p.hecho ? '✓' : p.opcional ? '○' : '•'} {p.titulo}{p.hecho ? ' quedó cargado' : p.opcional ? ' (opcional, sin cargar)' : ' falta'}
-              </p>
-            ))}
-            <p className="pt-1 text-xs text-gray-500">Desde hoy la bodega, el alimento y Finanzas cuentan con lo que se registre en la app.</p>
-          </div>
         </>
       )}
     </div>

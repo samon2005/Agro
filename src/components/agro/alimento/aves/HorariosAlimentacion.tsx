@@ -294,7 +294,7 @@ export default function HorariosAlimentacion({ loteId, fincaId, consumoRegistrad
             <Label className="text-xs">Porción (kg)</Label>
             <Input type="number" min="0" step="0.1" value={nuevo.cantidad_kg} onChange={e => setNuevo(p => ({ ...p, cantidad_kg: e.target.value }))} />
           </div>
-          <Button type="submit" disabled={saving} size="sm" className="bg-amber-600 hover:bg-amber-700 text-white">
+          <Button type="submit" disabled={saving} size="sm" className="bg-green-700 hover:bg-green-700 text-white">
             + Agregar
           </Button>
         </form>

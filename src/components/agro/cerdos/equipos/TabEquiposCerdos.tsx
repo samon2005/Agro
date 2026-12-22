@@ -173,10 +173,7 @@ export default function TabEquiposCerdos({ loteActual }: Props) {
                       <Ic n="herramienta" /> Prox. mant.: {new Date(eq.proximo_mantenimiento + 'T00:00:00').toLocaleDateString('es-CO', { day: '2-digit', month: 'short', year: 'numeric' })}
                     </p>
                   )}
-                  {eq.sensor_id
-                    ? <p className="text-xs text-blue-600"><Ic n="sensor" /> Sensor: {eq.sensor_id}</p>
-                    : <p className="text-xs text-gray-300"><Ic n="sensor" /> Sin sensor IoT</p>
-                  }
+                  {eq.sensor_id && <p className="text-xs text-blue-600"><Ic n="sensor" /> Sensor: {eq.sensor_id}</p>}
 
                   <div className="flex gap-1.5 pt-1">
                     {eq.estado !== 'operativo' && (
@@ -196,18 +193,6 @@ export default function TabEquiposCerdos({ loteActual }: Props) {
         </div>
       )}
 
-      <Card className="border-dashed border-gray-300 bg-gray-50">
-        <CardContent className="p-4 text-center space-y-1">
-          <p className="text-xl"><Ic n="robot" /></p>
-          <p className="font-medium text-gray-600 text-sm">Automatización Inteligente de Porqueriza — Próximamente</p>
-          <p className="text-xs text-gray-400">Control remoto de ventiladores, comederos automáticos y báscula dinámica. Protocolos MQTT y Modbus.</p>
-          <div className="flex justify-center gap-2 mt-2">
-            {['LoRaWAN', 'Modbus RTU', 'Alertas SMS'].map(b => (
-              <span key={b} className="text-[10px] px-2 py-0.5 rounded-full bg-gray-200 text-gray-600">{b}</span>
-            ))}
-          </div>
-        </CardContent>
-      </Card>
     </div>
   )
 }

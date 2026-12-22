@@ -20,6 +20,7 @@ import { cop, hayPrecios, preciosDeFinca, TAMANOS_HUEVO } from '@/lib/huevos'
 import { cargarDatosCostos, costoPorTamano, costosDeLote, ultimaSemanaPostura, type DatosCostosLote } from '@/lib/costoHuevo'
 import type { Database } from '@/types/database'
 import RentabilidadLevante from './RentabilidadLevante'
+import { Info } from '@/components/ui/info'
 
 type LoteAves = Database['public']['Tables']['lotes_aves']['Row']
 
@@ -74,11 +75,7 @@ export default function TabRentabilidad({ loteActual }: { loteActual: LoteAves }
   return (
     <div className="space-y-5">
       <div>
-        <h2 className="text-lg font-semibold text-gray-800">Rentabilidad del galpón</h2>
-        <p className="text-sm text-gray-500">
-          Costo de producir cada huevo, lo que vale a los precios de la finca y el punto de equilibrio. El huevo se vende por la finca:
-          aquí el ingreso es una estimación con los precios de venta, para comparar el galpón.
-        </p>
+        <h2 className="text-lg font-semibold text-gray-800">Rentabilidad del galpón <Info className="ml-1">Costo de producir cada huevo, lo que vale a los precios de la finca y el punto de equilibrio. El huevo se vende por la finca: aquí el ingreso es una estimación con los precios de venta, para comparar el galpón.</Info></h2>
       </div>
 
       {(kgSinPrecio > 0 || sinPrecios) && (
@@ -86,12 +83,12 @@ export default function TabRentabilidad({ loteActual }: { loteActual: LoteAves }
           {kgSinPrecio > 0 && (
             <p className="rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800">
               <Ic n="aviso" /> {n1(kgSinPrecio)} kg de alimento consumido no tienen precio: registra el precio del bulto en sus entradas
-              (Inventario) para que el costo del alimento sea completo.
+              (Alimento → Bodega y entradas) para que el costo del alimento sea completo.
             </p>
           )}
           {sinPrecios && (
             <p className="rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800">
-              <Ic n="aviso" /> La finca no tiene precios del huevo: defínelos en Ventas de la finca para estimar el ingreso, la utilidad y el punto de equilibrio.
+              <Ic n="aviso" /> La finca no tiene precios del huevo: defínelos en Ventas para estimar el ingreso, la utilidad y el punto de equilibrio.
             </p>
           )}
         </div>
@@ -134,10 +131,7 @@ export default function TabRentabilidad({ loteActual }: { loteActual: LoteAves }
           <CardHeader className="pb-2">
             <div className="flex flex-wrap items-end justify-between gap-3">
               <div>
-                <CardTitle className="text-sm font-semibold text-gray-700">Costo y precio por tamaño</CardTitle>
-                <p className="text-xs text-gray-400">
-                  El costo se reparte por el peso de cada tamaño (B 49,5 · A 56,5 · AA 63,5 · AAA 72,5 · Jumbo 80 g), con la semana {ultima.semana} de postura.
-                </p>
+                <CardTitle className="text-sm font-semibold text-gray-700">Costo y precio por tamaño <Info className="ml-1">El costo se reparte por el peso de cada tamaño (B 49,5 · A 56,5 · AA 63,5 · AAA 72,5 · Jumbo 80 g), con la semana {ultima.semana} de postura.</Info></CardTitle>
               </div>
               <label className="flex items-center gap-2 text-xs text-gray-600">
                 Utilidad buscada

@@ -74,7 +74,7 @@ export default function VistaBodega({ tipos, stock, movimientos, entradas, filtr
         </div>
       )}
 
-      <Panel icono="caja" titulo="Movimiento de bultos" detalle="Lo que entró y lo que comieron los galpones">
+      <Panel icono="caja" titulo="Movimiento de bultos" info="Lo que entró menos lo que comieron los galpones cada día.">
         {movimientos.length === 0 ? <p className="text-sm text-gray-500">Sin movimientos todavía.</p> : (
           <PorMes filas={movimientos} clave={(m, i) => `${m.fecha}-${i}`} render={m => (
             <>
@@ -90,10 +90,9 @@ export default function VistaBodega({ tipos, stock, movimientos, entradas, filtr
             </>
           )} />
         )}
-        <p className="mt-3 text-xs text-gray-400">El stock se calcula solo: bultos que entraron menos lo consumido día a día en cada galpón.</p>
       </Panel>
 
-      <Panel icono="recibo" titulo="Entradas de alimento" detalle="Cada entrada queda como costo en Finanzas">
+      <Panel icono="recibo" titulo="Entradas de alimento" info="Cada entrada queda como costo en Finanzas.">
         {entradas.length === 0 ? <p className="text-sm text-gray-500">Sin entradas registradas. Usa «+ Entrada» arriba.</p> : (
           <PorMes filas={entradas} clave={e => e.id} render={e => {
             const tipo = de(e.tipo_alimento_id)

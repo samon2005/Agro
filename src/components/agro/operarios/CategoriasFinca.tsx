@@ -9,6 +9,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { Info } from '@/components/ui/info'
 
 /**
  * Categorías propias de la finca (CB-11): un nombre (Aseador, Vacunador…) y las
@@ -89,10 +90,7 @@ export function NuevaCategoriaModal({ open, fincaId, categorias, onClose, onCrea
     <Dialog open={open} onOpenChange={v => !v && onClose()}>
       <DialogContent className="max-w-md">
         <DialogHeader>
-          <DialogTitle>Nueva categoría</DialogTitle>
-          <p className="text-sm text-gray-500">
-            Un cargo propio de la finca. Quien la tenga solo ve las pantallas que marques; para lo demás es Operario y nunca ve la plata.
-          </p>
+          <DialogTitle>Nueva categoría <Info className="ml-1">Un cargo propio de la finca. Quien la tenga solo ve las pantallas que marques; para lo demás es Operario y nunca ve la plata.</Info></DialogTitle>
         </DialogHeader>
         <div className="space-y-4">
           <div className="space-y-1">

@@ -135,10 +135,6 @@ export default function CrearTipoAlimentoModal({ open, onClose, fincaId, tipoExi
       <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>{tipoExistente ? 'Editar alimento' : 'Nuevo alimento'}</DialogTitle>
-          <p className="text-sm text-gray-500">
-            Composición nutricional según la ficha técnica del fabricante. Las entradas de bultos
-            se registran en la pestaña Inventario.
-          </p>
         </DialogHeader>
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="grid grid-cols-2 gap-4">
@@ -158,7 +154,6 @@ export default function CrearTipoAlimentoModal({ open, onClose, fincaId, tipoExi
                   {opcionesTipo.map(t => <SelectItem key={t.value} value={t.value}>{t.label}</SelectItem>)}
                 </SelectContent>
               </Select>
-              <p className="text-xs text-gray-400">Son los tipos del programa de alimentación de la finca.</p>
             </div>
             <div className="space-y-1">
               <Label>Proteína bruta (%)</Label>
@@ -182,7 +177,7 @@ export default function CrearTipoAlimentoModal({ open, onClose, fincaId, tipoExi
             </div>
             {verDinero && (
               <div className="space-y-1">
-                <Label>Precio por bulto</Label>
+                <Label>Precio por bulto *</Label>
                 <CurrencyInput placeholder="0" value={form.precio_bulto} onValueChange={v => set('precio_bulto', v)} />
               </div>
             )}

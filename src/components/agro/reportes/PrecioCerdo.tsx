@@ -146,7 +146,6 @@ export default function PrecioCerdo({ fincaId }: { fincaId: string }) {
           <Input placeholder="Enlace del precio" className="h-9 w-56" value={form.enlace} onChange={e => setForm(f => ({ ...f, enlace: e.target.value }))} />
           <Button size="sm" onClick={guardar}>Guardar</Button>
         </div>
-        <p className="text-xs text-gray-500">Se carga a mano cada semana mientras se confirma una fuente automática del precio.</p>
       </div>
     </div>
   )

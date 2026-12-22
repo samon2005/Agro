@@ -257,7 +257,7 @@ export default function RegistrarDiaCerdosModal({ open, onClose, lote, registroE
 
           <DialogFooter>
             <Button type="button" variant="outline" onClick={onClose}>Cancelar</Button>
-            <Button type="submit" disabled={loading} className="bg-orange-600 hover:bg-orange-700 text-white">
+            <Button type="submit" disabled={loading} className="bg-green-700 hover:bg-green-700 text-white">
               {loading ? 'Guardando...' : 'Guardar'}
             </Button>
           </DialogFooter>

@@ -160,10 +160,6 @@ export default function CrearLotePolloModal({ open, onClose, fincaId, onCreated 
       <DialogContent className="max-h-[90vh] max-w-2xl overflow-y-auto">
         <DialogHeader>
           <DialogTitle><Ic n="pollo" /> Llegada de pollitos</DialogTitle>
-          <p className="text-sm text-gray-500">
-            El pollo entra de un día y ahí arranca todo: de dónde vino, cuándo llegó, cuánto costó
-            y con qué peso entró.
-          </p>
         </DialogHeader>
         <form onSubmit={handleSubmit} className="space-y-4 pt-2">
           <div className="grid grid-cols-2 gap-3">
@@ -275,7 +271,7 @@ export default function CrearLotePolloModal({ open, onClose, fincaId, onCreated 
 
           <div className="flex justify-end gap-2 pt-2">
             <Button type="button" variant="outline" onClick={onClose}>Cancelar</Button>
-            <Button type="submit" disabled={saving} className="bg-yellow-600 text-white hover:bg-yellow-700">
+            <Button type="submit" disabled={saving} className="bg-green-700 text-white hover:bg-green-700">
               {saving ? 'Creando...' : separa ? 'Crear los dos lotes' : 'Crear lote'}
             </Button>
           </div>

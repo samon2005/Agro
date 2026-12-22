@@ -19,6 +19,7 @@ import { CONFIG_ESPECIES } from '@/lib/especiesConfig'
 import type { Database } from '@/types/database'
 import { Ic, type NombreIcono } from '@/components/ui/icon'
 import { nombreSeccion } from '@/lib/especies'
+import FranjaSeccion, { BOTON_FRANJA } from '@/components/ui/widgets/FranjaSeccion'
 
 type LotePollo = Database['public']['Tables']['lotes_pollo']['Row']
 type Tab = 'produccion' | 'ambiental' | 'sanitario' | 'ventas' | 'costos' | 'equipos' | 'estadisticas'
@@ -81,11 +82,10 @@ export default function PolloEngordePage() {
     : null
 
   return (
-    <div className="flex-1 overflow-auto p-6 space-y-5">
-      <div>
-        <h1 className="text-2xl md:text-3xl font-medium text-gray-900">{nombreSeccion('pollo_engorde', fincaActual.tipo_produccion)}</h1>
-        <p className="text-sm text-gray-500">{fincaActual.nombre} · Gestión integral de lotes broiler</p>
-      </div>
+    <div className="space-y-5 p-4 md:p-8">
+      <FranjaSeccion corta titulo={nombreSeccion('pollo_engorde', fincaActual.tipo_produccion)} acciones={
+        <button type="button" onClick={() => setModalNuevo(true)} className={BOTON_FRANJA}><Ic n="mas" className="size-4" /> Nuevo lote</button>
+      } />
 
       {/* Selector de lote */}
       <div className="superficie space-y-3 rounded-2xl p-4">
@@ -99,15 +99,11 @@ export default function PolloEngordePage() {
                 <button key={lote.id} onClick={() => setLoteActual(lote)}
                   className={cn('inline-flex h-9 items-center gap-2 rounded-xl px-3.5 text-sm font-medium transition-colors',
                     loteActual?.id === lote.id
-                      ? 'bg-amber-600 text-white shadow-[0_6px_16px_-10px_rgb(0_0_0/40%)]'
+                      ? 'bg-monte text-white shadow-[0_6px_16px_-10px_rgb(0_0_0/40%)]'
                       : 'bg-gray-100 text-gray-700 hover:bg-gray-200/70')}>
                   <Ic n="pollo" /> {lote.nombre}
                 </button>
               ))}
-              <button onClick={() => setModalNuevo(true)}
-                className="inline-flex h-9 items-center gap-1.5 rounded-xl px-3 text-sm font-medium text-amber-700 transition-colors hover:bg-amber-50">
-                <Ic n="mas" className="size-4" /> Nuevo lote
-              </button>
             </>
           )}
         </div>
@@ -128,11 +124,6 @@ export default function PolloEngordePage() {
         <div className="py-16 text-center">
           <p className="text-5xl mb-3"><Ic n="pollo" /></p>
           <p className="text-xl font-semibold text-gray-700 mb-1">Sin lotes activos</p>
-          <p className="text-gray-400 mb-5">Crea tu primer lote de pollos de engorde para comenzar</p>
-          <button onClick={() => setModalNuevo(true)}
-            className="px-6 py-2.5 bg-yellow-500 text-white rounded-lg font-medium hover:bg-yellow-600 transition-colors">
-            + Crear primer lote
-          </button>
         </div>
       )}
 
@@ -143,9 +134,9 @@ export default function PolloEngordePage() {
               <button key={tab.id} onClick={() => setActiveTab(tab.id)}
                 className={cn('inline-flex flex-shrink-0 items-center gap-2 whitespace-nowrap rounded-xl px-3.5 py-2 text-[0.8125rem] font-medium transition-colors',
                   activeTab === tab.id
-                    ? 'bg-amber-50 text-amber-900'
+                    ? 'bg-green-50 text-green-900'
                     : 'text-gray-500 hover:bg-gray-50 hover:text-gray-800')}>
-                <Ic n={tab.icon} className={cn('size-4', activeTab === tab.id ? 'text-amber-600' : 'text-gray-400')} />
+                <Ic n={tab.icon} className={cn('size-4', activeTab === tab.id ? 'text-green-700' : 'text-gray-400')} />
                 {tab.label}
               </button>
             ))}

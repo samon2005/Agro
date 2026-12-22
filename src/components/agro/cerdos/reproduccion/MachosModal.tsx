@@ -10,6 +10,7 @@ import { Label } from '@/components/ui/label'
 import { Ic } from '@/components/ui/icon'
 import type { Database } from '@/types/database'
 import { fijo } from '@/lib/numeros'
+import { Info } from '@/components/ui/info'
 
 type Macho = Database['public']['Tables']['machos_cerdos']['Row']
 
@@ -101,8 +102,7 @@ export default function MachosModal({ open, onClose, fincaId }: { open: boolean;
     <Dialog open={open} onOpenChange={v => !v && onClose()}>
       <DialogContent className="max-h-[90vh] max-w-lg overflow-y-auto">
         <DialogHeader>
-          <DialogTitle className="flex items-center gap-2"><Ic n="cerdo" /> Machos y celadores</DialogTitle>
-          <p className="text-sm text-gray-500">Los celadores detectan el celo en el pasillo; a algunos se les recoge semen. Se eligen al registrar el servicio.</p>
+          <DialogTitle className="flex items-center gap-2"><Ic n="cerdo" /> Machos y celadores <Info className="ml-1">Los celadores detectan el celo en el pasillo; a algunos se les recoge semen. Se eligen al registrar el servicio.</Info></DialogTitle>
         </DialogHeader>
 
         {machos.length > 0 && (
@@ -158,7 +158,7 @@ export default function MachosModal({ open, onClose, fincaId }: { open: boolean;
           </div>
           <div className="flex justify-end gap-2">
             {editando && <Button type="button" variant="ghost" onClick={() => { setEditando(null); setForm(VACIO) }}>Cancelar</Button>}
-            <Button type="submit" disabled={guardando} className="bg-pink-600 text-white hover:bg-pink-700">
+            <Button type="submit" disabled={guardando} className="bg-green-700 text-white hover:bg-green-700">
               {guardando ? 'Guardando…' : editando ? 'Guardar cambios' : 'Agregar macho'}
             </Button>
           </div>

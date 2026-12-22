@@ -13,6 +13,7 @@ import { hoyLocal } from '@/lib/fechas'
 import { todasLasFilas } from '@/lib/todasLasFilas'
 import { cargarLineasReferencia, referenciaParaLinea, LINEAS_PONEDORAS } from '@/lib/referencias'
 import { leerLibroAves, planDeCarga, type Hoja, type LibroLeido } from '@/lib/importarExcelAves'
+import { Info } from '@/components/ui/info'
 
 const mil = (v: number) => v.toLocaleString('es-CO')
 const fecha = (f: string) => new Date(f + 'T00:00:00').toLocaleDateString('es-CO', { day: 'numeric', month: 'short', year: 'numeric' })
@@ -179,11 +180,7 @@ export default function ImportarExcelModal({ open, onClose, fincaId, lotes, galp
     <Dialog open={open} onOpenChange={o => { if (!o) cerrar() }}>
       <DialogContent className="max-h-[90vh] max-w-xl overflow-y-auto">
         <DialogHeader>
-          <DialogTitle><Ic n="diario" /> Importar desde Excel</DialogTitle>
-          <p className="text-sm text-gray-500">
-            El Excel de registro de ponedoras: producción diaria, levante y clasificación por tamaño.
-            Se puede crear el lote con sus datos o sumarlo a uno que ya existe. Nunca reemplaza un día ya registrado.
-          </p>
+          <DialogTitle><Ic n="diario" /> Importar desde Excel <Info className="ml-1">El Excel de registro de ponedoras: producción diaria, levante y clasificación por tamaño. Se puede crear el lote con sus datos o sumarlo a uno que ya existe. Nunca reemplaza un día ya registrado.</Info></DialogTitle>
         </DialogHeader>
 
         <label className="flex cursor-pointer flex-col items-center gap-1 rounded-xl border-2 border-dashed border-gray-200 px-4 py-5 text-center hover:border-green-300 hover:bg-green-50/40">

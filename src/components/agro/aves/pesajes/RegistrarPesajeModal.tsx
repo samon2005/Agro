@@ -13,6 +13,7 @@ import type { Database } from '@/types/database'
 import { resumenPesaje } from '@/lib/engordeCerdos'
 import { fijo } from '@/lib/numeros'
 import { Textarea } from '@/components/ui/textarea'
+import { Info } from '@/components/ui/info'
 
 type Pesaje = Database['public']['Tables']['pesos_lote_aves']['Row']
 
@@ -124,10 +125,7 @@ export default function RegistrarPesajeModal({
     <Dialog open={open} onOpenChange={v => !v && !guardando && onClose()}>
       <DialogContent className="max-w-md">
         <DialogHeader>
-          <DialogTitle>{pesajeExistente ? 'Editar pesaje' : 'Registrar pesaje'}</DialogTitle>
-          <p className="text-sm text-gray-500">
-            Pesa una muestra de aves de distintos puntos del galpón y escribe el peso de cada una.
-          </p>
+          <DialogTitle>{pesajeExistente ? 'Editar pesaje' : 'Registrar pesaje'} <Info className="ml-1">Pesa una muestra de aves de distintos puntos del galpón y escribe el peso de cada una.</Info></DialogTitle>
         </DialogHeader>
         {/* CB-30: hora de inicio y de fin */}
         {open && !pesajeExistente && <LaborEnFormulario fincaId={fincaId} loteId={loteId} labor="pesaje" />}

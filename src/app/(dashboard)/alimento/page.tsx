@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { useFinca } from '@/components/agro/FincaProvider'
-import { useVerDinero } from '@/components/agro/RolProvider'
 import { cn } from '@/lib/utils'
 import FincaPrimero from '@/components/agro/aves/FincaPrimero'
 import EditarFincaModal from '@/components/agro/EditarFincaModal'
@@ -23,7 +22,6 @@ type LoteSimple = { id: string; finca_id: string; nombre: string }
 
 export default function AlimentoPage() {
   const { fincaActual, loading: fincaLoading, refetch } = useFinca()
-  const verDinero = useVerDinero()
   const supabase = createClient()
 
   const especies = (fincaActual?.tipo_produccion ?? []) as EspecieFinca[]
@@ -102,8 +100,7 @@ export default function AlimentoPage() {
 
   const cabeza = (acciones: ReactNode) => (
     <div className="space-y-4">
-      <FranjaSeccion corta titulo="Alimento" acciones={acciones}
-        detalle={`${verDinero ? 'Consumo, bodega y costos' : 'Consumo y bodega'} de ${fincaActual.nombre}`} />
+      <FranjaSeccion corta titulo="Alimento" acciones={acciones} />
       {/* Con una sola especie no hay entre qué elegir: la barra sobra */}
       {!unaSolaEspecie(fincaActual.tipo_produccion) && (
         <div className="superficie flex w-fit max-w-full gap-1 overflow-x-auto rounded-full p-1">
@@ -124,8 +121,8 @@ export default function AlimentoPage() {
       {modalFinca && (
         <EditarFincaModal open onClose={() => { setModalFinca(false); fetchLotes(true) }} finca={fincaActual} onUpdated={refetch} />
       )}
-      {/* En ponedoras la franja la pinta la pestaña, con sus botones */}
-      {!(especieActiva === 'aves_ponedoras' && !loadingLotes && !esperaFinca) && cabeza(null)}
+      {/* La franja la pinta la pestaña, con sus botones */}
+      {(loadingLotes || (especieActiva === 'aves_ponedoras' && esperaFinca)) && cabeza(null)}
 
       {especieActiva === 'aves_ponedoras' && (
         loadingLotes ? (
@@ -141,7 +138,7 @@ export default function AlimentoPage() {
         loadingLotes ? (
           <div className="space-y-3">{[...Array(3)].map((_, i) => <Skeleton key={i} className="h-16 w-full rounded-lg" />)}</div>
         ) : (
-          <TabAlimentoGenerico lotes={lotesCerdos} config={CONFIG_ESPECIES.cerdos} />
+          <TabAlimentoGenerico cabeza={cabeza} lotes={lotesCerdos} config={CONFIG_ESPECIES.cerdos} />
         )
       )}
 
@@ -149,7 +146,7 @@ export default function AlimentoPage() {
         loadingLotes ? (
           <div className="space-y-3">{[...Array(3)].map((_, i) => <Skeleton key={i} className="h-16 w-full rounded-lg" />)}</div>
         ) : (
-          <TabAlimentoGenerico lotes={lotesPollo} config={CONFIG_ESPECIES.pollo_engorde} />
+          <TabAlimentoGenerico cabeza={cabeza} lotes={lotesPollo} config={CONFIG_ESPECIES.pollo_engorde} />
         )
       )}
     </div>

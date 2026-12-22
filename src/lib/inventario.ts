@@ -106,6 +106,33 @@ function diasEntre(desde: string, hasta: string): number {
   )
 }
 
+/**
+ * Junta los registros seguidos del mismo galpón que comieron lo mismo:
+ * «115 kg al día, del 1 al 30» en vez de treinta renglones iguales.
+ * Recibe los registros de cualquier orden y los devuelve del más nuevo al más viejo.
+ */
+export function agruparConsumos<T extends { fecha: string; lote_id?: string; alimento_kg: number | string; tipo_alimento_id: string | null; consumo_hasta?: string | null }>(
+  registros: T[],
+): { clave: string; desde: string; hasta: string; rige: string | null; registros: T[] }[] {
+  const abiertos = new Map<string, { clave: string; desde: string; hasta: string; rige: string | null; registros: T[] }>()
+  const grupos: { clave: string; desde: string; hasta: string; rige: string | null; registros: T[] }[] = []
+  for (const r of [...registros].sort((a, b) => a.fecha.localeCompare(b.fecha))) {
+    const lote = r.lote_id ?? ''
+    const actual = abiertos.get(lote)
+    const previo = actual?.registros[0]
+    if (actual && previo && previo.tipo_alimento_id === r.tipo_alimento_id && Math.abs(Number(previo.alimento_kg) - Number(r.alimento_kg)) < 0.05) {
+      actual.registros.unshift(r)
+      actual.hasta = r.fecha
+      actual.rige = r.consumo_hasta ?? actual.rige
+      continue
+    }
+    const nuevo = { clave: `${lote}-${r.fecha}`, desde: r.fecha, hasta: r.fecha, rige: r.consumo_hasta ?? null, registros: [r] }
+    abiertos.set(lote, nuevo)
+    grupos.push(nuevo)
+  }
+  return grupos.sort((a, b) => b.hasta.localeCompare(a.hasta))
+}
+
 /** Un tramo de consumo de un galpón, con el alimento que se comió. */
 export interface TramoConsumoFinca extends TramoConsumo {
   loteId: string

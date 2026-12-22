@@ -15,6 +15,7 @@ import { NOMBRE_ROL } from '@/lib/roles'
 import { textoHorario } from '@/lib/desempeno'
 import DiasTurno from './DiasTurno'
 import MiDesempeno from './MiDesempeno'
+import FranjaSeccion from '@/components/ui/widgets/FranjaSeccion'
 
 type Perfil = { full_name: string | null; cargo: string | null; pago_monto: number | null; pago_periodo: string | null; tipo_contrato: string | null; fecha_inicio_contrato: string | null; fecha_fin_contrato: string | null }
 type Turno = { id: string; fecha: string; hora_inicio: string; hora_fin: string | null; area: string | null; dias_semana: number[] | null }
@@ -67,38 +68,36 @@ export default function MiPerfilOperario({ fincaId }: Props) {
 
   useEffect(() => { fetchAll() }, [fetchAll])
 
+  const tienePago = !!perfil?.pago_monto
+
   if (loading) return <div className="p-8 space-y-4"><Skeleton className="h-24 rounded-xl" /><Skeleton className="h-48 rounded-xl" /></div>
 
   return (
-    <div className="p-8 space-y-6">
-      <div>
-        <h2 className="text-2xl font-bold text-gray-900 flex items-center gap-2"><span><Ic n="operario" /></span> Mi Perfil</h2>
-        <p className="text-gray-500 mt-1">Tu progreso, tu nómina, tus turnos y tus tareas</p>
-      </div>
+    <div className="space-y-6 p-4 md:p-8">
+      <FranjaSeccion corta titulo="Mi perfil" />
 
       <Card className="border-green-200 bg-green-50">
         <CardContent className="p-4 grid grid-cols-2 md:grid-cols-4 gap-3">
           <div><p className="text-xs text-green-700">Nombre</p><p className="font-semibold text-green-900">{perfil?.full_name ?? '—'}</p></div>
           <div><p className="text-xs text-green-700">Rol en la finca</p><p className="font-semibold text-green-900">{nombreCategoria ?? NOMBRE_ROL[rol]}</p></div>
-          <div>
+          {tienePago && <div>
             <p className="text-xs text-green-700">Pago</p>
             <p className="font-semibold text-green-900">
               {perfil?.pago_monto ? `${cop(perfil.pago_monto)} (${PERIODO_LABEL[perfil.pago_periodo ?? ''] ?? perfil?.pago_periodo})` : 'No definido'}
             </p>
-          </div>
+          </div>}
           {/* CB-89: desde cuándo trabaja en la finca */}
-          <div><p className="text-xs text-green-700">Inicio del trabajo</p><p className="font-semibold text-green-900">{perfil?.fecha_inicio_contrato ? fmt(perfil.fecha_inicio_contrato) : 'No anotado'}</p></div>
+          {perfil?.fecha_inicio_contrato && <div><p className="text-xs text-green-700">Inicio del trabajo</p><p className="font-semibold text-green-900">{fmt(perfil.fecha_inicio_contrato)}</p></div>}
         </CardContent>
       </Card>
 
-      {userId && <MiDesempeno fincaId={fincaId} userId={userId} />}
+      {/* El Dueño y quien no tiene turnos ni pago no ven nómina, estrellas ni turnos vacíos */}
+      {userId && (tienePago || turnos.length > 0) && <MiDesempeno fincaId={fincaId} userId={userId} />}
 
+      {turnos.length > 0 && (
       <Card>
         <CardHeader className="pb-2"><CardTitle className="text-sm font-semibold text-gray-700"><Ic n="reloj" /> Mi calendario de turnos</CardTitle></CardHeader>
         <CardContent className="p-0">
-          {turnos.length === 0 ? (
-            <div className="py-10 text-center text-gray-400"><p className="text-3xl mb-2"><Ic n="reloj" /></p><p>Sin turnos asignados</p></div>
-          ) : (
             <Table>
               <TableHeader><TableRow><TableHead>Días</TableHead><TableHead>Horario</TableHead></TableRow></TableHeader>
               <TableBody>
@@ -113,9 +112,9 @@ export default function MiPerfilOperario({ fincaId }: Props) {
                 ))}
               </TableBody>
             </Table>
-          )}
         </CardContent>
       </Card>
+      )}
 
       <div className="space-y-2">
         <p className="text-sm font-semibold text-gray-700"><Ic n="diario" /> Mis tareas</p>

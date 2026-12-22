@@ -11,6 +11,7 @@ import { rentabilidadLevante, type VentaLote } from '@/lib/rentabilidadLevante'
 import type { FilaSemana } from '@/lib/resumenSemanal'
 import type { MetasLote } from '@/lib/registroAves'
 import type { Database } from '@/types/database'
+import { Info } from '@/components/ui/info'
 
 type LoteAves = Database['public']['Tables']['lotes_aves']['Row']
 
@@ -51,10 +52,7 @@ export default function RentabilidadLevante({ lote, filas, costos, datos }: {
   return (
     <div className="space-y-5">
       <div>
-        <h2 className="text-lg font-semibold text-gray-800">Rentabilidad del levante</h2>
-        <p className="text-sm text-gray-500">
-          Lo que cuesta levantar cada polla (compra, alimento, sanidad, mano de obra y gastos de la finca) contra lo que pagan por ella.
-        </p>
+        <h2 className="text-lg font-semibold text-gray-800">Rentabilidad del levante <Info className="ml-1">Lo que cuesta levantar cada polla (compra, alimento, sanidad, mano de obra y gastos de la finca) contra lo que pagan por ella.</Info></h2>
       </div>
 
       {(kgSinPrecio > 0 || r.precioPorPolla == null) && (
@@ -93,8 +91,7 @@ export default function RentabilidadLevante({ lote, filas, costos, datos }: {
 
       <Card>
         <CardHeader className="pb-2">
-          <CardTitle className="text-sm font-semibold text-gray-700">Costo semana a semana</CardTitle>
-          <p className="text-xs text-gray-400">Lo que se va invirtiendo y lo que va costando cada ave viva. Mientras falten días para la venta, el costo sigue subiendo.</p>
+          <CardTitle className="text-sm font-semibold text-gray-700">Costo semana a semana <Info className="ml-1">Lo que se va invirtiendo y lo que va costando cada ave viva. Mientras falten días para la venta, el costo sigue subiendo.</Info></CardTitle>
         </CardHeader>
         <CardContent className="p-0">
           {visibles.length === 0 ? (

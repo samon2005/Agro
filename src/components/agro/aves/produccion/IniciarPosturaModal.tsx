@@ -126,9 +126,6 @@ export default function IniciarPosturaModal({ open, onClose, nombreGalpon, avesA
       <DialogContent className="max-w-md">
         <DialogHeader>
           <DialogTitle><Ic n="huevo" /> Inicio de postura · {nombreGalpon}</DialogTitle>
-          <p className="text-sm text-gray-500">
-            Las pollas pasan a producción. Configura la postura del lote; después se piden los horarios de recolección.
-          </p>
         </DialogHeader>
         <form onSubmit={confirmar} className="space-y-4">
           <div className="grid grid-cols-2 gap-4">

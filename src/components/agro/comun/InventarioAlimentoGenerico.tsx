@@ -21,6 +21,7 @@ import type { TipoAlimentoGenerico } from './CrearTipoAlimentoGenericoModal'
 import { fijo } from '@/lib/numeros'
 import { avisoGeneral } from '@/lib/comparacionPrecios'
 import { useVerDinero } from '@/components/agro/RolProvider'
+import { Info } from '@/components/ui/info'
 
 type Entrada = Database['public']['Tables']['entradas_alimento_lote']['Row']
 
@@ -46,6 +47,8 @@ interface Props {
   /** Kg que come el lote al día, para decir cuántos días alcanza */
   consumoDiarioKg: number
   puedeVerCostos: boolean
+  pideEntrada?: boolean
+  onEntradaAbierta?: () => void
 }
 
 function fmt(d: string) {
@@ -74,7 +77,7 @@ function formVacio(tipoId: string | null) {
  * entra y el stock se calcula solo restando lo que se ha consumido día a día.
  */
 export default function InventarioAlimentoGenerico({
-  loteId, fincaId, config, tiposAlimento, alimentoActivoId, consumoDiarioKg, puedeVerCostos,
+  loteId, fincaId, config, tiposAlimento, alimentoActivoId, consumoDiarioKg, puedeVerCostos, pideEntrada, onEntradaAbierta,
 }: Props) {
   const supabase = createClient()
   const verDinero = useVerDinero()
@@ -140,6 +143,14 @@ export default function InventarioAlimentoGenerico({
       : formVacio(alimentoActivoId))
     setModal(true)
   }
+
+  // «+ Entrada» está arriba, en la franja de la página
+  useEffect(() => {
+    if (!pideEntrada) return
+    abrir(null)
+    onEntradaAbierta?.()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pideEntrada])
 
   async function guardar(e: React.FormEvent) {
     e.preventDefault()
@@ -246,19 +257,12 @@ export default function InventarioAlimentoGenerico({
           Este lote todavía no tiene alimento en uso. Registra su consumo y aquí aparecerá su stock.
         </div>
       )}
-      <p className="-mt-1 text-xs text-gray-400">
-        El stock se calcula solo: bultos que entraron menos lo que se consumió día a día, según lo registrado.
-      </p>
 
       <Card>
         <CardHeader className="flex flex-row items-center justify-between pb-3">
           <div>
-            <CardTitle>Entradas de {stockActivo ? stockActivo.nombre : 'alimento'}</CardTitle>
-            <p className="text-xs text-gray-500">Cada entrada suma al stock y queda registrada como costo en Finanzas.</p>
+            <CardTitle>Entradas de {stockActivo ? stockActivo.nombre : 'alimento'} <Info className="ml-1">Cada entrada suma al stock y queda como costo en Finanzas.</Info></CardTitle>
           </div>
-          <Button size="sm" disabled={tiposAlimento.length === 0} onClick={() => abrir(null)}>
-            <Ic n="mas" /> Registrar entrada
-          </Button>
         </CardHeader>
         <CardContent className="p-0">
           {loading ? (
@@ -327,7 +331,6 @@ export default function InventarioAlimentoGenerico({
         <DialogContent className="max-w-md">
           <DialogHeader>
             <DialogTitle>{editar ? 'Editar entrada' : 'Registrar entrada de alimento'}</DialogTitle>
-            <p className="text-sm text-gray-500">Lo que entra a la bodega. Suma al stock y queda como costo.</p>
           </DialogHeader>
           <form onSubmit={guardar} className="space-y-4">
             <div className="space-y-1">

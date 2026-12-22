@@ -78,7 +78,7 @@ export default function VacunarDesdeInventarioModal({ open, onClose, fincaId, va
           <p className="text-xs text-gray-500">Se abre el registro de la vacunación con la vacuna ya puesta. Al guardarlo, el stock baja solo.</p>
           <div className="flex gap-2">
             <Button variant="outline" className="flex-1" onClick={onClose}>Cancelar</Button>
-            <Button className="flex-1 bg-purple-700 text-white hover:bg-purple-800" disabled={!lote} onClick={() => setFormulario(true)}>Continuar</Button>
+            <Button className="flex-1 bg-green-700 text-white hover:bg-green-800" disabled={!lote} onClick={() => setFormulario(true)}>Continuar</Button>
           </div>
         </div>
       </DialogContent>

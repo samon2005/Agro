@@ -10,16 +10,17 @@ import type { UnidadEdad } from '@/lib/referencias'
  * 3 días, unas pollas levantadas de 16 semanas. La base guarda la fecha de
  * nacimiento, así que la edad sigue avanzando sola.
  */
-export default function EdadAlLlegarInput({ valor, unidad, onChange, ayuda, placeholder }: {
+export default function EdadAlLlegarInput({ valor, unidad, onChange, ayuda, placeholder, obligatoria }: {
   valor: string
   unidad: UnidadEdad
   onChange: (valor: string, unidad: UnidadEdad) => void
   ayuda?: string
   placeholder?: string
+  obligatoria?: boolean
 }) {
   return (
     <div className="space-y-1">
-      <Label>Edad al llegar</Label>
+      <Label>Edad al llegar{obligatoria && ' *'}</Label>
       <div className="flex gap-1.5">
         <Input
           type="number" min="0" step={unidad === 'dias' ? '1' : '0.1'}

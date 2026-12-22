@@ -215,7 +215,7 @@ function Fila({ cerda, estado, tono, pct, nota, accion, onVer }: {
       </div>
       {accion && (
         <button type="button" onClick={accion.onClick}
-          className="shrink-0 rounded-full bg-pink-600 px-3 py-1 text-xs font-medium text-white hover:bg-pink-700">
+          className="shrink-0 rounded-full bg-green-700 px-3 py-1 text-xs font-medium text-white hover:bg-green-700">
           {accion.texto}
         </button>
       )}

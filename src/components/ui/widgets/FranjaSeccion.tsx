@@ -1,5 +1,9 @@
 import type { ReactNode } from 'react'
-import { PildoraRegistro } from '@/components/agro/registro/RegistroGuiadoBarra'
+
+/** El botón principal de la sección, sobre la franja: uno solo por página */
+export const BOTON_FRANJA = 'inline-flex h-11 items-center gap-2 rounded-full bg-yema-400 px-5 text-sm font-semibold text-tinta shadow-lg shadow-black/20 transition-colors hover:bg-yema-300 disabled:opacity-50'
+/** Los demás botones de la franja, de vidrio */
+export const BOTON_FRANJA_2 = 'inline-flex h-11 items-center gap-2 rounded-full bg-white/10 px-5 text-sm font-semibold text-white ring-1 ring-white/25 transition-colors hover:bg-white/20 disabled:opacity-50'
 
 /**
  * La cabeza de una sección, con la estética del Resumen: la franja verde de lado
@@ -20,7 +24,6 @@ export default function FranjaSeccion({ titulo, detalle, acciones, corta }: {
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src="/marca/engranja-simbolo-sobre-monte.svg" alt="" className="absolute right-0 -bottom-20 size-64 opacity-[0.13] motion-safe:animate-[spin_24s_linear_infinite] md:right-40 md:size-72" />
       </div>
-      <PildoraRegistro enFranja className="mb-5" />
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="min-w-0">
           <h1 className="text-3xl font-bold tracking-tight text-white md:text-[2.5rem] md:leading-tight">{titulo}</h1>

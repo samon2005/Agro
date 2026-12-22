@@ -10,6 +10,7 @@ import { Label } from '@/components/ui/label'
 import { Ic } from '@/components/ui/icon'
 import type { Database } from '@/types/database'
 import { hoyLocal } from '@/lib/fechas'
+import { Info } from '@/components/ui/info'
 
 type LoteCerdos = Database['public']['Tables']['lotes_cerdos']['Row']
 
@@ -149,11 +150,7 @@ export default function ClasificarPorPesoModal({ open, onClose, lote, onCreated 
     <Dialog open={open} onOpenChange={v => !v && onClose()}>
       <DialogContent className="max-h-[90vh] max-w-2xl overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>Clasificar por peso y separar en lotes</DialogTitle>
-          <p className="text-sm text-gray-500">
-            Al salir del precebo los cerdos se separan por tamaño: cada grupo se va a su propio
-            lote porque comen distinto y no engordan igual.
-          </p>
+          <DialogTitle>Clasificar por peso y separar en lotes <Info className="ml-1">Al salir del precebo los cerdos se separan por tamaño: cada grupo se va a su propio lote porque comen distinto y no engordan igual.</Info></DialogTitle>
         </DialogHeader>
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="grid grid-cols-2 gap-4">

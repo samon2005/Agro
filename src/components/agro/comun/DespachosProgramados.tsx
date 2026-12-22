@@ -17,6 +17,7 @@ import { hoyLocal } from '@/lib/fechas'
 import { diasHasta } from '@/lib/crecimiento'
 import type { Database } from '@/types/database'
 import type { EspecieFinca } from '@/lib/especies'
+import { fijo } from '@/lib/numeros'
 
 type Despacho = Database['public']['Tables']['despachos_programados']['Row']
 
@@ -210,7 +211,7 @@ export default function DespachosProgramados({
                       </TableCell>
                       <TableCell className="py-2 text-right text-sm font-semibold">{d.cantidad}</TableCell>
                       <TableCell className="py-2 text-right text-sm">
-                        {d.peso_estimado_kg != null ? `${Number(d.peso_estimado_kg).toFixed(1)} kg` : '—'}
+                        {d.peso_estimado_kg != null ? `${fijo(Number(d.peso_estimado_kg), 1)} kg` : '—'}
                       </TableCell>
                       <TableCell className="py-2 text-sm text-gray-600">
                         {d.cliente ?? '—'}
@@ -255,9 +256,6 @@ export default function DespachosProgramados({
         <DialogContent className="max-w-lg">
           <DialogHeader>
             <DialogTitle>{editar ? 'Editar despacho' : 'Programar despacho'}</DialogTitle>
-            <p className="text-sm text-gray-500">
-              El despacho se programa antes; la venta se registra el día que los animales salen.
-            </p>
           </DialogHeader>
           <form onSubmit={guardar} className="space-y-4">
             <div className="grid grid-cols-2 gap-4">

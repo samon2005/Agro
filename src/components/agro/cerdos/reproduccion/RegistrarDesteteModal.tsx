@@ -450,7 +450,7 @@ export default function RegistrarDesteteModal({ open, onClose, lote, hembras, pa
 
           <DialogFooter>
             <Button type="button" variant="outline" disabled={loading} onClick={onClose}>Cancelar</Button>
-            <Button type="submit" disabled={loading} className="bg-pink-600 text-white hover:bg-pink-700">
+            <Button type="submit" disabled={loading} className="bg-green-700 text-white hover:bg-green-700">
               {loading ? 'Guardando...' : 'Registrar destete'}
             </Button>
           </DialogFooter>

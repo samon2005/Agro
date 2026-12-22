@@ -261,7 +261,7 @@ export default function TabSanitarioCerdos({ loteActual }: Props) {
               )}
               <div className="col-span-2 md:col-span-3 flex gap-2">
                 <Input placeholder="Observaciones..." value={formDesp.observaciones} onChange={e => setFormDesp(p => ({ ...p, observaciones: e.target.value }))} />
-                <Button type="submit" disabled={savingDesp} className="shrink-0 bg-purple-600 hover:bg-purple-700 text-white">{savingDesp ? '...' : 'Guardar'}</Button>
+                <Button type="submit" disabled={savingDesp} className="shrink-0 bg-green-700 hover:bg-green-700 text-white">{savingDesp ? '...' : 'Guardar'}</Button>
                 <Button type="button" variant="outline" onClick={() => setShowFormDesp(false)}>Cancelar</Button>
               </div>
             </form>

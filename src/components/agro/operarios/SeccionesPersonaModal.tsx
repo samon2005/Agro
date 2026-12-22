@@ -7,12 +7,13 @@ import { dbGenerico } from '@/lib/especiesConfig'
 import { SECCIONES_ROL, type RolFinca, type Seccion } from '@/lib/roles'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
+import { Info } from '@/components/ui/info'
 
 /** Lo que el administrador puede prender o apagar a cada persona */
 export const SECCIONES_PERSONA: { v: Seccion; t: string; d: string }[] = [
   { v: 'resumen', t: 'Resumen', d: 'El tablero de la finca' },
   { v: 'galpones', t: 'Galpones y naves', d: 'El día a día de los animales' },
-  { v: 'huevos', t: 'Huevos de la finca', d: 'La bodega de huevos' },
+  { v: 'huevos', t: 'Huevos', d: 'La bodega de huevos' },
   { v: 'alimento', t: 'Alimento', d: 'Alimentos, consumos y programa' },
   { v: 'inventario', t: 'Inventario', d: 'Fármacos, insumos y equipos' },
   { v: 'sanidad', t: 'Calendario', d: 'Lo programado y lo hecho' },
@@ -49,8 +50,7 @@ export default function SeccionesPersonaModal({ fincaId, persona, onClose, onGua
   return (
     <Dialog open onOpenChange={v => !v && onClose()}>
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
-        <DialogHeader><DialogTitle>¿Dónde trabaja {persona.full_name ?? 'esta persona'}?</DialogTitle></DialogHeader>
-        <p className="text-sm text-gray-500">Prende las secciones que va a ver. Finanzas, Ventas y Nómina muestran plata.</p>
+        <DialogHeader><DialogTitle>¿Dónde trabaja {persona.full_name ?? 'esta persona'}? <Info className="ml-1">Prende las secciones que va a ver. Finanzas, Ventas y Nómina muestran plata.</Info></DialogTitle></DialogHeader>
         <div className="grid gap-2 sm:grid-cols-2">
           {SECCIONES_PERSONA.map(s => {
             const si = marcadas.has(s.v)

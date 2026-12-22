@@ -9,6 +9,7 @@ import { cop, preciosDeFinca, type PreciosHuevo } from '@/lib/huevos'
 import { cargarSemanasLote } from '@/lib/useResumenSemanal'
 import { cargarDatosCostos, costosDeLote, ultimaSemanaPostura, type CostoSemana } from '@/lib/costoHuevo'
 import type { Database } from '@/types/database'
+import { Info } from '@/components/ui/info'
 
 type LoteAves = Database['public']['Tables']['lotes_aves']['Row']
 
@@ -48,11 +49,7 @@ export default function CostoHuevoGalpones({ finca }: {
   return (
     <Card className="entra-en-fila rounded-3xl pt-5">
       <CardHeader className="pb-2">
-        <CardTitle className="text-lg font-bold text-tinta">Costo por huevo de cada galpón</CardTitle>
-        <p className="text-xs text-gray-400">
-          Última semana completa de postura: alimento consumido, costos del galpón, su parte de los de la finca y la inversión en
-          las aves repartida. El detalle está en la pestaña Rentabilidad de cada galpón.
-        </p>
+        <CardTitle className="text-lg font-bold text-tinta">Costo por huevo de cada galpón <Info className="ml-1">Última semana completa de postura: alimento consumido, costos del galpón, su parte de los de la finca y la inversión en las aves repartida. El detalle está en la pestaña Rentabilidad de cada galpón.</Info></CardTitle>
       </CardHeader>
       <CardContent className="p-0">
         {lista == null ? (

@@ -14,6 +14,7 @@ import ComparadorLineas from '@/components/agro/reportes/ComparadorLineas'
 import PrecioCerdo from '@/components/agro/reportes/PrecioCerdo'
 import AvisoImportados from '@/components/agro/comun/AvisoImportados'
 import { ESPECIES_FINCA, especiesDeFinca, nombreSeccion, type EspecieFinca } from '@/lib/especies'
+import FranjaSeccion from '@/components/ui/widgets/FranjaSeccion'
 
 /**
  * Reportes de toda la finca: una pestaña con todo junto y una por cada especie
@@ -32,12 +33,7 @@ export default function ReportesPage() {
   if (fincaActual.sin_registro_ventas) {
     return (
       <div className="space-y-5 p-4 md:p-8">
-        <div>
-          <h1 className="text-2xl md:text-3xl font-medium text-gray-900">Análisis de producción</h1>
-          <p className="text-sm text-gray-500">
-            {fincaActual.nombre} · datos viejos cargados de Excel, sin ventas: postura, tamaños, mortalidad y alimento de cada lote
-          </p>
-        </div>
+        <FranjaSeccion corta titulo="Análisis de producción" detalle="Datos viejos cargados de Excel, sin ventas" />
         <AnalisisProduccion key={fincaActual.id} fincaId={fincaActual.id} />
       </div>
     )
@@ -59,10 +55,7 @@ export default function ReportesPage() {
 
   return (
     <div className="space-y-5 p-4 md:p-8">
-      <div>
-        <h1 className="text-2xl md:text-3xl font-medium text-gray-900">Reportes</h1>
-        <p className="text-sm text-gray-500">{fincaActual.nombre} · cómo va la finca en el tiempo: producción, mortalidad, alimento, enfermedades y dinero</p>
-      </div>
+      <FranjaSeccion corta titulo="Reportes" />
       {especies.length > 0 && (
         <div className="superficie inline-flex max-w-full gap-1 overflow-x-auto rounded-2xl p-1.5 [scrollbar-width:none]">
           {pestanas.map(p => (
@@ -81,10 +74,7 @@ export default function ReportesPage() {
       ) : actual === 'lineas' ? (
         <ComparadorLineas key={fincaActual.id} fincaId={fincaActual.id} />
       ) : actual === 'historia' ? (
-        <div className="space-y-4">
-          <p className="text-sm text-gray-500">Todo lo registrado en los galpones, desde el primer lote: cada mes, cada lote y frente a la guía de la línea.</p>
           <AnalisisFinca key={fincaActual.id} fincaId={fincaActual.id} />
-        </div>
       ) : !verDinero ? (
         <p className="text-sm text-gray-500">Sin reportes de producción para esta finca todavía.</p>
       ) : <TableroReportes

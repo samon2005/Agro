@@ -155,7 +155,7 @@ export default function TabProduccionPollo({ loteActual, onLoteUpdated }: Props)
   let uniformidad: string | null = null
   if (ultimoPeso?.peso_minimo && ultimoPeso?.peso_maximo) {
     const cv = ((ultimoPeso.peso_maximo - ultimoPeso.peso_minimo) / ultimoPeso.peso_promedio) * 100
-    uniformidad = cv < 20 ? `Uniforme (CV ${cv.toFixed(1)}%)` : `Heterogéneo (CV ${cv.toFixed(1)}%)`
+    uniformidad = cv < 20 ? `Uniforme (CV ${fijo(cv, 1)} %)` : `Heterogéneo (CV ${fijo(cv, 1)} %)`
   }
 
   function fmt(d: string) { return new Date(d + 'T00:00:00').toLocaleDateString('es-CO', { day: '2-digit', month: 'short' }) }
@@ -171,7 +171,7 @@ export default function TabProduccionPollo({ loteActual, onLoteUpdated }: Props)
           <Button onClick={() => { setShowPeso(v => !v); setShowDiario(false) }} variant="outline" className="text-sm border-yellow-400 text-yellow-700 hover:bg-yellow-50">
             {showPeso ? 'Cerrar' : 'Registrar pesaje'}
           </Button>
-          <Button onClick={() => { setShowDiario(v => !v); setShowPeso(false) }} className="bg-yellow-600 hover:bg-yellow-700 text-white text-sm">
+          <Button onClick={() => { setShowDiario(v => !v); setShowPeso(false) }} className="bg-green-700 hover:bg-green-700 text-white text-sm">
             {showDiario ? 'Cerrar' : '+ Producción diaria'}
           </Button>
         </div>
@@ -252,7 +252,7 @@ export default function TabProduccionPollo({ loteActual, onLoteUpdated }: Props)
               )}
               <div className="space-y-1"><Label className="text-xs">Observaciones</Label><Input value={formDiario.observaciones} onChange={e => setFormDiario(p => ({ ...p, observaciones: e.target.value }))} /></div>
               <div className="col-span-2 md:col-span-3 flex justify-end">
-                <Button type="submit" disabled={saving} className="bg-yellow-600 hover:bg-yellow-700 text-white">{saving ? 'Guardando...' : 'Guardar'}</Button>
+                <Button type="submit" disabled={saving} className="bg-green-700 hover:bg-green-700 text-white">{saving ? 'Guardando...' : 'Guardar'}</Button>
               </div>
             </form>
           </CardContent>
@@ -286,7 +286,7 @@ export default function TabProduccionPollo({ loteActual, onLoteUpdated }: Props)
               </div>
               <div className="space-y-1"><Label className="text-xs">Observaciones</Label><Input value={formPeso.observaciones} onChange={e => setFormPeso(p => ({ ...p, observaciones: e.target.value }))} /></div>
               <div className="col-span-2 md:col-span-4 flex justify-end">
-                <Button type="submit" disabled={saving} className="bg-blue-700 hover:bg-blue-800 text-white">{saving ? 'Guardando...' : 'Registrar pesaje'}</Button>
+                <Button type="submit" disabled={saving} className="bg-green-700 hover:bg-green-800 text-white">{saving ? 'Guardando...' : 'Registrar pesaje'}</Button>
               </div>
             </form>
           </CardContent>
@@ -345,8 +345,8 @@ export default function TabProduccionPollo({ loteActual, onLoteUpdated }: Props)
                   {produccion.map(r => (
                     <TableRow key={r.id} className={r.muertes > 5 ? 'bg-red-50' : ''}>
                       <TableCell className="text-sm">{fmt(r.fecha)}</TableCell>
-                      <TableCell className="text-right font-semibold text-sm">{Number(r.alimento_kg).toFixed(1)}</TableCell>
-                      <TableCell className="text-right text-sm text-gray-500">{r.agua_litros ? Number(r.agua_litros).toFixed(0) : '—'}</TableCell>
+                      <TableCell className="text-right font-semibold text-sm">{fijo(Number(r.alimento_kg), 1)}</TableCell>
+                      <TableCell className="text-right text-sm text-gray-500">{r.agua_litros ? fijo(Number(r.agua_litros), 0) : '—'}</TableCell>
                       <TableCell className={`text-right text-sm ${r.muertes > 0 ? 'text-red-600 font-semibold' : 'text-gray-400'}`}>{r.muertes}</TableCell>
                       <TableCell className="text-sm text-gray-500">{r.causa_muerte ?? '—'}</TableCell>
                     </TableRow>

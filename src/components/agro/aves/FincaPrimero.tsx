@@ -19,7 +19,7 @@ export default function FincaPrimero({ faltaUbicacion, faltanGalpones, onEditarF
       </p>
       {configurarFinca && (
         <button type="button" onClick={onEditarFinca} className="mt-5 inline-flex items-center gap-1.5 rounded-lg bg-green-700 px-6 py-2.5 font-medium text-white transition-colors hover:bg-green-800">
-          <Ic n="ajustes" className="size-4" /> Datos de la finca
+          <Ic n="ajustes" className="size-4" /> Editar finca
         </button>
       )}
     </div>

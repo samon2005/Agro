@@ -12,6 +12,7 @@ import ResumenHistorico from '@/components/agro/resumen/ResumenHistorico'
 import ResumenFincasAdmin from '@/components/agro/admin/ResumenFincasAdmin'
 import { useEsAdmin } from '@/components/agro/RolProvider'
 import { Badge } from '@/components/ui/badge'
+import FranjaSeccion from '@/components/ui/widgets/FranjaSeccion'
 import { Skeleton } from '@/components/ui/skeleton'
 import { EVENTO_DATOS_FINCA } from '@/components/agro/BarraSuperior'
 
@@ -29,7 +30,7 @@ export default function DashboardPage() {
     })
   }, [])
 
-  // «Datos de la finca» del menú de la cuenta abre aquí la ventana (ahí mismo está eliminar la finca)
+  // «Editar finca» del menú de la cuenta abre aquí la ventana (ahí mismo está eliminar la finca)
   useEffect(() => {
     if (!fincaActual) return
     const abrir = () => setFincaAEditar(fincaActual)
@@ -70,10 +71,9 @@ export default function DashboardPage() {
               <AvisoImportados fincaId={fincaActual.id} />
             </>}
             onEditarFinca={() => setFincaAEditar(fincaActual)}
-            onEditarOtra={f => setFincaAEditar(f)}
           />
         </>) : fincaActual ? (<>
-          <h1 className="mb-5 text-2xl text-gray-900 md:text-3xl">Bienvenido, {userName}</h1>
+          <FranjaSeccion corta titulo={`Hola, ${userName}`} />
           <RegistroGuiado key={fincaActual.id} onEditarFinca={() => setFincaAEditar(fincaActual)} />
           <ResumenHistorico fincaId={fincaActual.id} />
         </>) : (

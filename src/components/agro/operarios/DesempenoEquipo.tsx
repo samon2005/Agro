@@ -18,6 +18,7 @@ import { BarraExportar } from '@/components/ui/barra-exportar'
 import { cn } from '@/lib/utils'
 import LaboresRegistradas, { useLabores } from '@/components/agro/labores/LaboresRegistradas'
 import { LABORES, horaDe, promediosLabores } from '@/lib/labores'
+import { Info } from '@/components/ui/info'
 
 type Operario = {
   id: string
@@ -263,12 +264,7 @@ export default function DesempenoEquipo({ fincaId, fincaNombre, operarios }: { f
       {!verPago && <LaboresRegistradas labores={labores} />}
 
       {verPago && (
-        <p className="text-xs text-gray-500">
-          Es un estimado por lo trabajado del {desde} al {hasta}: los sueldos fijos van por los días del periodo, el jornal por los días con turno,
-          el pago por hora con las horas de los turnos y el pago por tarea con las tareas hechas. No incluye prestaciones, aportes a salud y
-          pensión, horas extra ni recargos: eso lo liquida el contador con los valores de ley del año. Los pagos se anotan para este mismo periodo;
-          sale &quot;Pago atrasado&quot; cuando el periodo ya terminó y quedó saldo. Cada pago lleva el día en que se hizo y entra a Finanzas como Mano de obra en esa fecha.
-        </p>
+        <p className="text-xs text-gray-500">Estimado del {desde} al {hasta} <Info className="ml-1">Los sueldos fijos van por los días del periodo, el jornal por los días con turno, el pago por hora con las horas de los turnos y el pago por tarea con las tareas hechas. No incluye prestaciones, aportes a salud y pensión, horas extra ni recargos: eso lo liquida el contador con los valores de ley del año. Los pagos se anotan para este mismo periodo; sale &quot;Pago atrasado&quot; cuando el periodo ya terminó y quedó saldo. Cada pago lleva el día en que se hizo y entra a Finanzas como Mano de obra en esa fecha.</Info></p>
       )}
 
       {!cargando && filas.length > 0 && (

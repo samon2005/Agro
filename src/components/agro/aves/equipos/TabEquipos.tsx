@@ -134,8 +134,6 @@ export default function TabEquipos({ loteActual }: Props) {
         <div className="py-12 text-center">
           <p className="text-4xl mb-2"><Ic n="ajustes" /></p>
           <p className="text-gray-600 font-medium">Sin equipos registrados</p>
-          <p className="text-sm text-gray-400 mb-4">Registra los equipos del galpón para hacer seguimiento</p>
-          <Button onClick={() => setModalCrear(true)} className="bg-green-700 hover:bg-green-800 text-white">+ Registrar equipo</Button>
         </div>
       ) : categoriaSeleccionada == null ? (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
@@ -240,22 +238,6 @@ export default function TabEquipos({ loteActual }: Props) {
         </div>
       )}
 
-      {/* IoT Placeholder */}
-      <Card className="border-dashed border-gray-300 bg-gray-50">
-        <CardContent className="p-5 text-center space-y-2">
-          <p className="text-2xl"><Ic n="robot" /></p>
-          <p className="font-semibold text-gray-600">Automatización y Alertas IoT — Próximamente</p>
-          <p className="text-sm text-gray-400">
-            Conecta PLCs y relés inteligentes para monitoreo automático.<br/>
-            Reglas configurables: <em>IF temperatura &gt; 30°C AND postura &lt; 70% → Notificar veterinario</em>
-          </p>
-          <div className="flex justify-center gap-2 mt-2">
-            <Badge variant="outline">Planned v2.0</Badge>
-            <Badge variant="outline">MQTT / Modbus</Badge>
-            <Badge variant="outline">Alertas SMS/Email</Badge>
-          </div>
-        </CardContent>
-      </Card>
 
       <CrearEquipoModal
         open={modalCrear}

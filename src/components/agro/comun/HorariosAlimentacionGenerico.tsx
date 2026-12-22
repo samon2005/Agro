@@ -178,13 +178,13 @@ export default function HorariosAlimentacionGenerico({ loteId, fincaId, config, 
     <Card>
       <CardHeader className="pb-2">
         <div className="flex items-center justify-between flex-wrap gap-2">
-          <CardTitle className="text-sm font-semibold text-gray-700"><Ic n="reloj" /> Horarios de Alimentación</CardTitle>
+          <CardTitle className="text-sm font-semibold text-gray-700"><Ic n="reloj" /> Horarios de alimentación</CardTitle>
           <div className="flex items-center gap-2 flex-wrap">
-            <span className="text-xs font-semibold text-green-700 bg-green-50 border border-green-200 rounded-full px-2.5 py-1">
-              Alimento parcial (hoy): {fijo(totalParcialKg, 1)} kg
+            <span className="text-xs font-semibold text-gray-700 bg-gray-100 rounded-full px-2.5 py-1">
+              Servido hoy: {fijo(totalParcialKg, 1)} kg
             </span>
-            <span className="text-xs font-semibold text-amber-700 bg-amber-50 border border-amber-200 rounded-full px-2.5 py-1">
-              Total del día (fijo): {fijo(totalProgramadoKg, 1)} kg
+            <span className="text-xs font-semibold text-gray-700 bg-gray-100 rounded-full px-2.5 py-1">
+              Programado: {fijo(totalProgramadoKg, 1)} kg
             </span>
           </div>
         </div>
@@ -201,7 +201,7 @@ export default function HorariosAlimentacionGenerico({ loteId, fincaId, config, 
               <p className="text-xs text-gray-400">
                 {estimadoKgDia ? `Límite: ${estimadoKgDia} kg/día` : 'Sin límite de consumo estimado configurado'}
               </p>
-              <button type="button" onClick={() => setEditandoEstimado(true)} className="text-xs text-amber-600 hover:underline">Configurar límite</button>
+              <button type="button" onClick={() => setEditandoEstimado(true)} className="text-xs text-gray-500 hover:underline">Configurar límite</button>
               {estimadoKgDia && (
                 <button
                   type="button"
@@ -245,10 +245,10 @@ export default function HorariosAlimentacionGenerico({ loteId, fincaId, config, 
                 )
               }
               return (
-                <div key={h.id} className={`flex items-center gap-2 border rounded-lg pl-3 pr-1.5 py-1.5 text-sm ${hecho ? 'bg-green-50 border-green-200' : 'bg-amber-50 border-amber-200'}`}>
-                  <span className="font-semibold text-amber-800">{fmtHora(h.hora)}</span>
-                  {h.descripcion && <span className="text-amber-600 text-xs">{h.descripcion}</span>}
-                  {h.cantidad_kg != null && <span className="text-amber-600 text-xs">· porción: {h.cantidad_kg} kg</span>}
+                <div key={h.id} className={`flex items-center gap-2 border rounded-lg pl-3 pr-1.5 py-1.5 text-sm ${hecho ? 'bg-green-50 border-green-200' : 'bg-white border-gray-200'}`}>
+                  <span className="font-semibold text-tinta">{fmtHora(h.hora)}</span>
+                  {h.descripcion && <span className="text-gray-500 text-xs">{h.descripcion}</span>}
+                  {h.cantidad_kg != null && <span className="text-gray-500 text-xs">· porción: {h.cantidad_kg} kg</span>}
                   <div className="flex-1" />
                   <Button
                     size="sm"
@@ -258,13 +258,13 @@ export default function HorariosAlimentacionGenerico({ loteId, fincaId, config, 
                   >
                     {hecho ? 'Hecho' : 'Marcar hecho'}
                   </Button>
-                  <button type="button" onClick={() => empezarEdicion(h)} className="text-amber-500 hover:text-amber-700 w-6 h-6 flex items-center justify-center" aria-label="Editar horario">
+                  <button type="button" onClick={() => empezarEdicion(h)} className="text-gray-500 hover:text-tinta w-6 h-6 flex items-center justify-center" aria-label="Editar horario">
                     <Ic n="editar" />
                   </button>
                   <button
                     type="button"
                     onClick={() => handleDelete(h.id)}
-                    className="text-amber-400 hover:text-red-600 rounded-full w-5 h-5 flex items-center justify-center"
+                    className="text-gray-400 hover:text-red-600 rounded-full w-5 h-5 flex items-center justify-center"
                     aria-label="Eliminar horario"
                   >
                     ×
@@ -288,7 +288,7 @@ export default function HorariosAlimentacionGenerico({ loteId, fincaId, config, 
             <Label className="text-xs">Porción (kg)</Label>
             <Input type="number" min="0" step="0.1" value={nuevo.cantidad_kg} onChange={e => setNuevo(p => ({ ...p, cantidad_kg: e.target.value }))} />
           </div>
-          <Button type="submit" disabled={saving} size="sm" className="bg-amber-600 hover:bg-amber-700 text-white">
+          <Button type="submit" disabled={saving} size="sm" className="bg-green-700 hover:bg-green-700 text-white">
             + Agregar
           </Button>
         </form>

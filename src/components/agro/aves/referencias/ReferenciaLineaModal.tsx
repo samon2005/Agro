@@ -141,14 +141,11 @@ export default function ReferenciaLineaModal({ open, onClose, linea, fincaId, on
         <DialogHeader>
           <DialogTitle><Ic n="manual" /> {linea?.nombre ?? 'Referencia'}</DialogTitle>
           <p className="text-xs text-gray-500">
-            {esDeLaFinca ? 'Copia de la finca, ajustable. ' : 'Guía oficial, solo lectura. '}
+            {esDeLaFinca ? 'Copia de la finca, ajustable. ' : 'Guía oficial, solo lectura: valores de referencia, no una meta exacta. '}
             {linea?.fuente}
             {linea?.url && <> · <a href={linea.url} target="_blank" rel="noreferrer" className="text-green-700 underline">ver la guía</a></>}
           </p>
           {linea?.notas && <p className="rounded-lg bg-gray-50 px-3 py-2 text-xs text-gray-600">{linea.notas}</p>}
-          <p className="text-xs text-gray-400">
-            Son valores de referencia para comparar, no una meta exacta: el clima, la altura y el manejo de cada finca los mueven.
-          </p>
         </DialogHeader>
 
         {cargando ? (

@@ -82,11 +82,7 @@ export default function MetasLoteModal({ open, onClose, lote, soloLectura, onUpd
       <DialogContent className="max-w-2xl">
         <DialogHeader>
           <DialogTitle><Ic n="meta" /> Metas de {lote.nombre}</DialogTitle>
-          <p className="text-sm text-gray-500">
-            {soloLectura
-              ? 'Las metas del lote. Este lote ya está cerrado o no te toca cambiarlas: solo se ven.'
-              : 'Metas del lote y postura por semana. Un solo Guardar guarda las dos partes.'}
-          </p>
+          {soloLectura && <p className="text-sm text-gray-500">Solo consulta: el lote está cerrado o tu rol no puede cambiarlas.</p>}
         </DialogHeader>
         <div role="tablist" className="inline-flex w-fit rounded-lg bg-gray-100 p-0.5 text-sm">
           {([['lote', 'Metas del lote'], ['postura', 'Postura por semana']] as const).map(([k, t]) => (
@@ -96,7 +92,6 @@ export default function MetasLoteModal({ open, onClose, lote, soloLectura, onUpd
         </div>
         {parte === 'lote' ? (
           <div className="max-h-[55vh] overflow-y-auto">
-            <p className="mb-2 text-xs text-gray-500">Las metas de su propósito. Al lado, lo que propone la guía.</p>
             <div className="grid gap-x-4 gap-y-2 sm:grid-cols-2">
               {definiciones.map(m => (
                 <label key={m.k} className="space-y-0.5 text-xs text-gray-600">

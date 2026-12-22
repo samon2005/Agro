@@ -141,7 +141,7 @@ export function recordatoriosDelLote(p: {
   hoy: string
 }): { fecha: string; descripcion: string; prioridad: 'normal' | 'alta'; notas: string }[] {
   const out: { fecha: string; descripcion: string; prioridad: 'normal' | 'alta'; notas: string }[] = []
-  const nota = '(Programada por la app al registrar las aves; los días se cambian en Datos de la finca.)'
+  const nota = '(Programada por la app al registrar las aves; los días se cambian en Editar finca.)'
   if (p.llegada !== 'en_postura' && p.proposito !== 'venta_levante' && p.fechaPostura) {
     const f = sumarDias(p.fechaPostura, -7 * p.cfg.avisoPosturaSemanas)
     if (f >= p.hoy) out.push({ fecha: f, prioridad: 'normal', descripcion: `Preparar ${p.galpon} para la postura`, notas: `Se espera que empiecen a poner hacia el ${p.fechaPostura}: nidos, luz y alimento de postura. ${nota}` })

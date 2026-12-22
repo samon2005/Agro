@@ -12,6 +12,7 @@ import { hoyLocal } from '@/lib/fechas'
 import { TAMANOS_HUEVO, cop, type PreciosHuevo } from '@/lib/huevos'
 import { preciosParaCliente, type ClienteHuevos, type PorTamano } from '@/lib/huevosFinca'
 import ClienteSelect, { asegurarCliente, type ValorCliente } from './ClienteSelect'
+import { Info } from '@/components/ui/info'
 
 type Venta = Database['public']['Tables']['ventas_huevos_aves']['Row']
 
@@ -129,10 +130,7 @@ export default function RegistrarVentaModal({ open, onClose, fincaId, precios, d
     <Dialog open={open} onOpenChange={v => !v && onClose()}>
       <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>{ventaExistente ? 'Editar venta' : 'Registrar venta de huevo'}</DialogTitle>
-          <p className="text-sm text-gray-500">
-            Sale del huevo de toda la finca, el día que sale de bodega. El dinero se anota después, cuando entre.
-          </p>
+          <DialogTitle>{ventaExistente ? 'Editar venta' : 'Registrar venta de huevo'} <Info className="ml-1">Sale del huevo de toda la finca, el día que sale de bodega. El dinero se anota después, cuando entre.</Info></DialogTitle>
         </DialogHeader>
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="grid grid-cols-2 gap-4">

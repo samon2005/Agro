@@ -158,7 +158,6 @@ export default function CrearEquipoModal({ open, onClose, loteId, fincaId, equip
       <DialogContent className="max-w-lg">
         <DialogHeader>
           <DialogTitle>{equipoExistente ? 'Editar Equipo' : 'Registrar Equipo'}</DialogTitle>
-          <p className="text-sm text-gray-500">Comederos y bebederos se manejan desde Inventario, no como equipo con mantenimiento</p>
         </DialogHeader>
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="grid grid-cols-2 gap-4">
@@ -177,7 +176,6 @@ export default function CrearEquipoModal({ open, onClose, loteId, fincaId, equip
                   value={form.tipo_otro}
                   onChange={e => set('tipo_otro', e.target.value)}
                 />
-                <p className="text-xs text-gray-400">Queda guardado con ese nombre y se agrupa con los demás iguales.</p>
               </div>
             )}
             <div className="space-y-1">
@@ -216,7 +214,6 @@ export default function CrearEquipoModal({ open, onClose, loteId, fincaId, equip
             <div className="space-y-1">
               <Label>Fecha de compra (opcional)</Label>
               <Input type="date" value={form.fecha_compra} onChange={e => set('fecha_compra', e.target.value)} />
-              <p className="text-xs text-gray-400">Puede ser pasada (equipo antiguo) o futura (compra planificada)</p>
             </div>
             <div className="space-y-1">
               <Label>Próximo mantenimiento (opcional)</Label>

@@ -18,6 +18,7 @@ import {
   type EstadoComparacion, type FilaReferencia,
 } from '@/lib/referencias'
 import { useReferencia } from '@/lib/useReferencia'
+import { Info } from '@/components/ui/info'
 
 type LoteAves = Database['public']['Tables']['lotes_aves']['Row']
 
@@ -185,10 +186,7 @@ export default function TabResumenSemanal({ loteActual, hasta }: { loteActual: L
             }]}
           />
         </div>
-        <p className="text-xs text-gray-400">
-          Promedios de cada 7 días. En levante la semana cuenta desde la entrada al galpón; en postura, desde que empezó a poner.
-          Pasa el cursor sobre cada columna para ver cómo se calcula.
-        </p>
+        <p className="text-xs text-gray-500">Promedios de cada 7 días <Info className="ml-1">En levante la semana cuenta desde la entrada al galpón; en postura, desde que empezó a poner. Pasa el cursor sobre cada columna para ver cómo se calcula.</Info></p>
         {puedeComparar ? (
           <label className="mt-1 flex flex-wrap items-center gap-x-2 text-xs text-gray-600">
             <input type="checkbox" checked={comparar} onChange={e => setComparar(e.target.checked)} className="accent-green-700" />

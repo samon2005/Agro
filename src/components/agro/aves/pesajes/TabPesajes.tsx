@@ -24,6 +24,7 @@ import { dbGenerico } from '@/lib/especiesConfig'
 import { programar, type ActividadProgramada } from '@/lib/programadas'
 import { obtenerMiembrosFinca, type Operario } from '@/lib/operarios'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { Info } from '@/components/ui/info'
 
 type LoteAves = Database['public']['Tables']['lotes_aves']['Row']
 type Pesaje = Database['public']['Tables']['pesos_lote_aves']['Row']
@@ -252,12 +253,7 @@ export default function TabPesajes({ loteActual }: { loteActual: LoteAves }) {
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-lg font-semibold text-gray-800">Pesajes</h2>
-          <p className="text-sm text-gray-500">
-            {enLevante
-              ? 'En levante se pesa una muestra cada semana para saber si las pollas llegan con el peso a la postura.'
-              : 'El peso de una muestra de aves. El último de cada semana sale en el resumen semanal.'}
-          </p>
+          <h2 className="text-lg font-semibold text-gray-800">Pesajes <Info className="ml-1">{enLevante ? 'En levante se pesa una muestra cada semana para saber si las pollas llegan con el peso a la postura.' : 'El peso de una muestra de aves. El último de cada semana sale en el resumen semanal.'}</Info></h2>
         </div>
         <div className="flex flex-wrap gap-2">
           {manejarLotes && !cerrado && (

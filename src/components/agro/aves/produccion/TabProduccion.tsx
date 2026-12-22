@@ -2,7 +2,6 @@
 
 import { PlegableMovil } from '@/components/ui/plegable-movil'
 import type { MetasLote } from '@/lib/registroAves'
-import { MenuGrupo } from '@/components/ui/menu-grupo'
 import { Widget, Cuadricula, ANCHO, AccionWidget } from '@/components/ui/widgets/Widget'
 import { Anillo, BarraMeta, Cifra, MiniBarras, TextoEstado } from '@/components/ui/widgets/Medidores'
 import { CalendarioMes } from '@/components/ui/widgets/Calendario'
@@ -13,8 +12,6 @@ import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import RegistrarProduccionModal from './RegistrarProduccionModal'
-import ConfigurarGalponModal from './ConfigurarGalponModal'
-import MetasLoteModal from './MetasLoteModal'
 import { semanaDeVida } from '@/lib/referencias'
 import HorariosRecoleccion from './HorariosRecoleccion'
 import RevisionCalidadHuevo from './RevisionCalidadHuevo'
@@ -47,11 +44,13 @@ type EventoClinico = Database['public']['Tables']['eventos_clinicos_aves']['Row'
 interface Props {
   loteActual: LoteAves
   onLoteUpdated: (lote?: LoteAves) => void
-  onLoteDeleted: () => void
   /** Lleva a la pestaña Alimento del galpón, donde se registra su consumo */
   onIrAlimento?: () => void
-  /** Abre la importación de Excel con este lote ya elegido */
-  onImportarExcel?: () => void
+  /** Las ventanas de configurar viven en la página, junto a «Configurar lote» */
+  onConfigurar: (que: 'metas' | 'galpon') => void
+  /** Llega de «Registrar día» del Resumen: abre el formulario apenas carga */
+  abrirRegistro?: boolean
+  onRegistroAbierto?: () => void
   /** El día que se mira, compartido con las otras pestañas del galpón (null = hoy o el último día) */
   diaVista?: string | null
   onDiaVista?: (dia: string | null) => void
@@ -76,14 +75,12 @@ const TIPO_EVENTO_LABEL: Record<string, string> = {
   otro: 'Otro',
 }
 
-export default function TabProduccion({ loteActual, onLoteUpdated, onLoteDeleted, onIrAlimento, onImportarExcel, diaVista: diaVistaDado, onDiaVista }: Props) {
+export default function TabProduccion({ loteActual, onLoteUpdated, onIrAlimento, onConfigurar, abrirRegistro, onRegistroAbierto, diaVista: diaVistaDado, onDiaVista }: Props) {
   const { fincaActual } = useFinca()
   const supabase = createClient()
   const [registros, setRegistros] = useState<ProduccionDiaria[]>([])
   const [loading, setLoading] = useState(true)
   const [modalOpen, setModalOpen] = useState(false)
-  const [configOpen, setConfigOpen] = useState(false)
-  const [metasOpen, setMetasOpen] = useState(false)
   const [iniciarPosturaOpen, setIniciarPosturaOpen] = useState(false)
   const [registroEditar, setRegistroEditar] = useState<ProduccionDiaria | null>(null)
   const [confirmandoEliminar, setConfirmandoEliminar] = useState<string | null>(null)
@@ -233,12 +230,13 @@ export default function TabProduccion({ loteActual, onLoteUpdated, onLoteDeleted
   const avesDelDia = esHoy && !cerrado ? loteActual.aves_actuales
     : hoy?.aves_en_dia ?? hastaElDia.find(r => r.aves_en_dia)?.aves_en_dia ?? Math.max(0, loteActual.aves_iniciales - mortAcum)
 
-  const posturaHoy = hoy && hoy.aves_en_dia && hoy.aves_en_dia > 0
-    ? ((hoy.huevos_totales / hoy.aves_en_dia) * 100).toFixed(1)
+  // Si ese día no se anotaron las aves, cuentan las que había
+  const avesPostura = hoy?.aves_en_dia || avesDelDia
+  const posturaHoy = hoy && avesPostura > 0
+    ? ((hoy.huevos_totales / avesPostura) * 100).toFixed(1)
     : null
 
   const totalHuevos30 = ultimos30.reduce((s, r) => s + r.huevos_totales, 0)
-  const totalAlimento30 = ultimos30.reduce((s, r) => s + Number(r.alimento_kg), 0)
   // HAA (huevos por ave alojada): todos los huevos del lote ÷ las aves que entraron al galpón
   // Las aves alojadas en postura: las del primer día de postura (con levante, las pollitas vendidas no cuentan)
   const avesAlojadasPostura = (loteActual.fecha_inicio_postura
@@ -247,7 +245,6 @@ export default function TabProduccion({ loteActual, onLoteUpdated, onLoteDeleted
   const haa = avesAlojadasPostura > 0 && huevosHasta > 0
     ? (huevosHasta / avesAlojadasPostura).toFixed(1)
     : null
-  void totalAlimento30
 
   const mortPct = loteActual.aves_iniciales > 0
     ? ((mortAcum / loteActual.aves_iniciales) * 100).toFixed(1)
@@ -335,9 +332,6 @@ export default function TabProduccion({ loteActual, onLoteUpdated, onLoteDeleted
     ? Math.max(0, hoy.aves_en_dia * (metaPostura / 100) - hoy.huevos_totales)
     : 0
   const valorPerdidoHoy = perdidaHoy * precioPromedio
-  const excedenteHoy = hayMetaPostura && hoy && hoy.aves_en_dia
-    ? Math.max(0, hoy.huevos_totales - hoy.aves_en_dia * (metaPostura / 100))
-    : 0
   const diffPuntosHoy = hayMetaPostura && posturaHoy ? Number(posturaHoy) - metaPostura : null
 
   // ── Alimento: costo y bultos del consumo activo (persiste hasta que se cambie) ──
@@ -390,7 +384,7 @@ export default function TabProduccion({ loteActual, onLoteUpdated, onLoteDeleted
     // Un día pasado que ya tiene registro se edita desde el historial, no se pisa
     if (existente && !esHoy) {
       setGuardandoSinNovedades(false)
-      toast.error(`El ${fechaCorta} ya está registrado: edítalo en "Lo de ese día"`)
+      toast.error(`El ${fechaCorta} ya está registrado: corrígelo con «Editar día»`)
       return
     }
 
@@ -532,6 +526,16 @@ export default function TabProduccion({ loteActual, onLoteUpdated, onLoteDeleted
     setFechaNueva(esHoy ? null : fechaVista)
     setModalOpen(true)
   }
+  // «Registrar día» del Resumen: se abre una sola vez, cuando ya se sabe si se puede
+  useEffect(() => {
+    if (!abrirRegistro || loading) return
+    onRegistroAbierto?.()
+    if (!listoParaRegistrar) { toast.error(faltaParaRegistrar); return }
+    if (hoy) editarDiaVisto()
+    else registrarDiaVisto()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [abrirRegistro, loading])
+
   function editarDiaVisto() {
     if (!hoy) return
     setFechaNueva(null)
@@ -647,71 +651,49 @@ export default function TabProduccion({ loteActual, onLoteUpdated, onLoteDeleted
   const puede = usePermisos()
   const { manejarLotes } = puede
   const definirMeta = (texto: string) => manejarLotes ? (
-    <button type="button" onClick={() => setConfigOpen(true)} className="font-medium text-green-700 hover:underline">{texto} →</button>
+    <button type="button" onClick={() => onConfigurar('galpon')} className="font-medium text-green-700 hover:underline">{texto} →</button>
   ) : <span className="font-medium text-gray-700">{texto} (pídeselo al administrador)</span>
 
   return (
     <div className="space-y-4">
-      {/* Acciones del día, juntas */}
+      {/* El día que se mira y lo que se registra en él */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h2 className="text-base font-semibold text-gray-900">{enPostura ? `Producción ${delDia}` : 'Preparación del lote'}</h2>
-          <p className="flex flex-wrap items-center gap-1 text-xs text-gray-400">
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="superficie inline-flex items-center gap-0.5 rounded-full p-1">
             <button type="button" onClick={() => setDiaVista(moverDia(fechaVista, -1))} aria-label="Día anterior" title="Día anterior"
-              className="flex size-6 items-center justify-center rounded-full text-gray-500 hover:bg-gray-100 hover:text-gray-800">‹</button>
-            {/* En celular la fecha corta, para que quepa con las flechas */}
-            <span className="hidden sm:inline">{new Date(fechaVista + 'T00:00:00').toLocaleDateString('es-CO', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</span>
-            <span className="sm:hidden">{new Date(fechaVista + 'T00:00:00').toLocaleDateString('es-CO', { weekday: 'short', day: 'numeric', month: 'short' })}</span>
+              className="flex size-9 items-center justify-center rounded-full text-lg text-gray-500 hover:bg-gray-100 hover:text-gray-800">‹</button>
+            {/* La fecha es también el campo para saltar a cualquier día */}
+            <label className="relative cursor-pointer rounded-full px-2 py-1.5 text-sm font-semibold text-tinta hover:bg-gray-100">
+              <span className="first-letter:uppercase inline-block">{new Date(fechaVista + 'T00:00:00').toLocaleDateString('es-CO', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })}</span>
+              <input type="date" value={fechaVista} max={diaBase} aria-label="Ir a un día" title="Ir a un día"
+                onClick={e => { try { e.currentTarget.showPicker() } catch { /* sin calendario propio: se escribe */ } }}
+                onChange={e => { const f = e.target.value; if (f) setDiaVista(f >= diaBase ? null : f) }}
+                className="absolute inset-0 size-full cursor-pointer opacity-0" />
+            </label>
             <button type="button" disabled={fechaVista >= diaBase} onClick={() => { const f = moverDia(fechaVista, 1); setDiaVista(f >= diaBase ? null : f) }} aria-label="Día siguiente" title="Día siguiente"
-              className="flex size-6 items-center justify-center rounded-full text-gray-500 hover:bg-gray-100 hover:text-gray-800 disabled:opacity-30">›</button>
-            <input type="date" value={fechaVista} max={diaBase} aria-label="Ir a un día" title="Ir a un día"
-              onChange={e => { const f = e.target.value; if (f) setDiaVista(f >= diaBase ? null : f) }}
-              className="ml-1 h-6 rounded-md border border-gray-200 bg-white px-1 text-[0.6875rem] text-gray-700" />
-            {fechaVista !== diaBase && (
-              <button type="button" onClick={() => setDiaVista(null)} className="ml-2 font-medium text-green-800 hover:underline">
-                {cerrado ? 'Ir al último día del lote' : 'Volver a hoy'}
-              </button>
+              className="flex size-9 items-center justify-center rounded-full text-lg text-gray-500 hover:bg-gray-100 hover:text-gray-800 disabled:opacity-30">›</button>
+          </div>
+          {fechaVista !== diaBase && (
+            <button type="button" onClick={() => setDiaVista(null)} className="px-2 text-sm font-medium text-green-800 hover:underline">
+              {cerrado ? 'Último día del lote' : 'Volver a hoy'}
+            </button>
+          )}
+        </div>
+        {!cerrado && (
+          <div className="flex w-full flex-wrap gap-2 sm:w-auto">
+            {!enPostura && !hoy && (
+              <Button variant="outline" className="h-11 rounded-full px-5" onClick={registrarDiaSinNovedades}
+                disabled={!listoParaRegistrar || guardandoSinNovedades} title={!listoParaRegistrar ? faltaParaRegistrar : undefined}>
+                {guardandoSinNovedades ? 'Guardando...' : 'Día sin novedades'}
+              </Button>
             )}
-          </p>
-        </div>
-        <div className="flex w-full flex-wrap gap-2 sm:w-auto">
-          {/* CB-14 y CB-102: las metas propias del lote, a la vista. Antes se escondían
-              mientras el lote estaba en levante (estado "preparacion"), que es justo
-              cuando se registran las aves; ahora salen con cualquier lote. */}
-          <MenuGrupo icono="ajustes" texto="Configurar" className="h-9" acciones={[
-            { texto: 'Metas', icono: 'meta', onClick: () => setMetasOpen(true) },
-            manejarLotes && { texto: 'Configurar galpón', icono: 'ajustes', onClick: () => setConfigOpen(true) },
-            manejarLotes && onImportarExcel && { texto: 'Importar Excel', icono: 'diario', onClick: onImportarExcel },
-          ]} />
-          {!enPostura && !cerrado && loteActual.proposito !== 'venta_levante' && (
-            <Button
-              onClick={abrirInicioPostura}
-              disabled={!tieneLoQueCome}
-              title={!tieneLoQueCome ? faltaParaRegistrar : undefined}
-              variant="outline"
-            >
-              <Ic n="huevo" /> Marcar inicio de postura
+            <Button className="order-first h-11 flex-1 rounded-full px-5 sm:order-none sm:flex-none" onClick={() => hoy ? editarDiaVisto() : registrarDiaVisto()}
+              disabled={!listoParaRegistrar || (!hoy && fechaVista < loteActual.fecha_inicio)}
+              title={!listoParaRegistrar ? faltaParaRegistrar : undefined}>
+              <Ic n={hoy ? 'editar' : 'mas'} /> {hoy ? 'Editar día' : 'Registrar día'}
             </Button>
-          )}
-          {!enPostura && !cerrado && (
-            <Button
-              onClick={registrarDiaSinNovedades}
-              disabled={!listoParaRegistrar || guardandoSinNovedades}
-              title={!listoParaRegistrar ? faltaParaRegistrar : undefined}
-              variant="outline"
-            >
-              {guardandoSinNovedades ? 'Guardando...' : 'Día sin novedades'}
-            </Button>
-          )}
-          {!cerrado && <Button
-            className="order-first sm:order-none"
-            onClick={() => hoy && !esHoy ? editarDiaVisto() : registrarDiaVisto()}
-            disabled={!listoParaRegistrar}
-            title={!listoParaRegistrar ? faltaParaRegistrar : undefined}
-          >
-            {hoy && !esHoy ? <><Ic n="editar" /> Editar el {fechaCorta}</> : <><Ic n="mas" /> {esHoy ? 'Registrar día' : `Registrar el ${fechaCorta}`}</>}
-          </Button>}
-        </div>
+          </div>
+        )}
       </div>
 
       {/* Avisos: una franja cada uno, sin ocupar media pantalla */}
@@ -726,8 +708,7 @@ export default function TabProduccion({ loteActual, onLoteUpdated, onLoteDeleted
           fecha={fechaVista} esHoy={esHoy} registro={hoy} eventos={eventosPorFecha.get(fechaVista) ?? []}
           consumoQueRegia={consumoQueRegia(fechaVista)} enPostura={enPostura}
           fechaNacimiento={loteActual.fecha_nacimiento} fechaEntrada={loteActual.fecha_inicio} avesActuales={loteActual.aves_actuales}
-          onRegistrar={registrarDiaVisto} onEditar={editarDiaVisto} bloqueo={listoParaRegistrar ? null : faltaParaRegistrar}
-          soloConsulta={cerrado}
+                    soloConsulta={cerrado}
         />
         {enPostura ? (<>
           <Widget className={ANCHO.cuarto} titulo={`Huevos ${delDia}`} icono="huevo" info="Huevos puestos frente a la meta del día: aves del día × % de meta de esa semana">
@@ -735,7 +716,7 @@ export default function TabProduccion({ loteActual, onLoteUpdated, onLoteDeleted
               <Anillo
                 pct={hoy && metaHuevosDiaria ? (hoy.huevos_totales / metaHuevosDiaria) * 100 : posturaHoy ? Number(posturaHoy) : null}
                 centro={hoy ? hoy.huevos_totales.toLocaleString('es-CO') : '—'}
-                sub={metaHuevosDiaria ? `meta ${metaHuevosDiaria.toLocaleString('es-CO')} (${String(metaPostura).replace('.', ',')} %)` : 'huevos'}
+                sub={metaHuevosDiaria ? `meta ${metaHuevosDiaria.toLocaleString('es-CO')}` : 'huevos'}
                 estado={hoy && metaHuevosDiaria ? (hoy.huevos_totales >= metaHuevosDiaria ? 'bien' : 'revisar') : 'normal'}
               />
               <div className="min-w-0 space-y-1.5 text-xs">
@@ -766,15 +747,7 @@ export default function TabProduccion({ loteActual, onLoteUpdated, onLoteDeleted
                   <TextoEstado estado={diffPuntosHoy >= 0 ? 'bien' : diffPuntosHoy > -5 ? 'revisar' : 'mal'}>
                     {diffPuntosHoy >= 0 ? `+${n1(diffPuntosHoy)} pts sobre la meta` : `${n1(Math.abs(diffPuntosHoy))} pts bajo la meta`}
                   </TextoEstado>
-                ) : <p className="text-gray-400">{hoy ? 'Sin meta de postura' : esHoy ? 'Sin registro de hoy' : 'Sin registro ese día'}</p>}
-                {diffPuntosHoy != null && (
-                  <p className="text-gray-400">
-                    {diffPuntosHoy < 0
-                      ? `${Math.round(perdidaHoy).toLocaleString('es-CO')} huevos bajo la meta`
-                      : `${Math.round(excedenteHoy).toLocaleString('es-CO')} huevos sobre la meta`}
-                  </p>
-                )}
-                {!hayMetaPostura && <p>{definirMeta('Definir meta')}</p>}
+                ) : <p className="text-gray-400">{hoy ? (hayMetaPostura ? 'Faltan las aves del día' : 'Sin meta de postura') : esHoy ? 'Sin registro de hoy' : 'Sin registro ese día'}</p>}
               </div>
             </div>
           </Widget>
@@ -810,13 +783,13 @@ export default function TabProduccion({ loteActual, onLoteUpdated, onLoteDeleted
               <BarraMeta etiqueta="Camino a la venta" valor={semanasHastaVenta != null ? `${semanasEnGalpon + 1} de ${semanasHastaVenta}` : ''}
                 pct={semanasHastaVenta ? ((semanasEnGalpon + 1) / semanasHastaVenta) * 100 : null}
                 estado={diasParaVenta != null && diasParaVenta < 0 ? 'mal' : 'normal'}
-                nota={loteActual.fecha_salida_programada ? `Venta: ${new Date(loteActual.fecha_salida_programada + 'T00:00:00').toLocaleDateString('es-CO', { day: '2-digit', month: 'short', year: 'numeric' })}` : 'Sin fecha de venta: prográmala en Acciones del lote'} />
+                nota={loteActual.fecha_salida_programada ? `Venta: ${new Date(loteActual.fecha_salida_programada + 'T00:00:00').toLocaleDateString('es-CO', { day: '2-digit', month: 'short', year: 'numeric' })}` : 'Sin fecha de venta: prográmala en Movimientos'} />
             </div>
           </Widget>
 
-          <Widget className={ANCHO.cuarto} titulo="Venta de las pollas" icono="recibo">
+          <Widget className={ANCHO.cuarto} titulo="Venta de las pollas" icono="recibo" info="Antes de la venta llega un recordatorio con la lista de chequeo. Si deciden dejarlas para postura, cambia para qué están en Configurar lote">
             {diasParaVenta == null ? (
-              <Cifra etiqueta="Faltan" valor="—" grande nota="Programa la venta en Acciones del lote" />
+              <Cifra etiqueta="Faltan" valor="—" grande nota="Prográmala en Movimientos" />
             ) : diasParaVenta < 0 ? (
               <Cifra etiqueta="Venta" valor={<span className="text-red-700">Pasada {-diasParaVenta} día{diasParaVenta === -1 ? '' : 's'}</span>} grande nota="Registra la venta o cambia la fecha" />
             ) : (
@@ -851,7 +824,7 @@ export default function TabProduccion({ loteActual, onLoteUpdated, onLoteDeleted
             </div>
           </Widget>
 
-          <Widget className={ANCHO.cuarto} titulo="Inicio de postura" icono="reloj">
+          <Widget className={ANCHO.cuarto} titulo="Inicio de postura" icono="reloj" info="Al marcarlo, el lote empieza a llevar huevos, postura y metas">
             {diasAtraso > 0 ? (
               <>
                 <Cifra etiqueta="Postura" valor={<span className="text-red-700">Atrasada {textoAtraso}</span>} grande />
@@ -862,6 +835,11 @@ export default function TabProduccion({ loteActual, onLoteUpdated, onLoteDeleted
                 <Cifra etiqueta="Faltan" valor={semanasFaltantesPostura != null ? `${semanasFaltantesPostura} semana${semanasFaltantesPostura === 1 ? '' : 's'}` : '—'} grande />
                 <p className="mt-2 text-xs text-gray-400">{fechaFinEstimada ? `Fin del ciclo est.: ${fechaFinEstimada.toLocaleDateString('es-CO', { day: '2-digit', month: 'short', year: 'numeric' })}` : 'para iniciar la postura'}</p>
               </>
+            )}
+            {!cerrado && (
+              <Button variant="outline" size="sm" className="mt-3" onClick={abrirInicioPostura} disabled={!tieneLoQueCome} title={!tieneLoQueCome ? faltaParaRegistrar : undefined}>
+                <Ic n="huevo" /> Marcar inicio de postura
+              </Button>
             )}
           </Widget>
 
@@ -885,7 +863,7 @@ export default function TabProduccion({ loteActual, onLoteUpdated, onLoteDeleted
 
         {/* Las curvas de postura y gramaje del galpón */}
         {enPostura && (
-          <PlegableMovil className={`${ANCHO.todo} [&>*]:h-full`} titulo="Curvas de postura y gramaje" icono="grafica" resumen="Postura y peso del huevo frente a la meta">
+          <PlegableMovil className={`${ANCHO.todo} [&>*]:h-full`} titulo="Curvas de postura y gramaje" icono="grafica">
             <GraficasPostura
               loteId={loteActual.id}
               fechaInicioPostura={loteActual.fecha_inicio_postura}
@@ -899,10 +877,10 @@ export default function TabProduccion({ loteActual, onLoteUpdated, onLoteDeleted
         )}
 
         {enPostura && puede.verDinero && (
-          <Widget plegable className={ANCHO.tercio} titulo={`Dinero ${delDia}`} icono="dinero" info="Según el precio por tamaño configurado en Ventas de la finca">
+          <Widget plegable className={ANCHO.tercio} titulo={`Dinero ${delDia}`} icono="dinero" info="Según el precio por tamaño configurado en Ventas">
             <div className="space-y-4">
               <Cifra etiqueta={`Ingreso por venta ${delDia}`} valor={ingresoHoy > 0 ? cop(ingresoHoy) : '—'} grande
-                nota={precioPromedio > 0 ? undefined : 'Pon el precio del huevo en Ventas de la finca'} />
+                nota={precioPromedio > 0 ? undefined : 'Pon el precio del huevo en Ventas'} />
               {hayMetaPostura ? (
                 <div className="grid grid-cols-2 gap-3 border-t border-gray-100 pt-3">
                   <Cifra etiqueta={`Pérdida ${delDia}`} valor={<span className={perdidaHoy > 0 ? 'text-red-600' : undefined}>{precioPromedio > 0 ? cop(valorPerdidoHoy) : Math.round(perdidaHoy).toLocaleString('es-CO')}</span>}
@@ -917,7 +895,7 @@ export default function TabProduccion({ loteActual, onLoteUpdated, onLoteDeleted
           </Widget>
         )}
 
-        <Widget plegable className={ANCHO.tercio} titulo="Alimento" icono="alimento"
+        <Widget plegable className={enPostura ? ANCHO.tercio : ANCHO.mitad} titulo="Alimento" icono="alimento"
           accion={onIrAlimento ? <AccionWidget onClick={onIrAlimento}>Ver alimento</AccionWidget> : <AccionWidget href={`/alimento?lote=${loteActual.id}`}>Ver alimento</AccionWidget>}>
           <p className="truncate text-sm font-semibold text-gray-900">{esHoy && !cerrado ? (tipoAlimentoActivo?.nombre ?? 'Sin alimento registrado') : `Consumo del ${fechaCorta}`}</p>
           <div className="mt-3 grid grid-cols-3 gap-3">
@@ -936,38 +914,19 @@ export default function TabProduccion({ loteActual, onLoteUpdated, onLoteDeleted
             <div className="grid grid-cols-2 gap-x-3 gap-y-4">
               <Cifra etiqueta="HAA" valor={haa ? haa.replace('.', ',') : '—'} nota="huevos por ave alojada" grande />
               <Cifra etiqueta="Densidad" valor={densidad ? densidad.replace('.', ',') : '—'} nota="aves / m²" grande />
-              <Cifra etiqueta={`Meta ${delDia}`} valor={hayMetaPostura ? `${String(metaPostura).replace('.', ',')} %` : '—'}
-                nota={metaHuevosDiaria ? `${metaHuevosDiaria.toLocaleString('es-CO')} huevos · ${origenMeta}` : definirMeta('Definir')} />
               <Cifra etiqueta={fechaVista === diaBase ? 'Huevos del lote' : `Huevos hasta el ${fechaCorta}`} valor={huevosHasta.toLocaleString('es-CO')} nota={`${avesAlojadasPostura.toLocaleString('es-CO')} aves al empezar la postura`} />
             </div>
           </Widget>
-        ) : (
-          <Widget className={ANCHO.tercio} titulo="Próximo paso" icono={loteActual.proposito === 'venta_levante' ? 'recibo' : 'huevo'}>
-            {loteActual.proposito === 'venta_levante' ? (
-              // Levante y venta: nada de postura (José); lo que sigue es la venta de las pollas
-              <p className="text-sm text-gray-600">
-                Son pollas para vender{loteActual.fecha_salida_programada ? `, hacia el ${new Date(loteActual.fecha_salida_programada + 'T00:00:00').toLocaleDateString('es-CO', { day: 'numeric', month: 'long' })}` : ''}.
-                Antes de la venta llega un recordatorio con la lista de chequeo. Si deciden dejarlas para postura, cambia para qué están.
-              </p>
-            ) : (
-              <>
-                <p className="text-sm text-gray-600">Cuando el lote empiece a poner, márcalo para llevar huevos, postura y metas.</p>
-                <Button className="mt-4" onClick={abrirInicioPostura} disabled={!tieneLoQueCome} title={!tieneLoQueCome ? faltaParaRegistrar : undefined}>
-                  <Ic n="huevo" /> Marcar inicio de postura
-                </Button>
-              </>
-            )}
-          </Widget>
-        )}
+        ) : null}
 
-        <Widget plegable className={ANCHO.tercio} titulo="Registros del mes" icono="calendario" info={enPostura ? 'Cada día pintado según los huevos de ese día; el punto rojo marca un evento clínico. Toca un día para verlo arriba' : 'Días con registro; el punto rojo marca un evento clínico'}>
+        <Widget plegable className={enPostura ? ANCHO.tercio : ANCHO.mitad} titulo="Registros del mes" icono="calendario" info={enPostura ? 'Cada día pintado según los huevos de ese día; el punto rojo marca un evento clínico. Toca un día para verlo arriba' : 'Días con registro; el punto rojo marca un evento clínico'}>
           <CalendarioMes valores={valoresCalendario} marcados={diasConEvento} desde={loteActual.fecha_nacimiento ?? loteActual.fecha_inicio}
             seleccionado={fechaVista} onElegir={f => setDiaVista(f === hoyStr ? null : f)}
             formato={v => enPostura ? `${v.toLocaleString('es-CO')} huevos` : `${n1(v)} kg de alimento`} />
         </Widget>
 
         {enPostura && (
-          <PlegableMovil className={`${ANCHO.dosTercios} [&>*]:h-full`} titulo="Calidad del huevo" icono="huevo" resumen="Rotos, sucios y tamaños">
+          <PlegableMovil className={`${ANCHO.dosTercios} [&>*]:h-full`} titulo="Calidad del huevo" icono="huevo">
             <RevisionCalidadHuevo
               loteId={loteActual.id}
               fincaId={loteActual.finca_id}
@@ -980,12 +939,12 @@ export default function TabProduccion({ loteActual, onLoteUpdated, onLoteDeleted
         )}
 
         {enPostura && (
-          <PlegableMovil className={`${ANCHO.dosTercios} [&>*]:h-full`} titulo="Predicción de la postura" icono="idea" resumen="Lo que se espera las próximas semanas">
+          <PlegableMovil className={`${ANCHO.dosTercios} [&>*]:h-full`} titulo="Predicción de la postura" icono="idea">
             <PrediccionPostura key={fechaVista} lote={loteActual} version={`${registros.length}-${registros[0]?.id ?? ''}-${huevosAcumulados}`} hasta={esHoy ? undefined : fechaVista} />
           </PlegableMovil>
         )}
         {enPostura && !cerrado && (
-          <PlegableMovil className={`${ANCHO.tercio} [&>*]:h-full`} titulo="Horarios de recolección" icono="reloj" resumen="Cuándo se recogen los huevos">
+          <PlegableMovil className={`${ANCHO.tercio} [&>*]:h-full`} titulo="Horarios de recolección" icono="reloj">
             <HorariosRecoleccion loteId={loteActual.id} fincaId={loteActual.finca_id} />
           </PlegableMovil>
         )}
@@ -1019,12 +978,6 @@ export default function TabProduccion({ loteActual, onLoteUpdated, onLoteDeleted
                       <TableCell colSpan={enPostura ? 7 : 6} className="py-8 text-center">
                         <p className="text-3xl mb-1"><Ic n="diario" /></p>
                         <p className="text-gray-600 font-medium text-sm">Sin días registrados todavía</p>
-                        <p className="text-xs text-gray-400 mb-3">
-                          {loteActual.estado === 'preparacion' ? 'Registra alimento, muertes o eventos clínicos del día' : 'Registra el primer día'}
-                        </p>
-                        <Button size="sm" onClick={() => setModalOpen(true)} className="bg-green-700 hover:bg-green-800 text-white">
-                          + Registrar día
-                        </Button>
                       </TableCell>
                     </TableRow>
                   )}
@@ -1080,7 +1033,7 @@ export default function TabProduccion({ loteActual, onLoteUpdated, onLoteDeleted
                           {cambiosConsumo.has(r.fecha) && (
                             <DetallePunto texto={cambiosConsumo.get(r.fecha) == null
                               ? 'Consumo inicial del galpón'
-                              : `El consumo cambió: antes eran ${Number(cambiosConsumo.get(r.fecha)).toFixed(1)} kg`} />
+                              : `El consumo cambió: antes eran ${fijo(Number(cambiosConsumo.get(r.fecha)), 1)} kg`} />
                           )}
                         </TableCell>
                         <TableCell className="text-right">
@@ -1184,21 +1137,6 @@ export default function TabProduccion({ loteActual, onLoteUpdated, onLoteDeleted
         onConfirmar={marcarInicioPostura}
       />
 
-      {metasOpen && <MetasLoteModal
-        open
-        onClose={() => setMetasOpen(false)}
-        lote={loteActual}
-        soloLectura={cerrado || !manejarLotes}
-        onUpdated={updated => onLoteUpdated(updated)}
-      />}
-
-      <ConfigurarGalponModal
-        open={configOpen}
-        onClose={() => setConfigOpen(false)}
-        lote={loteActual}
-        onUpdated={updated => onLoteUpdated(updated)}
-        onDeleted={onLoteDeleted}
-      />
     </div>
   )
 }

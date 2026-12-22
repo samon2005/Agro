@@ -8,9 +8,11 @@ import { Button } from '@/components/ui/button'
 import LaborEnFormulario from '@/components/agro/labores/BotonLabor'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { Info } from '@/components/ui/info'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import type { Database } from '@/types/database'
 import { hoyLocal } from '@/lib/fechas'
+import { fijo } from '@/lib/numeros'
 import { recalcularStockAlimentoAves } from '@/lib/inventario'
 import { Ic } from '@/components/ui/icon'
 import { usePermisos } from '@/components/agro/RolProvider'
@@ -191,6 +193,9 @@ export default function RegistrarProduccionModal({ open, onClose, loteId, fincaI
     toast.success(`Causa "${nombre}" agregada`)
   }
 
+  // El evento clínico va recogido; se abre solo si el día ya tiene uno o si se está agregando una causa
+  const conEvento = Boolean((form.evento_tipo && form.evento_tipo !== SIN_TIPO) || form.evento_causa || form.evento_descripcion)
+
   function set(field: string, value: string | null) {
     setForm(prev => ({ ...prev, [field]: value ?? '' }))
   }
@@ -202,7 +207,7 @@ export default function RegistrarProduccionModal({ open, onClose, loteId, fincaI
   const totalHuevos = (Number(form.huevos_c) || 0) + (Number(form.huevos_b) || 0) + (Number(form.huevos_a) || 0) + (Number(form.huevos_aa) || 0) + (Number(form.huevos_aaa) || 0) + (Number(form.huevos_jumbo) || 0)
 
   const postura = form.aves_en_dia && totalHuevos > 0 && Number(form.aves_en_dia) > 0
-    ? ((totalHuevos / Number(form.aves_en_dia)) * 100).toFixed(1)
+    ? ((totalHuevos / Number(form.aves_en_dia)) * 100)
     : null
 
   async function handleSubmit(e: React.FormEvent) {
@@ -351,13 +356,11 @@ export default function RegistrarProduccionModal({ open, onClose, loteId, fincaI
     <Dialog open={open} onOpenChange={v => !v && onClose()}>
       <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>{registroExistente ? 'Editar Registro del Día' : diaGuardado ? 'Completar el día' : enPreparacion ? (soloLevante ? 'Registrar día (levante)' : 'Registrar Día (preparación)') : 'Registrar Producción Diaria'}</DialogTitle>
+          <DialogTitle>{registroExistente ? 'Editar día' : diaGuardado ? 'Completar el día' : enPreparacion ? (soloLevante ? 'Registrar día (levante)' : 'Registrar día (preparación)') : 'Registrar día'}</DialogTitle>
           {enPreparacion && !soloLevante && (
-            <p className="text-sm text-blue-600">El lote sigue en preparación — aún no se registran huevos. Usa &quot;Marcar inicio de postura&quot; cuando comience.</p>
+            <p className="text-sm text-blue-600">El lote sigue en preparación: todavía no se registran huevos.</p>
           )}
         </DialogHeader>
-        {/* CB-30: hora de inicio y de fin */}
-        {open && !enPreparacion && (!registroExistente || registroExistente.fecha === hoyLocal()) && <LaborEnFormulario fincaId={fincaId} loteId={loteId} labor="recoleccion" />}
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className={enPreparacion ? '' : 'grid grid-cols-2 gap-4'}>
             <div className="space-y-1">
@@ -386,9 +389,9 @@ export default function RegistrarProduccionModal({ open, onClose, loteId, fincaI
           <div className="p-3 bg-yellow-50 rounded-lg border border-yellow-200 space-y-2">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <p className="text-xs font-semibold text-yellow-700">Huevos puestos por tamaño</p>
-              {postura && (
-                <span className={`text-xs font-semibold px-2 py-0.5 rounded-full ${Number(postura) >= 80 ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}`}>
-                  Postura: {postura}%
+              {postura != null && (
+                <span className={`text-xs font-semibold px-2 py-0.5 rounded-full ${postura >= 80 ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}`}>
+                  Postura: {fijo(postura, 1)} %
                 </span>
               )}
             </div>
@@ -469,8 +472,33 @@ export default function RegistrarProduccionModal({ open, onClose, loteId, fincaI
             </div>
           )}
 
-          <div className="p-3 bg-red-50 rounded-lg border border-red-200 space-y-2">
-            <p className="text-xs font-semibold text-red-700"><Ic n="clinico" /> Evento clínico (opcional)</p>
+          {agregandoCausa && (
+            <div className="flex items-end gap-2 rounded-lg border border-gray-200 bg-white p-2">
+              <div className="flex-1 space-y-1">
+                <Label className="text-xs">
+                  Nueva causa {campoCausa === 'muerte' ? '(para la muerte)' : '(para el evento clínico)'}
+                </Label>
+                <Input
+                  autoFocus
+                  placeholder="Ej: Golpe de calor nocturno"
+                  value={causaNuevaTexto}
+                  onChange={e => setCausaNuevaTexto(e.target.value)}
+                />
+              </div>
+              <Button type="button" size="sm" onClick={guardarCausaNueva}>
+                Guardar
+              </Button>
+              <Button type="button" size="sm" variant="outline" onClick={() => { setAgregandoCausa(false); setCausaNuevaTexto('') }}>
+                Cancelar
+              </Button>
+            </div>
+          )}
+
+          <details key={idDia ?? 'nuevo'} open={conEvento || undefined} className="group rounded-lg border border-gray-200 p-3 open:border-red-200 open:bg-red-50">
+            <summary className="flex cursor-pointer list-none items-center gap-1.5 text-sm font-medium text-gray-700 group-open:mb-3 group-open:text-red-700">
+              <Ic n="clinico" /> Evento clínico <span className="font-normal text-gray-500">(opcional)</span>
+              <span aria-hidden className="ml-auto text-gray-400 transition-transform group-open:rotate-180">▾</span>
+            </summary>
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1">
                 <Label className="text-xs">Causa</Label>
@@ -504,42 +532,23 @@ export default function RegistrarProduccionModal({ open, onClose, loteId, fincaI
                 <Input type="number" min="0" placeholder="0" value={form.evento_afectadas} onChange={e => set('evento_afectadas', e.target.value)} />
               </div>
               <div className="space-y-1">
-                <Label className="text-xs">Aves muertas por este evento</Label>
+                <Label className="text-xs">Aves muertas por este evento <Info>Aparte de las muertes de arriba, que van por su propia causa</Info></Label>
                 <Input type="number" min="0" placeholder="0" value={form.evento_muertas} onChange={e => set('evento_muertas', e.target.value)} />
-                <p className="text-[11px] text-gray-400">Aparte de las muertes de arriba, que van por su propia causa</p>
               </div>
-              {agregandoCausa && (
-                <div className="col-span-2 flex items-end gap-2 p-2 bg-white border border-red-200 rounded-lg">
-                  <div className="flex-1 space-y-1">
-                    <Label className="text-xs">
-                      Nueva causa {campoCausa === 'muerte' ? '(para la muerte)' : '(para el evento clínico)'}
-                    </Label>
-                    <Input
-                      autoFocus
-                      placeholder="Ej: Golpe de calor nocturno"
-                      value={causaNuevaTexto}
-                      onChange={e => setCausaNuevaTexto(e.target.value)}
-                    />
-                  </div>
-                  <Button type="button" size="sm" className="bg-red-600 hover:bg-red-700 text-white" onClick={guardarCausaNueva}>
-                    Guardar
-                  </Button>
-                  <Button type="button" size="sm" variant="outline" onClick={() => { setAgregandoCausa(false); setCausaNuevaTexto('') }}>
-                    Cancelar
-                  </Button>
-                </div>
-              )}
               <div className="col-span-2 space-y-1">
                 <Label className="text-xs">Descripción</Label>
                 <Input placeholder="Ej: Se observaron aves con letargo..." value={form.evento_descripcion} onChange={e => set('evento_descripcion', e.target.value)} />
               </div>
             </div>
-          </div>
+          </details>
 
           <div className="space-y-1">
             <Label>Observaciones</Label>
             <Input placeholder="Notas del día..." value={form.observaciones} onChange={e => set('observaciones', e.target.value)} />
           </div>
+
+          {/* CB-30: hora de inicio y de fin */}
+          {open && !enPreparacion && (!registroExistente || registroExistente.fecha === hoyLocal()) && <LaborEnFormulario fincaId={fincaId} loteId={loteId} labor="recoleccion" />}
 
           <DialogFooter>
             <Button type="button" variant="outline" onClick={onClose}>Cancelar</Button>

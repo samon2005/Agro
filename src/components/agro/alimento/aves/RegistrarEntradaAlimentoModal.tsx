@@ -91,6 +91,8 @@ export default function RegistrarEntradaAlimentoModal({ open, onClose, loteId, f
   // Si no se escribe precio, se usa el del catálogo del alimento
   const precio = form.precio_bulto ? Number(form.precio_bulto) : (tipo?.precio_bulto ?? 0)
   const costoTotal = bultos * precio
+  // Sin precio en el catálogo no hay qué bloquear: el campo queda abierto
+  const precioAbierto = editandoPrecio || !tipo?.precio_bulto
   const kgTotales = bultos * (tipo?.peso_bulto_kg ?? 40)
 
   async function handleSubmit(e: React.FormEvent) {
@@ -195,8 +197,7 @@ export default function RegistrarEntradaAlimentoModal({ open, onClose, loteId, f
     <Dialog open={open} onOpenChange={v => !v && onClose()}>
       <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>{entradaExistente ? 'Editar Entrada' : 'Registrar Entrada de Alimento'}</DialogTitle>
-          <p className="text-sm text-gray-500">Lo que entra al galpón. Suma al inventario y queda registrado como costo.</p>
+          <DialogTitle>{entradaExistente ? 'Editar entrada' : 'Registrar entrada de alimento'}</DialogTitle>
         </DialogHeader>
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="space-y-1">
@@ -216,7 +217,7 @@ export default function RegistrarEntradaAlimentoModal({ open, onClose, loteId, f
               <SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger>
               <SelectContent>
                 {tiposAlimento.length === 0
-                  ? <div className="px-2 py-1.5 text-xs text-gray-400">Créalo primero en la pestaña Alimento</div>
+                  ? <div className="px-2 py-1.5 text-xs text-gray-400">Primero registra el alimento</div>
                   : tiposAlimento.map(t => <SelectItem key={t.id} value={t.id}>{t.nombre}</SelectItem>)}
               </SelectContent>
             </Select>
@@ -234,7 +235,7 @@ export default function RegistrarEntradaAlimentoModal({ open, onClose, loteId, f
               <div className="space-y-1">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <Label>Precio por bulto</Label>
-                  {!editandoPrecio ? (
+                  {precioAbierto && !editandoPrecio ? null : !editandoPrecio ? (
                     <button type="button" onClick={() => setEditandoPrecio(true)} className="text-xs font-medium text-green-700 hover:underline">
                       Cambiar
                     </button>
@@ -244,7 +245,7 @@ export default function RegistrarEntradaAlimentoModal({ open, onClose, loteId, f
                       onClick={() => { setEditandoPrecio(false); set('precio_bulto', precioDelCatalogo(tiposAlimento, form.tipo_alimento_id)) }}
                       className="text-xs text-gray-500 hover:underline"
                     >
-                      Usar el del catálogo
+                      Usar el habitual
                     </button>
                   )}
                 </div>
@@ -252,11 +253,8 @@ export default function RegistrarEntradaAlimentoModal({ open, onClose, loteId, f
                   placeholder="0"
                   value={form.precio_bulto}
                   onValueChange={v => set('precio_bulto', v)}
-                  disabled={!editandoPrecio}
+                  disabled={!precioAbierto}
                 />
-                <p className="text-xs text-gray-400">
-                  {editandoPrecio ? 'Precio de esta compra' : tipo?.precio_bulto ? 'Precio del catálogo del alimento' : 'El alimento no tiene precio: usa "Cambiar"'}
-                </p>
               </div>
             )}
             <div className="space-y-1">
@@ -271,7 +269,6 @@ export default function RegistrarEntradaAlimentoModal({ open, onClose, loteId, f
             <div className="col-span-2 space-y-1">
               <Label>Vencimiento del lote <span className="font-normal text-gray-400">(opcional)</span></Label>
               <Input type="date" value={form.fecha_vencimiento} onChange={e => set('fecha_vencimiento', e.target.value)} />
-              <p className="text-xs text-gray-400">La fecha que trae el bulto. Queda en el inventario para avisar antes de que se venza.</p>
             </div>
             <div className="col-span-2 space-y-1">
               <Label>Observaciones</Label>

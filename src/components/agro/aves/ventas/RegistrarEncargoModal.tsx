@@ -12,6 +12,7 @@ import { hoyLocal } from '@/lib/fechas'
 import { TAMANOS_HUEVO } from '@/lib/huevos'
 import { totalTamanos, type ClienteHuevos, type PorTamano } from '@/lib/huevosFinca'
 import ClienteSelect, { asegurarCliente, type ValorCliente } from './ClienteSelect'
+import { Info } from '@/components/ui/info'
 
 type Encargo = Database['public']['Tables']['encargos_huevos_aves']['Row']
 
@@ -116,11 +117,7 @@ export default function RegistrarEncargoModal({ open, onClose, fincaId, encargoE
     <Dialog open={open} onOpenChange={v => !v && onClose()}>
       <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>{encargoExistente ? 'Editar encargo' : 'Registrar encargo futuro'}</DialogTitle>
-          <p className="text-sm text-gray-500">
-            Huevo comprometido que todavía no se ha entregado. Al marcarlo como entregado se
-            convierte en venta y sale del inventario.
-          </p>
+          <DialogTitle>{encargoExistente ? 'Editar encargo' : 'Registrar encargo futuro'} <Info className="ml-1">Huevo comprometido que todavía no se ha entregado. Al marcarlo como entregado se convierte en venta y sale del inventario.</Info></DialogTitle>
         </DialogHeader>
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="grid grid-cols-2 gap-4">

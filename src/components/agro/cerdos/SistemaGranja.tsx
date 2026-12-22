@@ -5,6 +5,7 @@ import { toast } from 'sonner'
 import { createClient } from '@/lib/supabase/client'
 import { cn } from '@/lib/utils'
 import { SISTEMAS_GRANJA, sistemaDeGranja, type SistemaGranja as Sistema } from '@/lib/cerdos'
+import { Info } from '@/components/ui/info'
 
 /**
  * Hasta dónde llega la granja con sus cerdos (José, 23 nov 2026): ciclo
@@ -33,8 +34,7 @@ export default function SistemaGranja({ fincaId, etapas, onCambio }: {
 
   return (
     <div className="space-y-1.5">
-      <p className="text-sm font-medium text-gray-700">Sistema de la granja</p>
-      <p className="text-xs text-gray-500">Hasta qué etapa llegan los cerdos aquí: al terminarla, se venden.</p>
+      <p className="text-sm font-medium text-gray-700">Sistema de la granja <Info className="ml-1">Hasta qué etapa llegan los cerdos aquí: al terminarla, se venden.</Info></p>
       <div className="grid gap-2 sm:grid-cols-2">
         {SISTEMAS_GRANJA.map(s => (
           <button key={s.value} type="button" disabled={guardando} onClick={() => elegir(s)} aria-pressed={actual === s.value}

@@ -54,10 +54,13 @@ export async function cargarTiposDelPrograma(supabase: SupabaseClient<Database>,
   return tipos.length ? tipos : CATEGORIAS_FASE.map(c => c.v)
 }
 
+/** «Iniciación (Starter)» se lee «Iniciación»: el nombre en inglés de la guía no se muestra */
+export const faseEnEspanol = (nombre: string) => nombre.replace(/\s*\((starter|grower|developer|pre-?lay(er)?|peaking|layer)\s*\d*\)/i, '').trim()
+
 /** Las fases de una referencia, en orden. */
 export async function cargarFases(supabase: SupabaseClient<Database>, lineaId: string): Promise<FaseAlimento[]> {
   const { data } = await supabase.from('fases_alimento').select('*').eq('linea_id', lineaId).order('orden')
-  return data ?? []
+  return (data ?? []).map(f => ({ ...f, nombre: faseEnEspanol(f.nombre) }))
 }
 
 const n = (v: number | null) => (v == null ? null : Number(v))

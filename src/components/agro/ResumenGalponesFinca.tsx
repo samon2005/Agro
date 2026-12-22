@@ -98,7 +98,7 @@ export default function ResumenGalponesFinca({ finca, onEditar }: { finca: Finca
           </p>
         </div>
         <button onClick={onEditar} className="rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-xs text-gray-600 hover:bg-gray-50">
-          <Ic n="ajustes" /> Datos de la finca
+          <Ic n="ajustes" /> Editar finca
         </button>
       </div>
 

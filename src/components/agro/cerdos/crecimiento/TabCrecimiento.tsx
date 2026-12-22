@@ -217,7 +217,7 @@ export default function TabCrecimiento({ loteActual, onLoteUpdated }: Props) {
               <Button variant="outline" className="text-sm" onClick={() => setModalProgramar(true)}>
                 <Ic n="calendario" /> Programar pesajes
               </Button>
-              <Button onClick={() => { setPesoEditar(null); setModalPeso(true) }} className="bg-orange-600 hover:bg-orange-700 text-white text-sm">+ Registrar pesaje</Button>
+              <Button onClick={() => { setPesoEditar(null); setModalPeso(true) }} className="bg-green-700 hover:bg-green-700 text-white text-sm">+ Registrar pesaje</Button>
             </>
           )}
         </div>
@@ -274,7 +274,7 @@ export default function TabCrecimiento({ loteActual, onLoteUpdated }: Props) {
                 <div className="py-10 text-center">
                   <p className="text-4xl mb-2"><Ic n="bascula" /></p>
                   <p className="text-gray-600 font-medium">Sin pesajes registrados</p>
-                  <Button onClick={() => { setPesoEditar(null); setModalPeso(true) }} className="mt-4 bg-orange-600 hover:bg-orange-700 text-white">+ Registrar pesaje</Button>
+                  <Button onClick={() => { setPesoEditar(null); setModalPeso(true) }} className="mt-4 bg-green-700 hover:bg-green-700 text-white">+ Registrar pesaje</Button>
                 </div>
               ) : (
                 <div className="overflow-x-auto">
@@ -373,7 +373,7 @@ export default function TabCrecimiento({ loteActual, onLoteUpdated }: Props) {
                           <TableCell className="text-right"><Badge variant="destructive">{m.cantidad}</Badge></TableCell>
                           <TableCell className="text-sm">{m.causa ?? '—'}</TableCell>
                           <TableCell className="text-right text-sm text-gray-500">
-                            {m.peso_estimado != null ? Number(m.peso_estimado).toFixed(1) : '—'}
+                            {m.peso_estimado != null ? fijo(Number(m.peso_estimado), 1) : '—'}
                           </TableCell>
                         </TableRow>
                       ))}
@@ -430,7 +430,7 @@ export default function TabCrecimiento({ loteActual, onLoteUpdated }: Props) {
                   </p>
                   <div className="col-span-2 flex gap-3">
                     <Input placeholder="Observaciones..." value={formEtapa.observaciones} onChange={e => setFormEtapa(p => ({ ...p, observaciones: e.target.value }))} />
-                    <Button type="submit" disabled={savingEtapa} className="shrink-0 bg-orange-600 hover:bg-orange-700 text-white">
+                    <Button type="submit" disabled={savingEtapa} className="shrink-0 bg-green-700 hover:bg-green-700 text-white">
                       {savingEtapa ? '...' : 'Cambiar etapa'}
                     </Button>
                   </div>
@@ -492,7 +492,7 @@ export default function TabCrecimiento({ loteActual, onLoteUpdated }: Props) {
                   )}
                   <div className="col-span-2 md:col-span-2 flex gap-3">
                     <Input placeholder="Observaciones..." value={formMov.observaciones} onChange={e => setFormMov(p => ({ ...p, observaciones: e.target.value }))} />
-                    <Button type="submit" disabled={savingMov} className="shrink-0 bg-blue-600 hover:bg-blue-700 text-white">{savingMov ? '...' : 'Registrar'}</Button>
+                    <Button type="submit" disabled={savingMov} className="shrink-0 bg-green-700 hover:bg-green-700 text-white">{savingMov ? '...' : 'Registrar'}</Button>
                   </div>
                 </form>
                 {movimientos.length === 0 ? (

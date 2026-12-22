@@ -20,6 +20,7 @@ import { useResumenSemanal } from '@/lib/useResumenSemanal'
 import { cargarDatosCostos, costosDeLote, ultimaSemanaPostura, type DatosCostosLote } from '@/lib/costoHuevo'
 import { predecirPostura, type Punto } from '@/lib/prediccion'
 import type { Database } from '@/types/database'
+import { Info } from '@/components/ui/info'
 
 type LoteAves = Database['public']['Tables']['lotes_aves']['Row']
 
@@ -89,7 +90,7 @@ export default function PrediccionPostura({ lote, version, hasta: fechaHasta }: 
       <Card>
         <CardContent className="py-4 text-sm text-gray-500">
           <Ic n="grafica" /> Para predecir la postura hacen falta al menos dos semanas de postura registradas o una guía de la línea
-          (Configurar galpón → Referencia).
+          (Configurar lote, Configurar galpón).
         </CardContent>
       </Card>
     )
@@ -144,12 +145,11 @@ export default function PrediccionPostura({ lote, version, hasta: fechaHasta }: 
   return (
     <Card>
       <CardHeader className="pb-2">
-        <CardTitle className="text-sm font-semibold text-gray-700"><Ic n="grafica" /> Predicción de la postura</CardTitle>
-        <p className="text-xs text-gray-400">
+        <CardTitle className="text-sm font-semibold text-gray-700"><Ic n="grafica" /> Predicción de la postura <Info>
           Curva ajustada a las semanas reales con el modelo MCM (Sharifi et al., 2022), partiendo de la guía de la línea.
           {pred.soloGuia ? ' Todavía hay pocas semanas reales: por ahora es la curva de la guía.' : ` Ajustada con ${pred.semanasReales} semanas; se aleja de lo real ${n1(pred.errorMedio ?? 0)} puntos en promedio.`}
           {' '}Es una estimación, no un veredicto.
-        </p>
+        </Info></CardTitle>
         {sinEdad && (
           <p className="text-xs text-amber-700">
             Sin la edad de las aves se supone que empezaron a poner en la semana {inicioGuia ?? INICIO_SUPUESTO} de vida. Indícala en Configurar galpón.

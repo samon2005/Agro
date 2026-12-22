@@ -14,6 +14,7 @@ import { Degradado } from '@/components/ui/graficos/Degradado'
 import { BARRA, BARRA_H, EJE, EJE_Y, REJILLA, C, CURSOR_BARRA, CURSOR_LINEA, estiloCurva, tonoPorRecencia, tonosPorOrden, TINTA, colorDe, compacto, pesosCompacto } from '@/components/ui/graficos/paleta'
 import { hoyLocal } from '@/lib/fechas'
 import { ESPECIES_FINCA, type EspecieFinca } from '@/lib/especies'
+import { Info } from '@/components/ui/info'
 import {
   alimentoPorTipo, animalesActuales, balanceNutricional, cargarReporte, consumoPorAnimal, costosPorCategoria, dineroPorEspecie,
   dineroPorMes, enfermedadesPorTipo, indicadores, ingresoHuevo, ingresosPorTipo, lugarDe, muertesPorCausa, restarDias,
@@ -232,7 +233,7 @@ export default function TableroReportes({ fincaId, fincaNombre, especies, especi
             <div className="flex flex-wrap items-center gap-1.5">
               <button data-no-imprimir onClick={() => setElegidos(null)}
                 className={cn('h-7 rounded-full px-3 text-xs', !filtro ? 'bg-gray-900 text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200')}>
-                {especie ? `Todos los ${lugares}` : 'Toda la finca'}
+                {especie ? `Todos los ${lugares}` : 'Todos'}
               </button>
               {unidades.map(u => (
                 <button key={u.id} onClick={() => alternar(u.id)}
@@ -246,6 +247,7 @@ export default function TableroReportes({ fincaId, fincaNombre, especies, especi
         </div>
         <div className="flex items-center gap-3">
           <span className="text-xs text-gray-400">{fechaCorta(desde)} – hoy</span>
+          {!loteId && <Info>¿Lo quieres en Power BI? Descarga todo con Excel (una hoja por tabla) y ábrelo en Power BI → Obtener datos → Excel.</Info>}
           <BarraExportar
             titulo={loteId ? `Estadísticas ${nombreDe(loteId)}` : `Reportes ${fincaNombre}`}
             subtitulo={`Últimas ${semanas} semanas${filtro ? ` · ${[...filtro].map(nombreDe).join(', ')}` : ''}`}
@@ -559,11 +561,6 @@ export default function TableroReportes({ fincaId, fincaNombre, especies, especi
         </div>
       )}
 
-      {!loteId && (
-        <p className="text-xs text-gray-400">
-          ¿Lo quieres en Power BI? Descarga todo con <strong>Excel</strong> (una hoja por tabla) y ábrelo en Power BI → Obtener datos → Excel.
-        </p>
-      )}
     </div>
   )
 }

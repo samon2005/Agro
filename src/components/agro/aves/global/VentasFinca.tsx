@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect, useCallback, useRef } from 'react'
+import { useState, useEffect, useCallback, useRef, type ReactNode } from 'react'
 import { BarraExportar } from '@/components/ui/barra-exportar'
 import { toast } from 'sonner'
 import { createClient } from '@/lib/supabase/client'
@@ -20,6 +20,8 @@ import RegistrarPagoModal from '@/components/agro/aves/ventas/RegistrarPagoModal
 import RegistrarEncargoModal from '@/components/agro/aves/ventas/RegistrarEncargoModal'
 import ClientesHuevos from '@/components/agro/aves/ventas/ClientesHuevos'
 import { useRol } from '@/components/agro/RolProvider'
+import { Info } from '@/components/ui/info'
+import FranjaSeccion, { BOTON_FRANJA, BOTON_FRANJA_2 } from '@/components/ui/widgets/FranjaSeccion'
 import type { Database } from '@/types/database'
 import { hoyLocal } from '@/lib/fechas'
 import { TAMANOS_HUEVO, cop, huevosDe, valorVenta, preciosDeFinca, hayPrecios } from '@/lib/huevos'
@@ -38,6 +40,8 @@ type SubTab = 'ventas' | 'encargos' | 'clientes'
 interface Props {
   fincaId: string
   lotes: LoteAves[]
+  /** Avisos de la finca, debajo de las cifras */
+  avisos?: ReactNode
 }
 
 /**
@@ -46,7 +50,7 @@ interface Props {
  * ventas del huevo de toda la finca, se anotan los pagos cuando entra el dinero,
  * se llevan los encargos futuros y los clientes.
  */
-export default function VentasFinca({ fincaId, lotes }: Props) {
+export default function VentasFinca({ fincaId, lotes, avisos }: Props) {
   const supabase = createClient()
   const { fincaActual, refetch: refetchFinca } = useFinca()
   // CB-75: el Dueño que solo ve resultados no tiene botones de registrar
@@ -104,6 +108,14 @@ export default function VentasFinca({ fincaId, lotes }: Props) {
   }, [fincaId, lotesKey, supabase])
 
   useEffect(() => { fetchTodo() }, [fetchTodo])
+
+  // «Registrar venta» del Resumen o de Huevos abre de una vez el formulario
+  useEffect(() => {
+    if (loading || soloVer || new URLSearchParams(window.location.search).get('registrar') !== 'venta') return
+    window.history.replaceState(null, '', '/ventas')
+    abrirNuevaVenta()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loading])
 
   const clavePrecios = JSON.stringify(precios)
   useEffect(() => {
@@ -238,26 +250,47 @@ export default function VentasFinca({ fincaId, lotes }: Props) {
   }
 
   if (loading) {
-    return <div className="space-y-2">{[...Array(5)].map((_, i) => <Skeleton key={i} className="h-10 w-full" />)}</div>
+    return <div className="space-y-2"><FranjaSeccion corta titulo="Ventas" />{[...Array(5)].map((_, i) => <Skeleton key={i} className="h-10 w-full" />)}</div>
   }
 
   return (
     <div className="space-y-5">
       <div>
-        <h2 className="text-lg font-semibold text-gray-900">Ventas de huevo de la finca</h2>
-        <p className="text-xs text-gray-500">Se registran el día que el huevo sale de bodega; el dinero se anota cuando entra.</p>
+        <FranjaSeccion titulo="Ventas" acciones={!soloVer && <>
+          <button type="button" className={BOTON_FRANJA_2} onClick={() => { setSubTab('encargos'); setEncargoEditar(null); setModalEncargo(true) }}><Ic n="agenda" className="size-4" /> Registrar encargo</button>
+          <button type="button" className={BOTON_FRANJA} onClick={abrirNuevaVenta}><Ic n="mas" className="size-4" /> Registrar venta</button>
+        </>} />
+        <div className="relative -mt-12 grid grid-cols-[repeat(auto-fit,minmax(13rem,1fr))] gap-3">
+          <Indicador tono="green" icono="dinero" etiqueta="Ingresos cobrados (mes)" valor={cobradoMes > 0 ? cop(cobradoMes) : '—'} />
+          <Indicador
+            tono={porCobrar > 0 ? 'red' : 'gray'}
+            icono="recibo"
+            etiqueta="Por cobrar"
+            valor={porCobrar > 0 ? <span className="text-red-700">{cop(porCobrar)}</span> : '—'}
+          />
+          <Indicador
+            tono="amber" icono="huevo" etiqueta="Huevo en bodega"
+            valor={enBodega.toLocaleString('es-CO')}
+            detalle={`${huevosMes.toLocaleString('es-CO')} vendidos este mes`}
+          />
+          <Indicador
+            tono={comprometidos > 0 ? 'orange' : 'gray'}
+            icono="diario"
+            etiqueta="Encargos sin entregar"
+            valor={comprometidos.toLocaleString('es-CO')}
+            detalle="huevos comprometidos"
+          />
+        </div>
       </div>
+
+      {avisos}
 
       {/* Precios: uno por tamaño para toda la finca, obligatorios antes de vender */}
       <Card className={!preciosListos ? 'ring-2 ring-amber-300' : undefined}>
         <CardHeader className="flex flex-row items-center justify-between pb-2">
           <div>
-            <CardTitle>Precio de venta por tamaño</CardTitle>
-            <p className="text-xs text-gray-500">
-              {preciosListos
-                ? 'Rige para todos los galpones hasta que lo cambies.'
-                : 'Define los precios antes de registrar ventas: rigen para todos los galpones hasta que los cambies.'}
-            </p>
+            <CardTitle>Precio de venta por tamaño <Info>Rige para todos los galpones hasta que lo cambies. Cada cliente puede tener su propio precio.</Info></CardTitle>
+            {!preciosListos && <p className="text-xs text-amber-800">Define los precios antes de registrar ventas</p>}
           </div>
           {!editandoPrecios && !soloVer && (
             <Button size="sm" variant="outline" onClick={() => setEditandoPrecios(true)}>
@@ -272,7 +305,7 @@ export default function VentasFinca({ fincaId, lotes }: Props) {
                 {TAMANOS_HUEVO.map(t => (
                   <div key={t.key} className="space-y-1">
                     <Label className="text-xs">{t.label}{t.key === 'c' && <span className="font-normal text-gray-400"> (opcional)</span>}</Label>
-                    <CurrencyInput placeholder="$" value={formPrecios[t.key] ?? ''} onValueChange={v => setFormPrecios(prev => ({ ...prev, [t.key]: v ?? '' }))} />
+                    <CurrencyInput placeholder="0" value={formPrecios[t.key] ?? ''} onValueChange={v => setFormPrecios(prev => ({ ...prev, [t.key]: v ?? '' }))} />
                   </div>
                 ))}
               </div>
@@ -297,29 +330,6 @@ export default function VentasFinca({ fincaId, lotes }: Props) {
           )}
         </CardContent>
       </Card>
-
-      <div className="grid grid-cols-[repeat(auto-fit,minmax(13rem,1fr))] gap-3">
-        <Indicador tono="green" icono="dinero" etiqueta="Ingresos cobrados (mes)" valor={cobradoMes > 0 ? cop(cobradoMes) : '—'} detalle="Solo lo que ya se pagó" />
-        <Indicador
-          tono={porCobrar > 0 ? 'red' : 'gray'}
-          icono="recibo"
-          etiqueta="Por cobrar"
-          valor={porCobrar > 0 ? <span className="text-red-700">{cop(porCobrar)}</span> : '—'}
-          detalle="Ventas despachadas sin pagar"
-        />
-        <Indicador
-          tono="amber" icono="huevo" etiqueta="Huevo en bodega"
-          valor={enBodega.toLocaleString('es-CO')}
-          detalle={`De toda la finca · ${huevosMes.toLocaleString('es-CO')} vendidos este mes`}
-        />
-        <Indicador
-          tono={comprometidos > 0 ? 'orange' : 'gray'}
-          icono="diario"
-          etiqueta="Encargos sin entregar"
-          valor={comprometidos.toLocaleString('es-CO')}
-          detalle="huevos comprometidos"
-        />
-      </div>
 
       {/* Navbar: ventas hechas y encargos futuros */}
       <div className="inline-flex items-center gap-1 rounded-xl bg-gray-100 p-1">
@@ -363,7 +373,6 @@ export default function VentasFinca({ fincaId, lotes }: Props) {
                   ]),
                 }]}
               />
-              {!soloVer && <Button size="sm" onClick={abrirNuevaVenta}><Ic n="mas" /> Registrar venta</Button>}
             </div>
           </CardHeader>
           <CardContent className="p-0" ref={refVentas}>
@@ -371,7 +380,6 @@ export default function VentasFinca({ fincaId, lotes }: Props) {
               <div className="py-12 text-center">
                 <Ic n="recibo" className="mx-auto mb-2 size-8 text-gray-300" />
                 <p className="font-medium text-gray-700">Sin ventas registradas</p>
-                <p className="text-sm text-gray-500">Registra la salida de huevo de bodega con &quot;Registrar venta&quot;.</p>
               </div>
             ) : (
               <div className="overflow-x-auto">
@@ -452,7 +460,6 @@ export default function VentasFinca({ fincaId, lotes }: Props) {
         <Card>
           <CardHeader className="flex flex-row items-center justify-between pb-3">
             <CardTitle>Encargos futuros</CardTitle>
-            {!soloVer && <Button size="sm" onClick={() => { setEncargoEditar(null); setModalEncargo(true) }}><Ic n="mas" /> Registrar encargo</Button>}
           </CardHeader>
           <CardContent className="p-0">
             {encargos.length === 0 ? (

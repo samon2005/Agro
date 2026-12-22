@@ -87,6 +87,8 @@ export default function SugerenciaAlimento({ loteId, manual, tipos, elegidoId, o
   const porPeso = !enPostura && sug.fase.peso_cambio_g != null && pesoG != null && pesoG >= Number(sug.fase.peso_cambio_g) && sug.siguiente != null
   const fase = porPeso ? sug.siguiente! : sug.fase
   const delTipo = tipos.filter(t => t.activo && t.tipo_alimento_categoria === fase.categoria)
+  // Ya se eligió uno del tipo indicado: la sugerencia no hace falta
+  if (elegidoId && delTipo.some(t => t.id === elegidoId)) return null
   const etiquetaTipo = nombreEtapa(fase.categoria)
   const quien = nombre ? `este galpón` : 'estas aves'
   const edad = vida != null ? `aves de ${vida} semana${vida === 1 ? '' : 's'}${pesoG != null ? `, ${pesoReal && actual ? 'último peso' : 'peso'} ${Math.round(pesoG)} g` : ''}` : ''
@@ -114,7 +116,6 @@ export default function SugerenciaAlimento({ loteId, manual, tipos, elegidoId, o
           {onCrear && <button type="button" className="font-medium underline" onClick={onCrear}>+ Alimento</button>}
         </p>
       )}
-      <p className="text-xs text-green-800/70">Es una sugerencia del programa de alimentación: puedes elegir otro alimento.</p>
     </div>
   )
 }

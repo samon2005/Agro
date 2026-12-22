@@ -21,6 +21,8 @@ import { diasDesde, ESTADOS_LECHON } from '@/lib/cerdos'
 import { useConfigCerdos } from '@/lib/useConfigCerdos'
 import { actualizarEstadoCerda } from '@/lib/estadoCerda'
 import type { Database } from '@/types/database'
+import FranjaSeccion from '@/components/ui/widgets/FranjaSeccion'
+import { fijo } from '@/lib/numeros'
 
 type T = Database['public']['Tables']
 type Reproductora = T['reproductoras_cerdos']['Row']
@@ -151,16 +153,16 @@ export default function HistorialPage() {
   return (
     <div className="space-y-5 p-4 md:p-8">
       <div>
-        <h2 className="font-heading text-2xl md:text-3xl font-medium text-gray-900">Historial</h2>
-        <p className="mt-1 text-gray-500">{fincaActual?.nombre} · servicios, partos, destetes y lechones de todas las cerdas</p>
-      </div>
+      <FranjaSeccion titulo="Historial" />
 
       {/* Resumen corto de lo que está filtrado */}
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+      <div className="relative -mt-12 grid grid-cols-2 gap-3 md:grid-cols-4">
         <Cifra etiqueta="Partos" valor={partosF.length} detalle={partosF.length > 0 ? `${(vivos / partosF.length).toLocaleString('es-CO', { maximumFractionDigits: 1 })} nacidos vivos por parto` : '—'} />
         <Cifra etiqueta="Nacidos vivos" valor={vivos} detalle={totales > 0 ? `${(((totales - vivos) / totales) * 100).toLocaleString('es-CO', { maximumFractionDigits: 1 })} % muertos y momias` : '—'} />
         <Cifra etiqueta="Destetados" valor={destetados} detalle={vivos > 0 ? `${((destetados / vivos) * 100).toLocaleString('es-CO', { maximumFractionDigits: 1 })} % de los nacidos vivos` : '—'} />
         <Cifra etiqueta="Servicios" valor={serviciosF.length} detalle={(() => { const n = serviciosF.filter(s => s.estado === 'repetido').length; return `${n} ${n === 1 ? 'repitió' : 'repitieron'} celo` })()} />
+      </div>
+
       </div>
 
       {/* Filtros */}
@@ -214,9 +216,8 @@ export default function HistorialPage() {
         {CATEGORIAS.map(c => (
           <button key={c.id} onClick={() => setCategoria(c.id)}
             className={cn('-mb-px inline-flex shrink-0 items-center gap-2 border-b-2 px-4 py-2.5 text-sm font-medium transition-colors',
-              categoria === c.id ? 'border-pink-600 text-pink-800' : 'border-transparent text-gray-500 hover:text-gray-800')}>
+              categoria === c.id ? 'border-green-700 text-green-900' : 'border-transparent text-gray-500 hover:text-gray-800')}>
             <Ic n={c.icon} className="size-4" /> {c.label}
-            <span className="rounded-full bg-gray-100 px-1.5 text-xs text-gray-600">{conteo[c.id]}</span>
           </button>
         ))}
       </div>
@@ -287,7 +288,7 @@ export default function HistorialPage() {
                             <TableCell className="py-2 text-right font-semibold text-green-700">{p.nacidos_vivos}</TableCell>
                             <TableCell className="py-2 text-right text-red-600">{p.nacidos_muertos || '—'}</TableCell>
                             <TableCell className="py-2 text-right text-gray-500">{p.momificados || '—'}</TableCell>
-                            <TableCell className="py-2 text-right">{p.peso_camada_kg != null ? `${Number(p.peso_camada_kg).toFixed(1)} kg` : '—'}</TableCell>
+                            <TableCell className="py-2 text-right">{p.peso_camada_kg != null ? `${fijo(Number(p.peso_camada_kg), 1)} kg` : '—'}</TableCell>
                             <TableCell className="py-2 text-xs">
                               {d ? `${fmt(d.fecha_destete)} · ${d.lechones_destetados} lechones` : <span className="text-pink-700">Lactando · día {diasDesde(p.fecha_parto)}</span>}
                             </TableCell>
@@ -326,7 +327,7 @@ export default function HistorialPage() {
                                 </span>
                               )}
                             </TableCell>
-                            <TableCell className="py-2 text-right">{d.peso_promedio_kg != null ? `${Number(d.peso_promedio_kg).toFixed(2)} kg` : '—'}</TableCell>
+                            <TableCell className="py-2 text-right">{d.peso_promedio_kg != null ? `${fijo(Number(d.peso_promedio_kg), 2)} kg` : '—'}</TableCell>
                             <TableCell className="py-2 text-gray-500">{parto ? `${diasDesde(parto.fecha_parto, d.fecha_destete)} días` : '—'}</TableCell>
                             <TableCell className="py-2 text-xs">
                               {d.destino === 'venta'
@@ -369,8 +370,8 @@ export default function HistorialPage() {
                             <TableCell className="py-2">{codigo(l.madre_id)}</TableCell>
                             <TableCell className="py-2 text-gray-500">{fmt(l.fecha_nacimiento)}</TableCell>
                             <TableCell className="py-2 text-gray-500">{l.sexo ?? '—'}</TableCell>
-                            <TableCell className="py-2 text-right">{l.peso_nacimiento_kg != null ? `${Number(l.peso_nacimiento_kg).toFixed(2)} kg` : '—'}</TableCell>
-                            <TableCell className="py-2 text-right">{l.peso_destete_kg != null ? `${Number(l.peso_destete_kg).toFixed(2)} kg` : '—'}</TableCell>
+                            <TableCell className="py-2 text-right">{l.peso_nacimiento_kg != null ? `${fijo(Number(l.peso_nacimiento_kg), 2)} kg` : '—'}</TableCell>
+                            <TableCell className="py-2 text-right">{l.peso_destete_kg != null ? `${fijo(Number(l.peso_destete_kg), 2)} kg` : '—'}</TableCell>
                             <TableCell className="py-2">{l.talla_destete ? <Badge className="bg-pink-100 text-[10px] text-pink-800">{l.talla_destete}</Badge> : '—'}</TableCell>
                             <TableCell className="py-2">
                               <Badge className={`text-[10px] ${e.clase}`}>{e.label}</Badge>

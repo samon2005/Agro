@@ -168,7 +168,6 @@ export default function CrearTipoAlimentoGenericoModal({ open, onClose, fincaId,
       <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>{tipoExistente ? 'Editar Tipo de Alimento' : 'Nuevo Tipo de Alimento'}</DialogTitle>
-          <p className="text-sm text-gray-500">Composición nutricional según la ficha técnica del fabricante</p>
         </DialogHeader>
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="grid grid-cols-2 gap-4">
@@ -190,7 +189,6 @@ export default function CrearTipoAlimentoGenericoModal({ open, onClose, fincaId,
             <div className="col-span-2 space-y-1">
               <Label>Nombre del alimento *</Label>
               <Input placeholder="Se autocompleta con marca + tipo" value={form.nombre} onChange={e => setNombre(e.target.value)} />
-              <p className="text-xs text-gray-400">Se arma solo con la marca y el tipo — puedes escribirlo distinto si lo prefieres</p>
             </div>
             <div className="space-y-1">
               <Label>Proteína bruta (%)</Label>

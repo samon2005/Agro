@@ -3,6 +3,7 @@
 import { useState, type ReactNode } from 'react'
 import { cn } from '@/lib/utils'
 import { Ic, type NombreIcono } from '@/components/ui/icon'
+import { Info } from '@/components/ui/info'
 
 /**
  * La tarjeta base de los tableros: un título corto arriba, una acción opcional
@@ -18,8 +19,8 @@ export function Widget({ titulo, icono, info, accion, className, children, cuerp
   resumen?: ReactNode
   titulo?: ReactNode
   icono?: NombreIcono
-  /** Ayuda que aparece al pasar el cursor por la (i) */
-  info?: string
+  /** Ayuda que aparece al tocar la (i) */
+  info?: ReactNode
   accion?: ReactNode
   className?: string
   /** Clases del contenido (por defecto ocupa el alto que sobre) */
@@ -63,7 +64,7 @@ export function Widget({ titulo, icono, info, accion, className, children, cuerp
                 </>
               )}
               {info && (
-                <span title={info} className={cn('size-4 shrink-0 cursor-help items-center justify-center rounded-full bg-gray-100 text-[0.625rem] font-bold text-gray-400', cerrado ? 'hidden sm:flex' : 'flex')}>i</span>
+                <Info className={cerrado ? 'hidden sm:inline-flex' : undefined}>{info}</Info>
               )}
             </h3>
           )}

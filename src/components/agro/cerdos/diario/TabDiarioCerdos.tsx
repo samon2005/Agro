@@ -131,25 +131,17 @@ export default function TabDiarioCerdos({ loteActual, onLoteUpdated, onIrAliment
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between flex-wrap gap-2">
-        <div>
-          <h2 className="text-lg font-semibold text-gray-800">Diario del lote</h2>
-          <p className="text-xs text-gray-400">{mostrarAgua ? 'Lo que se registra todos los días: alimento, agua y mortalidad.' : 'Lo que se registra todos los días: alimento y mortalidad.'}</p>
-        </div>
-        <Button
-          onClick={() => { setRegistroEditar(null); setModalOpen(true) }}
-          disabled={sinAlimento}
-          className="bg-orange-600 hover:bg-orange-700 text-white text-sm"
-        >
-          + Registrar día
-        </Button>
+      <div className="flex justify-end">
+        {/* Sin consumo no se lleva el día: el botón lleva a registrarlo */}
+        {sinAlimento && onIrAlimento
+          ? <Button onClick={onIrAlimento}><Ic n="alimento" /> Registrar consumo</Button>
+          : <Button onClick={() => { setRegistroEditar(null); setModalOpen(true) }} disabled={sinAlimento}><Ic n="mas" /> Registrar día</Button>}
       </div>
 
       <BandejaAlertas alertas={[
         ...(sinAlimento ? [{
           id: 'alimento', nivel: 'revisar' as const,
           texto: 'Falta registrar el consumo de alimento del corral. Sin él no se puede llevar el diario.',
-          accion: onIrAlimento ? { texto: 'Ir a Alimento', onClick: onIrAlimento } : undefined,
         }] : []),
         ...alertas.map(a => ({ id: a.id, nivel: nivelBandeja(a.prioridad), texto: a.texto, detalle: a.detalle })),
       ]} />
@@ -255,14 +247,6 @@ export default function TabDiarioCerdos({ loteActual, onLoteUpdated, onIrAliment
             <div className="py-12 text-center">
               <p className="text-4xl mb-2"><Ic n="diario" /></p>
               <p className="text-gray-600 font-medium">Sin días registrados</p>
-              <p className="text-sm text-gray-400 mb-4">Empieza a llevar el día a día del lote</p>
-              <Button
-                onClick={() => { setRegistroEditar(null); setModalOpen(true) }}
-                disabled={sinAlimento}
-                className="bg-orange-600 hover:bg-orange-700 text-white"
-              >
-                + Registrar día
-              </Button>
             </div>
           ) : (
             <div className="overflow-x-auto">
@@ -288,11 +272,11 @@ export default function TabDiarioCerdos({ loteActual, onLoteUpdated, onIrAliment
                     return (
                       <TableRow key={r.id}>
                         <TableCell className="font-medium text-sm">{fmt(r.fecha)}</TableCell>
-                        <TableCell className="text-right text-sm text-gray-500">{Number(r.alimento_kg).toFixed(1)}</TableCell>
-                        <TableCell className="text-right text-sm text-gray-500">{r.sobrante_kg != null ? Number(r.sobrante_kg).toFixed(1) : '—'}</TableCell>
+                        <TableCell className="text-right text-sm text-gray-500">{fijo(Number(r.alimento_kg), 1)}</TableCell>
+                        <TableCell className="text-right text-sm text-gray-500">{r.sobrante_kg != null ? fijo(Number(r.sobrante_kg), 1) : '—'}</TableCell>
                         <TableCell className="text-right text-sm font-medium">{fijo(comido(r), 1)}</TableCell>
-                        {mostrarAgua && <TableCell className="text-right text-sm text-gray-500">{r.agua_litros != null ? Number(r.agua_litros).toFixed(0) : '—'}</TableCell>}
-                        <TableCell className="text-right text-sm text-gray-500">{r.temperatura_c != null || r.humedad_pct != null ? `${r.temperatura_c != null ? Number(r.temperatura_c).toLocaleString('es-CO') : '—'} · ${r.humedad_pct != null ? Number(r.humedad_pct).toFixed(0) : '—'}` : '—'}</TableCell>
+                        {mostrarAgua && <TableCell className="text-right text-sm text-gray-500">{r.agua_litros != null ? fijo(Number(r.agua_litros), 0) : '—'}</TableCell>}
+                        <TableCell className="text-right text-sm text-gray-500">{r.temperatura_c != null || r.humedad_pct != null ? `${r.temperatura_c != null ? Number(r.temperatura_c).toLocaleString('es-CO') : '—'} · ${r.humedad_pct != null ? fijo(Number(r.humedad_pct), 0) : '—'}` : '—'}</TableCell>
                         <TableCell className="text-right">
                           {totalMuertes > 0 ? <Badge variant="destructive" className="text-xs">{totalMuertes}</Badge> : '—'}
                         </TableCell>

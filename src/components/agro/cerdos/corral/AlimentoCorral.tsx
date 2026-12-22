@@ -14,6 +14,7 @@ import RegistrarConsumoGenericoModal from '@/components/agro/comun/RegistrarCons
 import type { TipoAlimentoGenerico } from '@/components/agro/comun/CrearTipoAlimentoGenericoModal'
 import { CONFIG_ESPECIES, dbGenerico } from '@/lib/especiesConfig'
 import type { Database } from '@/types/database'
+import { Info } from '@/components/ui/info'
 
 type LoteCerdos = Database['public']['Tables']['lotes_cerdos']['Row']
 type Registro = { id: string; fecha: string; alimento_kg: number; tipo_alimento_id: string | null; agua_litros: number | null; observaciones: string | null }
@@ -96,8 +97,7 @@ export default function AlimentoCorral({ lote, onCambio }: { lote: LoteCerdos; o
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h2 className="text-lg font-semibold text-gray-800">Alimento del corral</h2>
-          <p className="text-xs text-gray-400">El consumo registrado rige hasta que se registre otro. El alimento y sus entradas van en Alimento de la finca.</p>
+          <h2 className="text-lg font-semibold text-gray-800">Alimento del corral <Info className="ml-1">El consumo registrado rige hasta que se registre otro. El alimento y sus entradas van en Alimento de la finca.</Info></h2>
         </div>
         <Button onClick={() => setModalConsumo(true)} disabled={tipos.length === 0}>
           <Ic n="mas" /> Registrar consumo

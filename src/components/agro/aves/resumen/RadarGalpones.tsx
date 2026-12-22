@@ -13,6 +13,7 @@ import { cargarReferencia, esperadoDeSemana, mortalidadEsperadaDesde, semanaDeVi
 import { cargarSemanasLote } from '@/lib/useResumenSemanal'
 import type { FilaSemana } from '@/lib/resumenSemanal'
 import type { Database } from '@/types/database'
+import { Info } from '@/components/ui/info'
 
 type LoteAves = Database['public']['Tables']['lotes_aves']['Row']
 
@@ -96,8 +97,7 @@ export default function RadarGalpones({ fincaId }: { fincaId: string }) {
     <Card>
       <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-2 pb-2">
         <div>
-          <CardTitle className="text-sm font-semibold text-gray-700">Perfil del galpón frente a la guía</CardTitle>
-          <p className="text-xs text-gray-400">Última semana completa. 100 = justo lo que espera la guía de su línea.</p>
+          <CardTitle className="text-sm font-semibold text-gray-700">Perfil del galpón frente a la guía <Info className="ml-1">Última semana completa. 100 = justo lo que espera la guía de su línea.</Info></CardTitle>
         </div>
         <div className="w-48">
           <Select value={loteId} onValueChange={v => v && setLoteId(v)} items={Object.fromEntries(lotes.map(l => [l.id, l.nombre]))}>

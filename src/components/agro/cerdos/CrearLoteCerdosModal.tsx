@@ -189,7 +189,6 @@ export default function CrearLoteCerdosModal({ open, onClose, fincaId, corral, o
                   </SelectContent>
                 </Select>
               </div>
-              <p className="text-xs text-gray-400">Se guarda como fecha de nacimiento, así la edad se actualiza sola cada día.</p>
             </div>
             </>}
 
@@ -209,7 +208,7 @@ export default function CrearLoteCerdosModal({ open, onClose, fincaId, corral, o
 
           <DialogFooter>
             <Button type="button" variant="outline" disabled={loading} onClick={onClose}>Cancelar</Button>
-            <Button type="submit" disabled={loading || !corral} className="bg-orange-600 text-white hover:bg-orange-700">
+            <Button type="submit" disabled={loading || !corral} className="bg-green-700 text-white hover:bg-green-700">
               {loading ? 'Guardando...' : esCria ? 'Crear pie de cría' : 'Agregar lote'}
             </Button>
           </DialogFooter>

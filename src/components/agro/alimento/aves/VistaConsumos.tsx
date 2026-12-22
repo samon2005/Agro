@@ -18,7 +18,7 @@ export interface ConsumoActivo {
   hasta: string | null
 }
 
-export interface ConsumoPasado { fecha: string; galpon: string; alimento: string; kg: number; hasta: string | null }
+export interface ConsumoPasado { fecha: string; ultimo: string; galpon: string; alimento: string; kg: number; hasta: string | null }
 
 const num = (n: number, d = 1) => n.toLocaleString('es-CO', { maximumFractionDigits: d })
 
@@ -59,14 +59,14 @@ export default function VistaConsumos({ activos, historial, hoy }: { activos: Co
         )}
       </Panel>
 
-      <Panel icono="reloj" titulo="Historial" detalle="Los últimos 30 consumos registrados">
+      <Panel icono="reloj" titulo="Historial">
         {historial.length === 0 ? <p className="text-sm text-gray-500">Todavía no hay consumos registrados.</p> : (
           <PorMes filas={historial} clave={(r, i) => `${r.galpon}-${r.fecha}-${i}`} render={r => (
             <>
               <HojaFecha fecha={r.fecha} />
               <span className="min-w-0 flex-1">
                 <span className="block text-sm font-semibold text-tinta">{r.galpon}</span>
-                <span className="block truncate text-sm text-gray-500">{r.alimento}{r.hasta ? ` · hasta ${diaMes(r.hasta)}` : ''}</span>
+                <span className="block truncate text-sm text-gray-500">{r.alimento} · {r.ultimo !== r.fecha ? `del ${diaMes(r.fecha)} al ${diaMes(r.ultimo)}` : r.hasta ? `rige hasta el ${diaMes(r.hasta)}` : `el ${diaMes(r.fecha)}`}</span>
               </span>
               <span className="shrink-0 text-sm font-bold text-tinta tabular-nums">{num(r.kg)} kg <span className="font-normal text-gray-500">al día</span></span>
             </>

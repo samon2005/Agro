@@ -179,7 +179,7 @@ export default function TabSanitarioPollo({ loteActual }: Props) {
             </button>
           ))}
         </div>
-        <Button onClick={() => setShowForm(v => !v)} className="bg-yellow-600 hover:bg-yellow-700 text-white text-sm">
+        <Button onClick={() => setShowForm(v => !v)} className="bg-green-700 hover:bg-green-700 text-white text-sm">
           {showForm ? 'Cerrar' : `+ Registrar`}
         </Button>
       </div>
@@ -226,7 +226,7 @@ export default function TabSanitarioPollo({ loteActual }: Props) {
               <div className="space-y-1"><Label className="text-xs">Costo (COP)</Label><Input type="number" value={fVacuna.costo} onChange={e => setFVacuna(p => ({ ...p, costo: e.target.value }))} /></div>
             )}
             <div className="col-span-2 md:col-span-3 flex justify-end">
-              <Button type="submit" disabled={saving} className="bg-yellow-600 hover:bg-yellow-700 text-white">{saving ? 'Guardando...' : 'Registrar vacunación'}</Button>
+              <Button type="submit" disabled={saving} className="bg-green-700 hover:bg-green-700 text-white">{saving ? 'Guardando...' : 'Registrar vacunación'}</Button>
             </div>
           </form>
         </CardContent></Card>
@@ -252,7 +252,7 @@ export default function TabSanitarioPollo({ loteActual }: Props) {
               <div className="space-y-1"><Label className="text-xs">Costo (COP)</Label><Input type="number" value={fMed.costo} onChange={e => setFMed(p => ({ ...p, costo: e.target.value }))} /></div>
             )}
             <div className="col-span-2 md:col-span-3 flex justify-end">
-              <Button type="submit" disabled={saving} className="bg-yellow-600 hover:bg-yellow-700 text-white">{saving ? 'Guardando...' : 'Registrar medicación'}</Button>
+              <Button type="submit" disabled={saving} className="bg-green-700 hover:bg-green-700 text-white">{saving ? 'Guardando...' : 'Registrar medicación'}</Button>
             </div>
           </form>
         </CardContent></Card>
@@ -275,7 +275,7 @@ export default function TabSanitarioPollo({ loteActual }: Props) {
             <div className="col-span-2 space-y-1"><Label className="text-xs">Acción tomada</Label><Input value={fEvento.accion_tomada} onChange={e => setFEvento(p => ({ ...p, accion_tomada: e.target.value }))} /></div>
             <div className="space-y-1"><Label className="text-xs">Veterinario</Label><Input value={fEvento.veterinario} onChange={e => setFEvento(p => ({ ...p, veterinario: e.target.value }))} /></div>
             <div className="col-span-2 md:col-span-3 flex justify-end">
-              <Button type="submit" disabled={saving} className="bg-yellow-600 hover:bg-yellow-700 text-white">{saving ? 'Guardando...' : 'Registrar evento'}</Button>
+              <Button type="submit" disabled={saving} className="bg-green-700 hover:bg-green-700 text-white">{saving ? 'Guardando...' : 'Registrar evento'}</Button>
             </div>
           </form>
         </CardContent></Card>
@@ -293,7 +293,7 @@ export default function TabSanitarioPollo({ loteActual }: Props) {
               <div className="space-y-1"><Label className="text-xs">Costo (COP)</Label><Input type="number" value={fDesinf.costo} onChange={e => setFDesinf(p => ({ ...p, costo: e.target.value }))} /></div>
             )}
             <div className="col-span-2 md:col-span-3 flex justify-end">
-              <Button type="submit" disabled={saving} className="bg-yellow-600 hover:bg-yellow-700 text-white">{saving ? 'Guardando...' : 'Registrar desinfección'}</Button>
+              <Button type="submit" disabled={saving} className="bg-green-700 hover:bg-green-700 text-white">{saving ? 'Guardando...' : 'Registrar desinfección'}</Button>
             </div>
           </form>
         </CardContent></Card>

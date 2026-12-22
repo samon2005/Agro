@@ -84,7 +84,7 @@ export default function TabAmbientalPollo({ loteActual }: Props) {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-lg font-semibold text-gray-800">Parámetros Ambientales del Galpón</h2>
-        <Button onClick={() => setShowForm(v => !v)} className="bg-yellow-600 hover:bg-yellow-700 text-white text-sm">
+        <Button onClick={() => setShowForm(v => !v)} className="bg-green-700 hover:bg-green-700 text-white text-sm">
           {showForm ? 'Cerrar' : '+ Registrar lectura'}
         </Button>
       </div>
@@ -110,7 +110,7 @@ export default function TabAmbientalPollo({ loteActual }: Props) {
               <div className="space-y-1"><Label className="text-xs">CO₂ (ppm) máx 3000</Label><Input type="number" step="1" value={form.co2_ppm} onChange={e => setForm(p => ({ ...p, co2_ppm: e.target.value }))} /></div>
               <div className="space-y-1"><Label className="text-xs">Observaciones</Label><Input value={form.observaciones} onChange={e => setForm(p => ({ ...p, observaciones: e.target.value }))} /></div>
               <div className="col-span-2 md:col-span-4 flex justify-end">
-                <Button type="submit" disabled={saving} className="bg-yellow-600 hover:bg-yellow-700 text-white">{saving ? 'Guardando...' : 'Guardar lectura'}</Button>
+                <Button type="submit" disabled={saving} className="bg-green-700 hover:bg-green-700 text-white">{saving ? 'Guardando...' : 'Guardar lectura'}</Button>
               </div>
             </form>
           </CardContent>
@@ -169,13 +169,6 @@ export default function TabAmbientalPollo({ loteActual }: Props) {
         </CardContent>
       </Card>
 
-      <Card className="border-dashed border-gray-300 bg-gray-50">
-        <CardContent className="p-4 text-center space-y-1">
-          <p className="text-xl"><Ic n="sensor" /></p>
-          <p className="font-medium text-gray-600 text-sm">Sensores IoT para Galpón — Próximamente</p>
-          <p className="text-xs text-gray-400">SHT40 (T°/HR), MQ-135 (NH₃), MH-Z19B (CO₂). LoRaWAN para zonas rurales sin WiFi. Alertas automáticas si T° &gt; 32°C.</p>
-        </CardContent>
-      </Card>
     </div>
   )
 }

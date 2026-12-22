@@ -15,6 +15,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { Ic } from '@/components/ui/icon'
 import { cn } from '@/lib/utils'
 import { semanaDePostura } from '@/lib/postura'
+import { Info } from '@/components/ui/info'
 
 const TAMANOS = [
   { key: 'huevos_c', label: 'C', color: '#e0f0e7' },
@@ -117,11 +118,10 @@ export default function GraficasPostura({ loteId, fechaInicioPostura, fechaInici
     <div className="grid gap-4 xl:grid-cols-2">
       <Card>
         <CardHeader className="pb-1">
-          <CardTitle className="text-sm font-semibold text-gray-700"><Ic n="tendencia" /> Curva de postura</CardTitle>
-          <p className="text-xs text-gray-400">
+          <CardTitle className="text-sm font-semibold text-gray-700"><Ic n="tendencia" /> Curva de postura <Info>
             % de postura real de cada semana de postura{metaDeDia ? ', frente a la meta de cada semana (línea punteada)' : ''}{meta != null ? ` y la meta de pico (${meta} %)` : ''}.
             {mejor && ` Mejor semana: ${mejor.semana} con ${mejor.real.toLocaleString('es-CO')} %.`}
-          </p>
+          </Info></CardTitle>
         </CardHeader>
         <CardContent className="pt-2">
           {curva.every(d => d.real == null) ? (
@@ -155,12 +155,7 @@ export default function GraficasPostura({ loteId, fechaInicioPostura, fechaInici
 
       <Card>
         <CardHeader className="flex flex-row items-start justify-between gap-2 pb-1">
-          <div>
             <CardTitle className="text-sm font-semibold text-gray-700"><Ic n="huevo" /> Huevos por gramaje</CardTitle>
-            <p className="text-xs text-gray-400">
-              {vistaGramaje === 'semana' ? 'Cada semana del ciclo' : 'Los últimos 30 días registrados'}
-            </p>
-          </div>
           <div className="flex shrink-0 rounded-lg bg-gray-100 p-0.5 text-xs">
             {(['semana', 'dia'] as const).map(v => (
               <button

@@ -73,14 +73,13 @@ const restar = (f: string, n: number) => aFechaLocal(new Date(new Date(f + 'T00:
  * del día, la producción del mes, el dinero, cada galpón o corral con su
  * estado, el alimento en bodega, el perfil frente a la guía y el calendario.
  */
-export default function TableroInicio<F extends Finca>({ finca, fincas, nombre, avisos, onEditarFinca, onEditarOtra }: {
+export default function TableroInicio<F extends Finca>({ finca, fincas, nombre, avisos, onEditarFinca }: {
   finca: F
   nombre: string
   /** Lo que va debajo de la entrada (avisos de la finca) */
   avisos?: React.ReactNode
   fincas: F[]
   onEditarFinca: () => void
-  onEditarOtra: (f: F) => void
 }) {
   const [datos, setDatos] = useState<{ fincaId: string; d: DatosInicio } | null>(null)
   const [periodo, setPeriodo] = useState<Periodo>('mes')
@@ -156,7 +155,7 @@ export default function TableroInicio<F extends Finca>({ finca, fincas, nombre, 
   return (
     <div className="space-y-5">
       {!d ? <><Skeleton className="h-56 rounded-3xl" /><EsqueletoInicio /></> : (
-        <ContenidoInicio key={vista ?? 'todo'} d={d} finca={finca} fincas={fincas} nombre={nombre} avisos={avisos} especies={especiesVista} periodo={periodo} setPeriodo={setPeriodo} onEditarFinca={onEditarFinca} onEditarOtra={f => onEditarOtra(f as F)}
+        <ContenidoInicio key={vista ?? 'todo'} d={d} finca={finca} fincas={fincas} nombre={nombre} avisos={avisos} especies={especiesVista} periodo={periodo} setPeriodo={setPeriodo} onEditarFinca={onEditarFinca}
           pestanas={especies.length > 1 ? (
             /* Varias especies: un resumen para cada una */
             <div role="tablist" aria-label="Resumen por especie" className="flex flex-wrap gap-2">
@@ -174,9 +173,9 @@ export default function TableroInicio<F extends Finca>({ finca, fincas, nombre, 
   )
 }
 
-export function ContenidoInicio({ d, finca, fincas, nombre, avisos, pestanas, especies, periodo, setPeriodo, onEditarFinca, onEditarOtra }: {
+export function ContenidoInicio({ d, finca, fincas, nombre, avisos, pestanas, especies, periodo, setPeriodo, onEditarFinca }: {
   d: DatosInicio; finca: Finca; fincas: Finca[]; nombre: string; avisos?: React.ReactNode; pestanas?: React.ReactNode; especies: EspecieFinca[]; periodo: Periodo; setPeriodo: (p: Periodo) => void
-  onEditarFinca: () => void; onEditarOtra: (f: Finca) => void
+  onEditarFinca: () => void
 }) {
   const hoy = hoyLocal()
   const ayer = restar(hoy, 1)
@@ -284,9 +283,6 @@ export function ContenidoInicio({ d, finca, fincas, nombre, avisos, pestanas, es
     : !p.verProduccion ? 'Así va la finca.'
     : hayAves && sinRegistrar.length > 0 ? `Falta registrar el día de ${sinRegistrar.length} ${sinRegistrar.length === 1 ? 'galpón' : 'galpones'}.`
     : hayAves && activos > 0 ? 'El día de hoy ya está registrado.' : 'Así va la finca hoy.'
-  const boton = !p.verProduccion ? null
-    : hayAves ? (sinRegistrar.length > 0 ? { texto: 'Registrar el día', href: `/aves-ponedoras?lote=${sinRegistrar[0].id}` } : { texto: 'Ver galpones', href: '/aves-ponedoras' })
-    : naves ? { texto: 'Ver naves', href: '/cerdos' } : null
   const cifras: CifraEntrada[] = [
     ...(!p.verProduccion ? [] : hayAves ? [
       { titulo: 'Huevos hoy', icono: 'huevo' as const, valor: huevosHoy > 0 ? huevosHoy.toLocaleString('es-CO') : '—', nota: huevosAyer > 0 ? `ayer: ${huevosAyer.toLocaleString('es-CO')}` : `${conAvesHoy.length} de ${activos} ${activos === 1 ? 'galpón registrado' : 'galpones registrados'}` },
@@ -297,11 +293,11 @@ export function ContenidoInicio({ d, finca, fincas, nombre, avisos, pestanas, es
     ]),
     ...(!p.verProduccion ? [] : [{
       titulo: hayAves ? 'Aves' : 'Animales', icono: (hayAves ? 'gallina' : 'cerdo') as NombreIcono, valor: animales.toLocaleString('es-CO'),
-      nota: `${ocupadas.size} de ${lugares} ${lugarPlural}${hayAves && muertes7 > 0 ? ` · ${muertes7} muertes en 7 días` : ''}`,
+      nota: `${ocupadas.size} de ${lugares} ${lugarPlural}${hayAves && muertes7 > 0 ? ` · ${muertes7} ${muertes7 === 1 ? 'muerte' : 'muertes'} en 7 días` : ''}`,
     }]),
     ...(!p.verDinero ? [] : [{
       titulo: 'Utilidad del mes', icono: 'dinero' as const, valor: pesosCompacto(mesActual), mal: mesActual < 0, href: '/finanzas',
-      nota: utilidadMes[4] !== 0 ? (mesActual >= utilidadMes[4] ? 'mejor que el mes pasado' : 'menor que el mes pasado') : undefined,
+      nota: utilidadMes[4] !== 0 && mesActual !== 0 ? (mesActual >= utilidadMes[4] ? 'mejor que el mes pasado' : 'menor que el mes pasado') : undefined,
     }]),
   ]
 
@@ -323,16 +319,15 @@ export function ContenidoInicio({ d, finca, fincas, nombre, avisos, pestanas, es
   return (
     <>
       <EntradaResumen nombre={nombre} lugar={[finca.nombre, finca.municipio].filter(Boolean).join(' · ')}
-        frase={frase} boton={boton} onEditarFinca={p.configurarFinca ? onEditarFinca : undefined} cifras={cifras} alertas={alertas} pestanas={pestanas} avisos={avisos} />
+        frase={frase} onEditarFinca={p.configurarFinca ? onEditarFinca : undefined} cifras={cifras} alertas={alertas} pestanas={pestanas} avisos={avisos}
+        acciones={<Atajos especies={especies} loteId={(sinRegistrar[0] ?? d.aves[0])?.id} />} />
 
-      <div className="my-8"><Atajos especies={especies} /></div>
 
       <Cuadricula>
         <>{p.verProduccion && (
-<Widget plegable resumen="Los últimos 30 días" className={ANCHO.dosTercios} titulo={hayAves ? 'Huevos por día' : 'Alimento por día'} icono="grafica" accion={<AccionWidget href="/reportes">Reportes</AccionWidget>}>
+<Widget plegable resumen="Los últimos 30 días" className={ANCHO.dosTercios} titulo={hayAves ? 'Huevos por día, últimos 30' : 'Alimento por día, últimos 30'} icono="grafica" accion={<AccionWidget href="/reportes">Reportes</AccionWidget>}>
           <CurvaArea id="inicio-30" nombre={hayAves ? 'Huevos' : 'Alimento'} datos={hayAves ? serieHuevos : serieAlimento}
             formato={hayAves ? undefined : v => `${n1(v)} kg`} barras={!hayAves} alto={240} />
-          <p className="mt-1 text-[0.6875rem] text-gray-400">Últimos 30 días, toda la finca</p>
         </Widget>
 )}</>
 
@@ -368,7 +363,7 @@ export function ContenidoInicio({ d, finca, fincas, nombre, avisos, pestanas, es
 )}</>
 
         <>{p.verProduccion && (
-<Widget plegable resumen={`${ocupadas.size} de ${lugares} ${femenino ? 'ocupadas' : 'ocupados'}`} className={hayAves ? ANCHO.dosTercios : ANCHO.todo} titulo={`Tus ${lugarPlural}`} icono={hayAves ? 'gallina' : 'cerdo'} accion={p.configurarFinca ? <AccionWidget onClick={onEditarFinca}>Configurar</AccionWidget> : undefined}>
+<Widget plegable resumen={`${ocupadas.size} de ${lugares} ${femenino ? 'ocupadas' : 'ocupados'}`} className={hayAves ? ANCHO.dosTercios : ANCHO.todo} titulo={`Tus ${lugarPlural}`} icono={hayAves ? 'gallina' : 'cerdo'} accion={p.configurarFinca ? <AccionWidget onClick={onEditarFinca}>Editar finca</AccionWidget> : undefined}>
           {lugares === 0 && d.aves.length + d.cerdos.length === 0 ? (
             <p className="py-6 text-center text-sm text-gray-500">La finca no tiene {lugarPlural}. <button onClick={onEditarFinca} className="font-medium text-green-700 hover:underline">Registrarlos</button></p>
           ) : naves ? (
@@ -456,7 +451,7 @@ export function ContenidoInicio({ d, finca, fincas, nombre, avisos, pestanas, es
         )}
 
         {conRadar && p.verProduccion && (
-          <PlegableMovil className={`${ANCHO.mitad} [&>*]:h-full`} titulo="Galpones frente a su guía" icono="grafica" resumen="Comparación de los galpones"><RadarGalpones fincaId={finca.id} /></PlegableMovil>
+          <PlegableMovil className={`${ANCHO.mitad} [&>*]:h-full`} titulo="Galpones frente a su guía" icono="grafica"><RadarGalpones fincaId={finca.id} /></PlegableMovil>
         )}
         {p.verProduccion && especies.includes('cerdos') && <PanelCerdos fincaId={finca.id} verDinero={p.verDinero} />}
         {p.verProduccion && especies.includes('cerdos') && <CierreSemanalCerdos fincaId={finca.id} hoy={hoy} />}
@@ -472,19 +467,10 @@ export function ContenidoInicio({ d, finca, fincas, nombre, avisos, pestanas, es
 )}</>
 
         <>{p.ve('inventario') && (
-<Widget plegable resumen={`${d.inventario.total} productos · ${d.inventario.bajos} bajo el mínimo`} className={anchoPequeno} titulo="Inventario y fincas" icono="caja" accion={<AccionWidget href="/inventario">Inventario</AccionWidget>}>
+<Widget plegable resumen={`${d.inventario.total} ${d.inventario.total === 1 ? 'producto' : 'productos'} · ${d.inventario.bajos} bajo el mínimo`} className={anchoPequeno} titulo="Inventario" icono="caja" accion={<AccionWidget href="/inventario">Ver inventario</AccionWidget>}>
           <div className="grid grid-cols-2 gap-3">
             <Cifra etiqueta="Productos" valor={d.inventario.total.toLocaleString('es-CO')} grande />
             <Cifra etiqueta="Bajo el mínimo" valor={<span className={d.inventario.bajos > 0 ? 'text-red-600' : undefined}>{d.inventario.bajos}</span>} grande />
-          </div>
-          <div className="mt-4 space-y-1.5 border-t border-gray-100 pt-3">
-            <p className="text-[0.6875rem] font-semibold tracking-wide text-gray-400 uppercase">Tus fincas</p>
-            {fincas.map(f => (
-              <div key={f.id} className="flex items-center justify-between gap-2 text-xs">
-                <span className={cn('truncate', f.id === finca.id ? 'font-semibold text-green-800' : 'text-gray-600')}>{f.nombre}</span>
-                {p.configurarFinca && <button onClick={() => onEditarOtra(f)} className="shrink-0 text-gray-400 hover:text-gray-700"><Ic n="ajustes" /></button>}
-              </div>
-            ))}
           </div>
         </Widget>
 )}</>

@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { toast } from 'sonner'
 import { avisarCambioRegistro } from '@/lib/registroFinca'
 import { createClient } from '@/lib/supabase/client'
@@ -21,16 +21,36 @@ interface Props {
   especie?: EspecieFinca
   /** Avisa cuando cambian, para refrescar lo que dependa de ellos */
   onCambio?: () => void
+  /** Se guardó todo (el modal se cierra) */
+  onGuardado?: () => void
+  /** El botón de cerrar del modal, junto a Guardar */
+  cancelar?: ReactNode
 }
 
 interface Fila { id: string | null; nombre: string; area_m2: string; uso: string; ocupado: boolean; usado: boolean }
+
+/** Sigue la serie del último nombre: Galpón E → Galpón F, Galpón 9 → Galpón 10 */
+function siguienteNombre(base: string, nombres: string[]): string {
+  const usados = new Set(nombres.map(n => n.trim().toLowerCase()))
+  const letras = nombres.map(n => n.trim().match(/^(.*\s)([A-Y])$/i)).filter(m => m != null)
+  const numeros = nombres.map(n => n.trim().match(/^(.*\s)(\d+)$/)).filter(m => m != null)
+  if (letras.length > numeros.length) {
+    const ultimo = letras.reduce((a, b) => (b[2].toUpperCase() > a[2].toUpperCase() ? b : a))
+    const nombre = ultimo[1] + String.fromCharCode(ultimo[2].charCodeAt(0) + 1)
+    if (!usados.has(nombre.toLowerCase())) return nombre
+  }
+  let n = numeros.length ? Math.max(...numeros.map(m => Number(m[2]))) + 1 : nombres.length + 1
+  const prefijo = numeros.at(-1)?.[1] ?? `${base} `
+  while (usados.has(`${prefijo}${n}`.toLowerCase())) n++
+  return `${prefijo}${n}`
+}
 
 /**
  * Los galpones (o corrales) de la finca: se agregan cuando se construye uno, se
  * corrige su nombre o su medida, y se quita solo si nunca tuvo animales (si tuvo,
  * su historia cuelga de él). Los corrales llevan además su tipo de producción.
  */
-export default function GalponesFinca({ fincaId, especie = 'aves_ponedoras', onCambio }: Props) {
+export default function GalponesFinca({ fincaId, especie = 'aves_ponedoras', onCambio, onGuardado, cancelar }: Props) {
   const supabase = createClient()
   const lugar = LUGAR[especie] ?? LUGAR.aves_ponedoras!
   const esCorral = especie === 'cerdos'
@@ -136,6 +156,7 @@ export default function GalponesFinca({ fincaId, especie = 'aves_ponedoras', onC
     avisarCambioRegistro()
     await cargar()
     onCambio?.()
+    onGuardado?.()
   }
 
   if (loading) return <p className="text-xs text-gray-400">Cargando {lugar.plural}…</p>
@@ -182,14 +203,15 @@ export default function GalponesFinca({ fincaId, especie = 'aves_ponedoras', onC
           </Button>
         </div>
       ))}
-      <div className="flex flex-wrap gap-2 pt-1">
-        <Button
+      <Button
           type="button" variant="outline" size="sm"
-          onClick={() => setFilas(prev => [...prev, { id: null, nombre: `${lugar.base} ${prev.length + 1}`, area_m2: '', uso: '', ocupado: false, usado: false }])}
+          onClick={() => setFilas(prev => [...prev, { id: null, nombre: siguienteNombre(lugar.base, prev.map(f => f.nombre)), area_m2: '', uso: '', ocupado: false, usado: false }])}
         >
           <Ic n="mas" /> Agregar {lugar.singular}
         </Button>
-        <Button type="button" size="sm" disabled={guardando} onClick={guardar}>
+      <div className="flex flex-wrap justify-end gap-2 border-t border-gray-100 pt-4">
+        {cancelar}
+        <Button type="button" disabled={guardando} onClick={guardar}>
           {guardando ? 'Guardando...' : `Guardar ${lugar.plural}`}
         </Button>
       </div>

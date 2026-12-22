@@ -16,6 +16,7 @@ import { usePermisos } from '@/components/agro/RolProvider'
 import { TAMANOS_HUEVO, cop, huevosDe, valorVenta, type PreciosHuevo } from '@/lib/huevos'
 import { contratoVigente, type ClienteHuevos } from '@/lib/huevosFinca'
 import type { Database } from '@/types/database'
+import { Info } from '@/components/ui/info'
 
 type Venta = Database['public']['Tables']['ventas_huevos_aves']['Row']
 
@@ -113,8 +114,7 @@ export default function ClientesHuevos({ fincaId, clientes, ventas, precios, onC
     <Card>
       <CardHeader className="flex flex-row items-center justify-between pb-3">
         <div>
-          <CardTitle>Clientes</CardTitle>
-          <p className="text-xs text-gray-500">Con precio propio, la venta usa su precio; con contrato, solo mientras el contrato rige.</p>
+          <CardTitle>Clientes <Info className="ml-1">Con precio propio, la venta usa su precio; con contrato, solo mientras el contrato rige.</Info></CardTitle>
         </div>
         {!soloVer && <Button size="sm" onClick={() => abrir('nuevo')}><Ic n="mas" /> Agregar cliente</Button>}
       </CardHeader>

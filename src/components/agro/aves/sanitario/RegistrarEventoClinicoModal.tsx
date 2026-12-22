@@ -158,7 +158,6 @@ export default function RegistrarEventoClinicoModal({ open, onClose, loteId, fin
                   <SelectItem value={AGREGAR_CAUSA}>+ Añadir causa...</SelectItem>
                 </SelectContent>
               </Select>
-              <p className="text-xs text-gray-400">Si no está en la lista, usa &quot;+ Añadir causa&quot; y escríbela.</p>
             </div>
             {agregandoCausa && (
               <div className="col-span-2 flex items-end gap-2 p-2 bg-white border border-green-200 rounded-lg">

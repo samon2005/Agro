@@ -2,7 +2,6 @@
 
 import { Widget, ANCHO } from '@/components/ui/widgets/Widget'
 import { Cifra } from '@/components/ui/widgets/Medidores'
-import { Button } from '@/components/ui/button'
 import { Ic } from '@/components/ui/icon'
 import { TAMANOS_HUEVO } from '@/lib/huevos'
 import { semanaDeVida } from '@/lib/referencias'
@@ -15,12 +14,12 @@ const mil = (v: number) => v.toLocaleString('es-CO')
 const n1 = (v: number) => v.toLocaleString('es-CO', { maximumFractionDigits: 1 })
 
 /**
- * Todo lo de un día del galpón: lo registrado (aves, huevos por tamaño, postura,
- * alimento, muertes, notas) y los eventos clínicos. Si el día no tiene registro
- * lo dice y deja registrarlo ahí mismo, para cargar días atrás.
+ * Lo que se registró un día en el galpón: aves, muertes, huevos por tamaño, notas
+ * y eventos clínicos. El total de huevos, la postura y el alimento van en sus tarjetas. Si el día no tiene registro
+ * lo dice (se registra con el botón de arriba).
  */
 export default function DiaDelGalpon({
-  fecha, esHoy, registro, eventos, consumoQueRegia, enPostura, fechaNacimiento, fechaEntrada, avesActuales, onRegistrar, onEditar, bloqueo, soloConsulta = false,
+  fecha, esHoy, registro, eventos, consumoQueRegia, enPostura, fechaNacimiento, fechaEntrada, avesActuales, soloConsulta = false,
 }: {
   fecha: string
   esHoy: boolean
@@ -32,18 +31,12 @@ export default function DiaDelGalpon({
   fechaNacimiento: string | null
   fechaEntrada: string
   avesActuales: number
-  onRegistrar: () => void
-  onEditar: () => void
-  /** Por qué todavía no se puede registrar (sin alimento del galpón), o null */
-  bloqueo: string | null
   /** Un lote que ya salió: se mira, no se registra */
   soloConsulta?: boolean
 }) {
-  const largo = new Date(fecha + 'T00:00:00').toLocaleDateString('es-CO', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
   const semana = semanaDeVida(fechaNacimiento, fecha)
   const diaGalpon = Math.floor((new Date(fecha + 'T00:00:00').getTime() - new Date(fechaEntrada + 'T00:00:00').getTime()) / 86_400_000) + 1
   const antesDeEntrar = fecha < fechaEntrada
-  const postura = registro && registro.aves_en_dia && registro.aves_en_dia > 0 ? (registro.huevos_totales / registro.aves_en_dia) * 100 : null
   const tamanos = registro ? TAMANOS_HUEVO.map(t => ({ ...t, v: registro[`huevos_${t.key}` as const] ?? 0 })).filter(t => t.v > 0) : []
   const malos = registro ? [
     { t: 'Rotos', v: registro.huevos_rotos }, { t: 'Sucios', v: registro.huevos_sucios }, { t: 'Deformes', v: registro.huevos_deformes }, { t: 'Podridos', v: registro.huevos_podridos ?? 0 },
@@ -52,16 +45,11 @@ export default function DiaDelGalpon({
   return (
     <Widget className={ANCHO.todo} titulo={esHoy ? 'Lo de hoy' : 'Lo de ese día'} icono="calendario"
       info="Todo lo que se registró ese día en el galpón. Cambia de día con las flechas de arriba o tocando el calendario"
-      accion={soloConsulta ? undefined : registro
-        ? <Button size="sm" variant="outline" onClick={onEditar}><Ic n="editar" /> Editar este día</Button>
-        // En celular ya está "Registrar día" arriba: aquí no se repite
-        : <Button size="sm" className="hidden sm:inline-flex" onClick={onRegistrar} disabled={antesDeEntrar || bloqueo != null}
-            title={antesDeEntrar ? 'Primero cambia la fecha de entrada en Configurar galpón' : bloqueo ?? undefined}><Ic n="mas" /> Registrar este día</Button>}>
-      <p className="mb-3 text-sm text-gray-600 first-letter:uppercase">
-        {largo}
-        {semana != null && semana > 0 && <span className="text-gray-400"> · semana {semana} de vida</span>}
-        {!antesDeEntrar && <span className="text-gray-400"> · día {mil(diaGalpon)} en el galpón</span>}
-      </p>
+      accion={
+        <span className="text-xs text-gray-500">
+          {[semana != null && semana > 0 && `Semana ${semana} de vida`, !antesDeEntrar && `Día ${mil(diaGalpon)} en el galpón`].filter(Boolean).join(' · ')}
+        </span>
+      }>
 
       {antesDeEntrar && (
         <p className="mb-3 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800">
@@ -71,12 +59,8 @@ export default function DiaDelGalpon({
 
       {registro ? (
         <div className="space-y-4">
-          <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
+          <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
             <Cifra etiqueta="Aves ese día" valor={registro.aves_en_dia != null ? mil(registro.aves_en_dia) : '—'} />
-            {enPostura && <Cifra etiqueta="Huevos" valor={mil(registro.huevos_totales)} />}
-            {enPostura && <Cifra etiqueta="Postura" valor={postura != null ? `${n1(postura)} %` : '—'} />}
-            <Cifra etiqueta="Alimento" valor={`${n1(Number(registro.alimento_kg) || consumoQueRegia || 0)} kg`}
-              nota={!Number(registro.alimento_kg) && consumoQueRegia ? 'el consumo que venía' : registro.aves_en_dia ? `${Math.round(((Number(registro.alimento_kg) || 0) * 1000) / registro.aves_en_dia)} g por ave` : undefined} />
             <Cifra etiqueta="Muertes" valor={mil(registro.muertes)} nota={registro.muertes > 0 ? registro.causa_muerte ?? 'Sin causa' : undefined} />
           </div>
           {enPostura && (tamanos.length > 0 || malos.length > 0) && (

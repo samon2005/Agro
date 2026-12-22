@@ -78,10 +78,6 @@ export default function ProgramarPesajeModal({ open, onClose, lote, tabla, ultim
       <DialogContent className="max-w-md">
         <DialogHeader>
           <DialogTitle><Ic n="bascula" /> Programar pesajes</DialogTitle>
-          <p className="text-sm text-gray-500">
-            Pesar cada cierto tiempo es lo que deja ver la ganancia diaria de peso y darse cuenta
-            a tiempo si el lote se está quedando.
-          </p>
         </DialogHeader>
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="space-y-2">

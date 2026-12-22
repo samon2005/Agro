@@ -114,7 +114,7 @@ export default function ConfigurarRecoleccionModal({ open, loteId, fincaId, onLi
             <Label className="text-xs">Descripción</Label>
             <Input placeholder="Ej: Recolección mañana" value={nuevo.descripcion} onChange={e => setNuevo(p => ({ ...p, descripcion: e.target.value }))} />
           </div>
-          <Button type="submit" disabled={saving} size="sm" className="bg-amber-600 hover:bg-amber-700 text-white">
+          <Button type="submit" disabled={saving} size="sm" className="bg-green-700 hover:bg-green-700 text-white">
             + Agregar
           </Button>
         </form>

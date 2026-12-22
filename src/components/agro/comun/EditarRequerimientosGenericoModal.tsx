@@ -11,6 +11,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { dbGenerico, type ConfigEspecie } from '@/lib/especiesConfig'
 import { hoyLocal } from '@/lib/fechas'
 import { Ic } from '@/components/ui/icon'
+import { Info } from '@/components/ui/info'
 
 export interface RequerimientoGenerico {
   id: string
@@ -94,8 +95,7 @@ export default function EditarRequerimientosGenericoModal({ open, onClose, loteI
     <Dialog open={open} onOpenChange={v => !v && onClose()}>
       <DialogContent className="max-w-lg max-h-[85vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle><Ic n="meta" /> Requerimientos Nutricionales del Lote</DialogTitle>
-          <p className="text-sm text-gray-500">Cada cambio queda guardado como una nueva versión — no se pierde el historial anterior</p>
+          <DialogTitle><Ic n="meta" /> Requerimientos Nutricionales del Lote <Info className="ml-1">Cada cambio queda guardado como una nueva versión — no se pierde el historial anterior</Info></DialogTitle>
         </DialogHeader>
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="grid grid-cols-2 gap-4">

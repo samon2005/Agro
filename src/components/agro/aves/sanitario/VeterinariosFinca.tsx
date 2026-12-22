@@ -13,6 +13,7 @@ import { Ic } from '@/components/ui/icon'
 import { hoyLocal } from '@/lib/fechas'
 import { cargarProgramadas, programar, sumarFrecuencia, textoFrecuencia, UNIDADES_FRECUENCIA, type ActividadProgramada, type UnidadFrecuencia } from '@/lib/programadas'
 import { cargarVeterinarios, normalizarNombre, type Veterinario, type VeterinarioConHistorial } from '@/lib/veterinarios'
+import { Info } from '@/components/ui/info'
 
 const VACIO = { nombre: '', telefono: '', correo: '', tarjeta_profesional: '', especialidad: '', notas: '', frecuencia_cantidad: '', frecuencia_unidad: 'dias' }
 const TIPO_CASO = { evento: 'Evento', tratamiento: 'Tratamiento', vacuna: 'Vacuna' } as const
@@ -134,9 +135,7 @@ export default function VeterinariosFinca({ fincaId }: { fincaId: string }) {
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-sm text-gray-500">
-          El historial sale de los eventos, tratamientos y vacunas donde el veterinario aparece como encargado (con el mismo nombre).
-        </p>
+        <h3 className="font-heading text-lg font-bold text-tinta">Veterinarios <Info className="ml-1">El historial sale de los eventos, tratamientos y vacunas donde el veterinario aparece como encargado (con el mismo nombre).</Info></h3>
         <Button onClick={() => abrir('nuevo')} className="bg-green-700 text-sm text-white hover:bg-green-800">+ Agregar veterinario</Button>
       </div>
 

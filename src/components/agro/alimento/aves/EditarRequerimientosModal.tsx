@@ -11,6 +11,7 @@ import { semanaDePostura } from '@/lib/postura'
 import type { Database } from '@/types/database'
 import { hoyLocal } from '@/lib/fechas'
 import { Ic } from '@/components/ui/icon'
+import { Info } from '@/components/ui/info'
 
 type Requerimientos = Database['public']['Tables']['requerimientos_nutricionales_aves']['Row']
 
@@ -76,8 +77,7 @@ export default function EditarRequerimientosModal({ open, onClose, loteId, finca
     <Dialog open={open} onOpenChange={v => !v && onClose()}>
       <DialogContent className="max-w-lg max-h-[85vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle><Ic n="meta" /> Requerimientos Nutricionales del Lote</DialogTitle>
-          <p className="text-sm text-gray-500">Cada cambio queda guardado como una nueva versión — no se pierde el historial anterior</p>
+          <DialogTitle><Ic n="meta" /> Requerimientos Nutricionales del Lote <Info className="ml-1">Cada cambio queda guardado como una nueva versión — no se pierde el historial anterior</Info></DialogTitle>
         </DialogHeader>
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="space-y-1">

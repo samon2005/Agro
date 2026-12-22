@@ -2,12 +2,15 @@
 
 import type { ReactNode } from 'react'
 import { Ic, type NombreIcono } from '@/components/ui/icon'
+import { Info } from '@/components/ui/info'
 import { cn } from '@/lib/utils'
 
 /** Las piezas con que se arman las pestañas de Alimento: las mismas del Inicio. */
-export function Panel({ icono, titulo, detalle, cifra, unidad, extra, className, children }: {
+export function Panel({ icono, titulo, info, detalle, cifra, unidad, extra, className, children }: {
   icono: NombreIcono
   titulo: string
+  /** La explicación, en la (i) junto al título */
+  info?: ReactNode
   detalle?: ReactNode
   /** La cifra grande del recuadro y lo que significa */
   cifra?: string
@@ -22,7 +25,7 @@ export function Panel({ icono, titulo, detalle, cifra, unidad, extra, className,
         <div className="flex min-w-0 items-center gap-3">
           <span aria-hidden className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-green-50 text-monte"><Ic n={icono} className="size-5" /></span>
           <div className="min-w-0">
-            <h2 className="text-lg font-bold text-tinta">{titulo}</h2>
+            <h2 className="text-lg font-bold text-tinta">{titulo}{info && <Info className="ml-2">{info}</Info>}</h2>
             {detalle && <p className="text-sm text-gray-500">{detalle}</p>}
           </div>
         </div>

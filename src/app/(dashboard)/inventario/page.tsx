@@ -25,6 +25,7 @@ import PantallaVacia from '@/components/agro/comun/PantallaVacia'
 import CompraInventarioModal, { type CompraSinCosto } from '@/components/agro/CompraInventarioModal'
 import VacunarDesdeInventarioModal from '@/components/agro/VacunarDesdeInventarioModal'
 import { enlazarVacunaConEsquema, tipoFarmaco } from '@/lib/inventario'
+import FranjaSeccion, { BOTON_FRANJA, BOTON_FRANJA_2 } from '@/components/ui/widgets/FranjaSeccion'
 
 type Item = {
   id: string
@@ -227,26 +228,18 @@ export default function InventarioPage() {
       )}
 
       <div className="p-4 md:p-8">
-        <div className="mb-8 flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h2 className="font-heading text-2xl md:text-3xl font-medium text-gray-900">Gestión de Inventario</h2>
-            <p className="mt-1 text-gray-500">
-              {fincaActual ? `Finca: ${fincaActual.nombre} · fármacos, desinfectantes, empaque, equipos e insumos generales` : 'Selecciona una finca'}
-            </p>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            <Button variant="outline" onClick={() => setNuevaCategoria(true)} disabled={!fincaActual}>
-              <Ic n="mas" /> Agregar categoría
-            </Button>
-            {puedeAgregar && (
-              <Button className="bg-green-700 text-white hover:bg-green-800" onClick={() => setModalOpen(true)} disabled={!fincaActual}>
-                + Agregar ítem{cuadroActual ? ` a ${cuadroActual}` : ''}
-              </Button>
-            )}
-          </div>
-        </div>
+        <FranjaSeccion corta titulo="Inventario" acciones={<>
+          <button type="button" className={BOTON_FRANJA_2} onClick={() => setNuevaCategoria(true)} disabled={!fincaActual}>
+            <Ic n="mas" className="size-4" /> Agregar categoría
+          </button>
+          {puedeAgregar && (
+            <button type="button" className={BOTON_FRANJA} onClick={() => setModalOpen(true)} disabled={!fincaActual}>
+              <Ic n="mas" className="size-4" /> Agregar ítem{cuadroActual ? ` a ${cuadroActual}` : ''}
+            </button>
+          )}
+        </>} />
 
-        <div className="mb-6 flex gap-2 overflow-x-auto border-b border-gray-200 [scrollbar-width:none]">
+        <div className="mt-5 mb-6 flex gap-2 overflow-x-auto border-b border-gray-200 [scrollbar-width:none]">
           {TABS.map(t => (
             <button
               key={t.id}
@@ -277,13 +270,11 @@ export default function InventarioPage() {
         vistaVacia ? (
           tab === 'general' ? (
             <PantallaVacia icono="inventario" titulo="Aún no hay nada en el inventario"
-              frase={puedeAgregar ? 'Agrega tu primer ítem: fármacos, desinfectantes, empaque, equipos o insumos generales' : avisoSinPermiso}
-              boton={puedeAgregar ? { texto: 'Agregar ítem', onClick: () => setModalOpen(true) } : undefined} />
+              frase={puedeAgregar ? undefined : avisoSinPermiso} />
           ) : (
             <PantallaVacia corta icono={ICONO_CATEGORIA[normalizaCategoria(cuadroActual ?? '')] ?? 'caja'}
               titulo={`Aún no hay nada en ${cuadroActual ?? 'esta categoría'}`}
-              frase={puedeAgregar ? 'Agrega el primero' : avisoSinPermiso}
-              boton={puedeAgregar ? { texto: `Agregar ítem${cuadroActual ? ` a ${cuadroActual}` : ''}`, onClick: () => setModalOpen(true) } : undefined} />
+              frase={puedeAgregar ? undefined : avisoSinPermiso} />
           )
         ) : (
         <>
@@ -296,7 +287,7 @@ export default function InventarioPage() {
                 <TarjetaCategoria key={c}
                   icono={ICONO_CATEGORIA[normalizaCategoria(c)] ?? 'caja'} titulo={c} onClick={() => setTab(claveDe(c))} cargando={loading}
                   valor={`${lista.length} ítem${lista.length === 1 ? '' : 's'}`}
-                  detalle={lista.length === 0 ? 'Vacía: agrega sus ítems' : bajosC > 0 ? <span className="text-red-600">{bajosC} con stock bajo</span> : 'stock al día'}
+                  detalle={lista.length === 0 ? 'Vacía' : bajosC > 0 ? <span className="text-red-600">{bajosC} con stock bajo</span> : 'stock al día'}
                 />
               )
             })}
@@ -327,11 +318,6 @@ export default function InventarioPage() {
               <div className="flex flex-col items-center justify-center py-14 text-center">
                 <span className="mb-4 text-5xl text-gray-300"><Ic n="caja" /></span>
                 <p className="text-lg font-semibold text-gray-700">Sin ítems</p>
-                {puedeAgregar && (
-                  <Button className="mt-5 bg-green-700 text-white hover:bg-green-800" onClick={() => setModalOpen(true)}>
-                    Agregar ítem
-                  </Button>
-                )}
               </div>
             ) : (
               <div className="overflow-x-auto">
@@ -427,7 +413,7 @@ export default function InventarioPage() {
                             <Button size="sm" variant="ghost" className="h-7 px-2 text-xs text-purple-700" onClick={() => setMarcandoVacuna(item)}>Marcar vacuna</Button>
                           )}
                           {!soloVer && confirmandoId !== item.id && item.es_vacuna && especie === 'aves_ponedoras' && (
-                            <Button size="sm" className="h-7 bg-purple-700 px-2 text-xs text-white hover:bg-purple-800" onClick={() => setVacunando(item)}>Vacunar</Button>
+                            <Button size="sm" className="h-7 bg-green-700 px-2 text-xs text-white hover:bg-green-800" onClick={() => setVacunando(item)}>Vacunar</Button>
                           )}
                           {!soloVer && confirmandoId !== item.id && (
                             <Button size="sm" variant="ghost" className="h-7 px-2" onClick={() => setEditando(item)} aria-label={`Editar ${item.nombre}`} title="Editar">
@@ -507,7 +493,6 @@ function NuevaCategoriaInventarioModal({ open, onClose, fincaId, existentes, onC
           <Label htmlFor="nombre-cat-inv">Nombre</Label>
           <Input id="nombre-cat-inv" placeholder="Ej: Calefacción" maxLength={40} value={nombre} onChange={e => setNombre(e.target.value)}
             onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); crear() } }} />
-          <p className="text-xs text-gray-500">Sale como un cuadro nuevo, vacío, para agregarle sus ítems.</p>
         </div>
         <div className="space-y-2">
           <Label>¿Qué datos piden sus ítems?</Label>
@@ -594,7 +579,7 @@ function MarcarVacunaModal({ item, fincaId, onClose, onHecho }: { item: Item; fi
         </div>
         <DialogFooter>
           <Button type="button" variant="outline" onClick={onClose}>Cancelar</Button>
-          <Button type="button" onClick={guardar} disabled={guardando} className="bg-purple-700 text-white hover:bg-purple-800">{guardando ? 'Guardando…' : 'Marcar como vacuna'}</Button>
+          <Button type="button" onClick={guardar} disabled={guardando} className="bg-green-700 text-white hover:bg-green-800">{guardando ? 'Guardando…' : 'Marcar como vacuna'}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

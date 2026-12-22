@@ -647,9 +647,6 @@ export default function TabSanitario({ loteActual, onChange }: Props) {
                   )
                 })}
                 {historial.length === 0 && <p className="text-sm text-gray-400">Sin tratamientos registrados para este evento</p>}
-                <p className="text-xs text-gray-400 pt-2 border-t border-gray-100">
-                  Desde aquí puedes editar o borrar cada tratamiento de este evento, sin ir a la pestaña de Tratamientos.
-                </p>
               </div>
             )
           })()}

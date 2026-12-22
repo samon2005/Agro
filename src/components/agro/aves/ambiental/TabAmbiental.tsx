@@ -205,8 +205,6 @@ export default function TabAmbiental({ loteActual, finca }: Props) {
             <div className="py-10 text-center">
               <p className="text-4xl mb-2"><Ic n="termometro" /></p>
               <p className="text-gray-600 font-medium">Sin lecturas ambientales</p>
-              <p className="text-sm text-gray-400 mb-4">Registra los parámetros del galpón</p>
-              <Button onClick={() => setModalOpen(true)} className="bg-green-700 hover:bg-green-800 text-white">+ Registrar lectura</Button>
             </div>
           ) : (
             <div className="overflow-x-auto">
@@ -255,18 +253,6 @@ export default function TabAmbiental({ loteActual, finca }: Props) {
         </CardContent>
       </Card>
 
-      {/* IoT Placeholder */}
-      <Card className="border-dashed border-gray-300 bg-gray-50">
-        <CardContent className="p-5 text-center space-y-2">
-          <p className="text-2xl"><Ic n="sensor" /></p>
-          <p className="font-semibold text-gray-600">Integración con Sensores IoT — Próximamente</p>
-          <p className="text-sm text-gray-400">Conecta sensores SHT40 (temperatura/humedad), MH-Z19B (CO₂) y MQ-135 (NH₃) para registro automático en tiempo real.</p>
-          <div className="flex justify-center gap-2 mt-2">
-            <Badge variant="outline">Planned v2.0</Badge>
-            <Badge variant="outline">MQTT / HTTP</Badge>
-          </div>
-        </CardContent>
-      </Card>
 
       <RegistrarAmbientalModal
         open={modalOpen}

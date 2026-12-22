@@ -15,6 +15,7 @@ import {
   alimentoSirveParaFase, cargarFases, colorDeTipo, faseSugerida, nombreEtapa, CATEGORIAS_ALIMENTO_AVES, type FaseAlimento,
 } from '@/lib/programaAlimento'
 import type { Database } from '@/types/database'
+import { Info } from '@/components/ui/info'
 
 type LoteAves = Database['public']['Tables']['lotes_aves']['Row']
 type TipoAlimento = Database['public']['Tables']['tipos_alimento_aves']['Row']
@@ -72,7 +73,7 @@ export default function ProgramaAlimentacion({ lote: loteProp, consumoKgDia, ali
     return (
       <Card>
         <CardContent className="py-3 text-xs text-gray-500">
-          <Ic n="meta" /> Para ver el programa de alimentación por edad, indica la edad con que llegaron las aves y su referencia en <strong>Configurar galpón</strong>.
+          <Ic n="meta" /> Para ver el programa de alimentación por edad, indica la edad con que llegaron las aves y su referencia en <strong>Configurar lote → Configurar galpón</strong>.
         </CardContent>
       </Card>
     )
@@ -85,6 +86,8 @@ export default function ProgramaAlimentacion({ lote: loteProp, consumoKgDia, ali
   const aves = lote.aves_actuales
   const realG = consumoKgDia != null && consumoKgDia > 0 && aves > 0 ? (consumoKgDia * 1000) / aves : null
   const estado = compararConRango(realG, esperadoMin, esperadoMax, { tolerancia: 8 })
+  // Hasta 5 % de diferencia con la guía es normal: no se dice que come de más ni de menos
+  const comeNormal = realG != null && esperadoMin != null && realG >= esperadoMin * 0.95 && realG <= (esperadoMax ?? esperadoMin) * 1.05
   const kgMin = esperadoMin != null ? (esperadoMin * aves) / 1000 : null
   const kgMax = esperadoMax != null ? (esperadoMax * aves) / 1000 : null
 
@@ -119,8 +122,8 @@ export default function ProgramaAlimentacion({ lote: loteProp, consumoKgDia, ali
             Ver o ajustar el programa →
           </Link>
         </div>
-        <p className="text-xs text-gray-400">
-          Semana {vida ?? '—'} de vida · según {linea ? `${linea.nombre}${linea.deLaFinca ? ' (programa de la finca)' : ' (guía de la línea)'}` : 'la referencia del galpón'}. Son sugerencias de la guía: confírmalas con tu nutricionista.
+        <p className="text-sm text-gray-500">
+          Semana {vida ?? '—'} de vida{linea && ` · ${linea.nombre}`} <Info className="ml-1">Son sugerencias de la guía: confírmalas con tu nutricionista.</Info>
         </p>
       </CardHeader>
       <CardContent className="grid gap-3 text-sm sm:grid-cols-3">
@@ -185,11 +188,11 @@ export default function ProgramaAlimentacion({ lote: loteProp, consumoKgDia, ali
           <p className="text-xs text-gray-500">Consumo real</p>
           {realG != null ? (
             <>
-              <p className={cn('font-semibold', estado === 'ok' ? 'text-green-700' : estado === 'atento' ? 'text-amber-600' : estado === 'alerta' ? 'text-red-600' : 'text-gray-800')}>
+              <p className={cn('font-semibold', estado === 'ok' || comeNormal ? 'text-green-700' : estado === 'atento' ? 'text-amber-600' : estado === 'alerta' ? 'text-red-600' : 'text-gray-800')}>
                 {g1(realG)} g/ave/día
               </p>
               <p className="text-xs text-gray-500">
-                {estado === 'ok' ? 'Dentro de lo esperado'
+                {estado === 'ok' || comeNormal ? 'Dentro de lo esperado'
                   : estado == null ? `${g1(consumoKgDia!)} kg/día`
                   : realG < (esperadoMin ?? 0) ? 'Come menos de lo esperado: revisar comederos, agua, calor o salud'
                   : 'Come más de lo esperado: revisar desperdicio, frío o el alimento'}

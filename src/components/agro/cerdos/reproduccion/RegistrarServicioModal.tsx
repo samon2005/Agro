@@ -15,6 +15,7 @@ import { useConfigCerdos } from '@/lib/useConfigCerdos'
 import { actualizarEstadoCerda } from '@/lib/estadoCerda'
 import { Ic } from '@/components/ui/icon'
 import { faltaEnServicio, gruposDeFinca } from '@/lib/serviciosCerdas'
+import { Info } from '@/components/ui/info'
 
 type LoteCerdos = Database['public']['Tables']['lotes_cerdos']['Row']
 type Reproductora = Database['public']['Tables']['reproductoras_cerdos']['Row']
@@ -302,10 +303,9 @@ export default function RegistrarServicioModal({ open, onClose, lote, hembras, s
               </select>
             </div>
             <div className="col-span-2 space-y-1">
-              <Label>Grupo sincronizado</Label>
+              <Label>Grupo sincronizado <Info className="ml-1">Las 4 o 5 cerdas que se sincronizan para parir juntas. Escribe el mismo nombre en todas.</Info></Label>
               <Input list="grupos-sincronizados" placeholder="Ej: Grupo 12 (nov)" value={form.grupo_sincronizado} onChange={e => set('grupo_sincronizado', e.target.value)} />
               <datalist id="grupos-sincronizados">{grupos.map(g => <option key={g} value={g} />)}</datalist>
-              <p className="text-xs text-gray-400">Las 4 o 5 cerdas que se sincronizan para parir juntas. Escribe el mismo nombre en todas.</p>
             </div>
             <div className="col-span-2 space-y-2 rounded-xl bg-gray-50 p-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
@@ -383,7 +383,7 @@ export default function RegistrarServicioModal({ open, onClose, lote, hembras, s
               <p className="text-xs text-amber-800">Se puede guardar así y completarlo después. Quedará marcado «Incompleto» en Servicios y en la ficha de la cerda.</p>
               <div className="flex flex-wrap justify-end gap-2">
                 <Button type="button" variant="outline" onClick={() => setAvisoFalta(null)}>Completar</Button>
-                <Button type="button" disabled={loading} className="bg-pink-600 hover:bg-pink-700 text-white"
+                <Button type="button" disabled={loading} className="bg-green-700 hover:bg-green-700 text-white"
                   onClick={e => handleSubmit(e as unknown as React.FormEvent, true)}>
                   {loading ? 'Guardando...' : 'Guardar así'}
                 </Button>
@@ -392,7 +392,7 @@ export default function RegistrarServicioModal({ open, onClose, lote, hembras, s
           ) : (
           <DialogFooter>
             <Button type="button" variant="outline" onClick={onClose}>Cancelar</Button>
-            <Button type="submit" disabled={loading} className="bg-pink-600 hover:bg-pink-700 text-white">
+            <Button type="submit" disabled={loading} className="bg-green-700 hover:bg-green-700 text-white">
               {loading ? 'Guardando...' : servicioExistente ? 'Guardar cambios' : 'Registrar'}
             </Button>
           </DialogFooter>

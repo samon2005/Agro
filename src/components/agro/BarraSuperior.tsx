@@ -4,6 +4,7 @@ import { useState } from 'react'
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import { ChevronDown, Menu, X } from 'lucide-react'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { createClient } from '@/lib/supabase/client'
 import { cn } from '@/lib/utils'
 import { Ic, type NombreIcono } from '@/components/ui/icon'
@@ -24,7 +25,7 @@ const BASE_NAV_ITEMS: Item[] = [
   { href: '/inventario', label: 'Inventario', icon: 'inventario' },
 ]
 
-/** El menú de la cuenta pide al Resumen abrir «Datos de la finca» */
+/** El menú de la cuenta pide al Resumen abrir «Editar finca» */
 export const EVENTO_DATOS_FINCA = 'agro:datos-finca'
 
 export default function BarraSuperior({ user }: { user: User }) {
@@ -82,9 +83,9 @@ export default function BarraSuperior({ user }: { user: User }) {
     // Huevos y ventas son de la finca entera, no de un galpón: van debajo de Galpones
     ...(especiesFinca.includes('aves_ponedoras')
       ? [
-          ...(ve('huevos') ? [{ href: '/huevos', label: 'Huevos de la finca', icon: 'huevo' as const }] : []),
+          ...(ve('huevos') ? [{ href: '/huevos', label: 'Huevos', icon: 'huevo' as const }] : []),
           ...(ve('sanidad') ? [{ href: '/calendario', label: 'Calendario', icon: 'calendario' as const }] : []),
-          ...(ve('ventas') ? [{ href: '/ventas', label: 'Ventas de la finca', icon: 'recibo' as const }] : []),
+          ...(ve('ventas') ? [{ href: '/ventas', label: 'Ventas', icon: 'recibo' as const }] : []),
         ]
       : []),
     // La historia de la cría (servicios, partos, destetes y lechones) va debajo de Naves
@@ -148,7 +149,31 @@ export default function BarraSuperior({ user }: { user: User }) {
         </nav>
 
         <div className="ml-auto flex h-16 min-w-0 items-center gap-1.5">
-          {fincaActual && (veResumen ? (
+          {/* Con varias fincas, el nombre es el menú para cambiar de una a otra; con una sola, lleva al Resumen */}
+          {fincaActual && (fincas.length > 1 ? (
+            <DropdownMenu>
+              <DropdownMenuTrigger aria-label={`Finca ${fincaActual.nombre}: cambiar de finca`}
+                className={cn('flex max-w-[7.5rem] items-center gap-1 rounded-full py-1.5 pr-2 pl-3 text-xs font-semibold md:max-w-[10rem] lg:max-w-[14rem]',
+                  pathname === '/dashboard' ? 'bg-yema-400 text-tinta' : 'bg-white/10 text-white hover:bg-white/20', fincaAjena && 'ring-1 ring-amber-300')}>
+                <span className="truncate">{fincaActual.nombre}</span>
+                <ChevronDown className="size-3.5 shrink-0 opacity-70" />
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-64 rounded-2xl p-1.5">
+                {veResumen && (
+                  <DropdownMenuItem onClick={() => { cerrar(); router.push('/dashboard') }} className="cursor-pointer gap-2.5 rounded-xl px-3 py-2.5 text-sm font-medium">
+                    <Ic n="resumen" className="size-4 text-monte" /> Resumen de la finca
+                  </DropdownMenuItem>
+                )}
+                <p className="px-3 pt-2 pb-1 text-xs font-medium text-gray-500">Cambiar de finca</p>
+                {fincas.map(f => (
+                  <DropdownMenuItem key={f.id} onClick={() => { setFincaActual(f); cerrar() }}
+                    className={cn('cursor-pointer gap-2.5 rounded-xl px-3 py-2.5 text-sm', f.id === fincaActual.id && 'bg-green-50 font-semibold')}>
+                    <Ic n={f.id === fincaActual.id ? 'listo' : 'ubicacion'} className="size-4 text-monte" /> <span className="truncate">{f.nombre}</span>
+                  </DropdownMenuItem>
+                ))}
+              </DropdownMenuContent>
+            </DropdownMenu>
+          ) : veResumen ? (
             <Link href="/dashboard" onClick={cerrar} title="Ir al Resumen de la finca" aria-current={pathname === '/dashboard' ? 'page' : undefined}
               className={cn('max-w-[7.5rem] truncate rounded-full px-3 py-1.5 text-xs font-semibold md:max-w-[10rem] lg:max-w-[14rem]',
                 pathname === '/dashboard' ? 'bg-yema-400 text-tinta' : 'bg-white/10 text-white hover:bg-white/20', fincaAjena && 'ring-1 ring-amber-300')}>
@@ -189,16 +214,6 @@ export default function BarraSuperior({ user }: { user: User }) {
                           {fincaAjena ? <span className="text-amber-700">Entraste como administrador</span> : <>Tu rol: {nombreCategoria ?? NOMBRE_ROL[rolFinca]}</>}
                         </p>
                       </div>
-                      {fincas.length > 1 && (
-                        <label className="block">
-                          <span className="text-[0.6875rem] text-gray-500">Cambiar de finca</span>
-                          <select value={fincaActual.id}
-                            onChange={e => { const f = fincas.find(x => x.id === e.target.value); if (f) { setFincaActual(f); cerrar() } }}
-                            className="h-9 w-full rounded-lg border border-gray-200 bg-white px-2 text-sm">
-                            {fincas.map(f => <option key={f.id} value={f.id}>{f.nombre}</option>)}
-                          </select>
-                        </label>
-                      )}
                       {vista.esDueno && (
                         <label className="block">
                           <span className="text-[0.6875rem] text-gray-500">Cómo usas la app</span>
@@ -225,7 +240,7 @@ export default function BarraSuperior({ user }: { user: User }) {
                         if (pathname === '/dashboard') window.dispatchEvent(new Event(EVENTO_DATOS_FINCA))
                         else router.push('/dashboard?datos=finca')
                       }} className="flex w-full items-center gap-2 rounded-lg px-2 py-2 text-sm font-medium hover:bg-gray-100">
-                        <Ic n="ajustes" className="size-4" /> Datos de la finca
+                        <Ic n="ajustes" className="size-4" /> Editar finca
                       </button>
                       <Link href="/arranque" onClick={cerrar} className="flex items-center gap-2 rounded-lg px-2 py-2 text-sm font-medium hover:bg-gray-100">
                         <Ic n="diario" className="size-4" /> Cargar datos viejos

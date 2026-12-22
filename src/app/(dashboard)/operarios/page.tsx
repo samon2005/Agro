@@ -29,6 +29,8 @@ import { aFechaLocal, hoyLocal } from '@/lib/fechas'
 import HoraTurno from '@/components/agro/operarios/HoraTurno'
 import DiasTurno from '@/components/agro/operarios/DiasTurno'
 import { Ic } from '@/components/ui/icon'
+import FranjaSeccion, { BOTON_FRANJA, BOTON_FRANJA_2 } from '@/components/ui/widgets/FranjaSeccion'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 
 type Operario = { id: string; full_name: string | null; cargo: string | null; activo: boolean; email: string | null; pago_monto: number | null; pago_periodo: string | null; rol: RolFinca; categoria_id?: string | null; tipo_contrato?: string | null; fecha_inicio_contrato?: string | null; fecha_fin_contrato?: string | null; contrasena_temporal?: string | null; secciones?: Seccion[] | null; entro_en?: string | null }
 
@@ -49,6 +51,8 @@ type Tab = 'turnos' | 'tareas' | 'desempeno'
 function fmt(d: string) {
   return new Date(d + 'T00:00:00').toLocaleDateString('es-CO', { day: 'numeric', month: 'short', year: 'numeric' })
 }
+
+const ITEM_MENU = 'cursor-pointer gap-2.5 rounded-xl px-3 py-2.5 text-sm'
 
 export default function OperariosPage() {
   const { fincaActual, loading: fincaLoading } = useFinca()
@@ -239,10 +243,7 @@ export default function OperariosPage() {
     if (!fincaActual) return null
     return (
       <div className="space-y-6 p-4 md:p-8">
-        <div>
-          <h2 className="font-heading text-2xl md:text-3xl font-medium text-gray-900">Nómina</h2>
-          <p className="mt-1 text-gray-500">Lo que trabajó cada persona del equipo y lo que le toca por eso</p>
-        </div>
+        <FranjaSeccion corta titulo="Nómina" />
         {loading ? <Skeleton className="h-64 rounded-xl" /> : (
           <>
             <DesempenoEquipo fincaId={fincaActual.id} fincaNombre={fincaActual.nombre} operarios={operarios} />
@@ -271,21 +272,19 @@ export default function OperariosPage() {
 
   return (
     <div className="p-4 md:p-8 space-y-6">
-      <div>
-        <h2 className="font-heading text-2xl md:text-3xl font-medium text-gray-900">Equipo</h2>
-        <p className="text-gray-500 mt-1">Equipo de trabajo, turnos y tareas de la finca</p>
-      </div>
+      <FranjaSeccion corta titulo="Equipo" acciones={<>
+        {/* CB-20: el código de la finca va en un botón pequeño, no en un cuadro grande */}
+        <button type="button" className={BOTON_FRANJA_2} aria-expanded={verCodigos} onClick={() => setVerCodigos(v => !v)}>
+          <Ic n="enlace" className="size-4" /> Código de la finca
+        </button>
+        <button type="button" className={BOTON_FRANJA} onClick={() => setModalOperario(true)}><Ic n="mas" className="size-4" /> Agregar persona</button>
+      </>} />
+
+      {fincaActual && verCodigos && <CodigosFinca fincaId={fincaActual.id} />}
 
       <Card>
         <CardHeader className="flex-row items-center justify-between space-y-0">
           <CardTitle className="text-base">Personas</CardTitle>
-          <div className="flex flex-wrap items-center justify-end gap-2">
-            {/* CB-20: el código de la finca va en un botón pequeño, no en un cuadro grande */}
-            <Button variant="outline" className="text-sm" aria-expanded={verCodigos} onClick={() => setVerCodigos(v => !v)}>
-              <Ic n="enlace" className="size-4" /> Código de la finca
-            </Button>
-            <Button className="bg-green-700 hover:bg-green-800 text-white text-sm" onClick={() => setModalOperario(true)}>+ Agregar persona</Button>
-          </div>
         </CardHeader>
         <CardContent className="p-0">
           {loading ? (
@@ -298,7 +297,7 @@ export default function OperariosPage() {
           ) : (
             <Table>
               <TableHeader>
-                <TableRow><TableHead>Nombre</TableHead><TableHead>Rol de la finca</TableHead><TableHead>Correo</TableHead><TableHead>Contraseña temporal</TableHead><TableHead>Pago</TableHead><TableHead>Estado</TableHead><TableHead></TableHead></TableRow>
+                <TableRow><TableHead>Nombre</TableHead><TableHead>Rol de la finca</TableHead><TableHead>Correo</TableHead><TableHead>Pago</TableHead><TableHead>Estado</TableHead><TableHead></TableHead></TableRow>
               </TableHeader>
               <TableBody>
                 {operarios.map(op => (
@@ -316,21 +315,9 @@ export default function OperariosPage() {
                       </button>
                       )}
                     </TableCell>
-                    <TableCell className="text-sm text-gray-500 font-mono">{op.email ?? '—'}</TableCell>
-                    <TableCell className="text-sm">
-                      {op.contrasena_temporal ? (
-                        <span className="flex items-center gap-2">
-                          <span className="font-mono text-gray-900">{verClave[op.id] ? op.contrasena_temporal : '••••••••••'}</span>
-                          <button className="text-xs text-green-800 hover:underline" onClick={() => setVerClave(prev => ({ ...prev, [op.id]: !prev[op.id] }))}>
-                            {verClave[op.id] ? 'Ocultar' : 'Ver'}
-                          </button>
-                        </span>
-                      ) : (
-                        <span className="text-xs text-gray-400">Sin contraseña temporal</span>
-                      )}
-                      <button className="mt-0.5 block text-xs text-gray-500 hover:text-gray-800 hover:underline" onClick={() => darNuevaClave(op)}>
-                        Dar una nueva
-                      </button>
+                    <TableCell className="text-sm text-gray-500">
+                      {op.email ?? '—'}
+                      {op.contrasena_temporal && verClave[op.id] && <span className="block text-xs">Contraseña temporal: <span className="font-mono text-gray-900">{op.contrasena_temporal}</span></span>}
                     </TableCell>
                     <TableCell className="text-sm text-gray-500">
                       {op.pago_monto ? `${cop(op.pago_monto)} / ${PERIODO_LABEL[op.pago_periodo ?? ''] ?? op.pago_periodo}` : '—'}
@@ -340,18 +327,21 @@ export default function OperariosPage() {
                         {op.activo ? 'Activo' : 'Inactivo'}
                       </Badge>
                     </TableCell>
-                    <TableCell className="flex gap-1.5">
-                      <Button size="sm" variant="outline" className="text-xs" onClick={() => setOperarioEditar(op)}>
-                        Editar
-                      </Button>
-                      <Button size="sm" variant="outline" className="text-xs" onClick={() => toggleActivo(op)}>
-                        {op.activo ? 'Desactivar' : 'Activar'}
-                      </Button>
-                      {esDueno && (
-                        <Button size="sm" variant="outline" className="text-xs text-red-600 hover:text-red-700" onClick={() => quitar(op)}>
-                          Eliminar
-                        </Button>
-                      )}
+                    <TableCell className="text-right">
+                      <DropdownMenu>
+                        <DropdownMenuTrigger aria-label={`Opciones de ${op.full_name ?? 'la persona'}`} className="inline-flex size-9 items-center justify-center rounded-full text-lg font-bold leading-none text-gray-500 hover:bg-gray-100 hover:text-tinta">⋯</DropdownMenuTrigger>
+                        <DropdownMenuContent align="end" className="w-60 rounded-2xl p-1.5">
+                          <DropdownMenuItem className={ITEM_MENU} onClick={() => setOperarioEditar(op)}><Ic n="editar" className="size-4 text-monte" /> Editar</DropdownMenuItem>
+                          {op.contrasena_temporal && (
+                            <DropdownMenuItem className={ITEM_MENU} onClick={() => setVerClave(prev => ({ ...prev, [op.id]: !prev[op.id] }))}>
+                              <Ic n="abierto" className="size-4 text-monte" /> {verClave[op.id] ? 'Ocultar contraseña temporal' : 'Ver contraseña temporal'}
+                            </DropdownMenuItem>
+                          )}
+                          <DropdownMenuItem className={ITEM_MENU} onClick={() => darNuevaClave(op)}><Ic n="ciclo" className="size-4 text-monte" /> Dar contraseña nueva</DropdownMenuItem>
+                          <DropdownMenuItem className={ITEM_MENU} onClick={() => toggleActivo(op)}><Ic n={op.activo ? 'prohibido' : 'listo'} className="size-4 text-monte" /> {op.activo ? 'Desactivar' : 'Activar'}</DropdownMenuItem>
+                          {esDueno && <DropdownMenuItem className={`${ITEM_MENU} text-red-600`} onClick={() => quitar(op)}><Ic n="borrar" className="size-4" /> Eliminar del equipo</DropdownMenuItem>}
+                        </DropdownMenuContent>
+                      </DropdownMenu>
                     </TableCell>
                   </TableRow>
                 ))}
@@ -362,8 +352,6 @@ export default function OperariosPage() {
             personasPorCategoria={operarios.reduce<Record<string, number>>((m, o) => { if (o.categoria_id) m[o.categoria_id] = (m[o.categoria_id] ?? 0) + 1; return m }, {})} />
         </CardContent>
       </Card>
-
-      {fincaActual && verCodigos && <CodigosFinca fincaId={fincaActual.id} />}
 
       <div className="flex flex-wrap gap-x-2 border-b border-gray-200">
         {([{ id: 'turnos' as const, label: 'Turnos' }, { id: 'tareas' as const, label: 'Tareas' }, { id: 'desempeno' as const, label: 'Nómina' }]).map(t => (

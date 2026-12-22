@@ -109,7 +109,7 @@ export default function RegistrarPesoModal({ open, onClose, loteId, fincaId, ani
                 <SelectTrigger><SelectValue /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="manual"><Ic n="manual" /> Manual / Balanza</SelectItem>
-                  <SelectItem value="bascula_dinamica"><Ic n="ajustes" /> Báscula dinámica (IoT)</SelectItem>
+                  <SelectItem value="bascula_dinamica"><Ic n="ajustes" /> Báscula dinámica</SelectItem>
                 </SelectContent>
               </Select>
             </div>

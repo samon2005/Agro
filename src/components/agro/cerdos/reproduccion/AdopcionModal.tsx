@@ -10,6 +10,7 @@ import { Label } from '@/components/ui/label'
 import { Ic } from '@/components/ui/icon'
 import { hoyLocal } from '@/lib/fechas'
 import type { Database } from '@/types/database'
+import { Info } from '@/components/ui/info'
 
 type Reproductora = Database['public']['Tables']['reproductoras_cerdos']['Row']
 type Lechon = { id: string; codigo: string; madre_id: string | null; nodriza_id: string | null; peso_nacimiento_kg: number | null }
@@ -84,8 +85,7 @@ export default function AdopcionModal({ open, onClose, fincaId, hembras, onGuard
     <Dialog open={open} onOpenChange={v => !v && onClose()}>
       <DialogContent className="max-h-[90vh] max-w-lg overflow-y-auto">
         <DialogHeader>
-          <DialogTitle className="flex items-center gap-2"><Ic n="ciclo" /> Cambio de madre</DialogTitle>
-          <p className="text-sm text-gray-500">El lechón conserva su código (de su madre) y queda criado por la otra cerda.</p>
+          <DialogTitle className="flex items-center gap-2"><Ic n="ciclo" /> Cambio de madre <Info className="ml-1">El lechón conserva su código (de su madre) y queda criado por la otra cerda.</Info></DialogTitle>
         </DialogHeader>
 
         {conLechones.length === 0 ? (
@@ -153,7 +153,7 @@ export default function AdopcionModal({ open, onClose, fincaId, hembras, onGuard
 
         <DialogFooter>
           <Button variant="outline" onClick={onClose}>Cerrar</Button>
-          <Button onClick={guardar} disabled={guardando || elegidos.length === 0} className="bg-pink-600 text-white hover:bg-pink-700">
+          <Button onClick={guardar} disabled={guardando || elegidos.length === 0} className="bg-green-700 text-white hover:bg-green-700">
             {guardando ? 'Guardando…' : 'Registrar cambio'}
           </Button>
         </DialogFooter>

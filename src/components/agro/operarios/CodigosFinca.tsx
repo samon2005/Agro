@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/button'
 import { Ic } from '@/components/ui/icon'
 import { cn } from '@/lib/utils'
 import { useCategorias, OpcionesRol, idDeValor } from './CategoriasFinca'
+import { Info } from '@/components/ui/info'
 
 type Codigo = {
   id: string
@@ -104,10 +105,7 @@ export default function CodigosFinca({ fincaId }: { fincaId: string }) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="text-base">Códigos para entrar a la finca</CardTitle>
-        <p className="text-sm text-gray-500">
-          La persona crea su propia cuenta y escribe el código: entra a esta finca con el rol del código. Así nadie pasa contraseñas.
-        </p>
+        <CardTitle className="text-base">Códigos para entrar a la finca <Info className="ml-1">La persona crea su propia cuenta y escribe el código: entra a esta finca con el rol del código. Así nadie pasa contraseñas.</Info></CardTitle>
       </CardHeader>
       <CardContent className="space-y-4">
         <div className="flex flex-wrap items-end gap-3">

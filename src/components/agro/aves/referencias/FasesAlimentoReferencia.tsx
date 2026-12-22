@@ -9,6 +9,7 @@ import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { Ic } from '@/components/ui/icon'
 import { CATEGORIAS_FASE, nombreEtapa, cargarFases, type CategoriaFase, type FaseAlimento } from '@/lib/programaAlimento'
+import { Info } from '@/components/ui/info'
 
 interface Props {
   lineaId: string
@@ -300,11 +301,7 @@ export default function FasesAlimentoReferencia({ lineaId, editable, onGuardadas
               <Button type="button" size="sm" disabled={guardando} onClick={guardar}>{guardando ? 'Guardando...' : 'Guardar fases'}</Button>
             </div>
           </div>
-          <p className="text-xs text-gray-400">
-            Levante: por semanas de vida (y el peso con que se pasa a la siguiente). Producción: por semanas de vida (como Lohmann)
-            o por la postura del lote (como Hy-Line: la fase de pico va hasta que la postura cae los puntos indicados bajo el pico;
-            las demás, mientras la postura no baje de su mínimo). Van en orden.
-          </p>
+          <p className="text-xs text-gray-500">Cómo se cambia de fase <Info className="ml-1">Levante: por semanas de vida (y el peso con que se pasa a la siguiente). Producción: por semanas de vida (como Lohmann) o por la postura del lote (como Hy-Line: la fase de pico va hasta que la postura cae los puntos indicados bajo el pico; las demás, mientras la postura no baje de su mínimo). Van en orden.</Info></p>
         </div>
       )}
     </div>

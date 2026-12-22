@@ -264,7 +264,7 @@ export default function FichaCerdaModal({ open, onClose, cerda, onCambio }: Prop
                             {p.muertos_postparto > 0 && <span className="block text-[0.6875rem] text-red-600">{p.muertos_postparto} en posparto</span>}
                           </TableCell>
                           <TableCell className="py-2 text-right text-sm">
-                            {p.peso_camada_kg != null ? `${Number(p.peso_camada_kg).toFixed(1)} kg` : '—'}
+                            {p.peso_camada_kg != null ? `${fijo(Number(p.peso_camada_kg), 1)} kg` : '—'}
                           </TableCell>
                           <TableCell className="py-2 text-xs">
                             {destete
@@ -293,8 +293,8 @@ export default function FichaCerdaModal({ open, onClose, cerda, onCambio }: Prop
                       <span key={l.id} className={`rounded-lg px-2 py-1 text-xs ${e.clase}`}>
                         {l.codigo}
                         {l.peso_destete_kg != null
-                          ? ` · ${Number(l.peso_destete_kg).toFixed(1)} kg`
-                          : l.peso_nacimiento_kg != null ? ` · ${Number(l.peso_nacimiento_kg).toFixed(2)} kg` : ''}
+                          ? ` · ${fijo(Number(l.peso_destete_kg), 1)} kg`
+                          : l.peso_nacimiento_kg != null ? ` · ${fijo(Number(l.peso_nacimiento_kg), 2)} kg` : ''}
                       </span>
                     )
                   })}

@@ -6,11 +6,13 @@ import AvisoImportados from '@/components/agro/comun/AvisoImportados'
 import { useEffect, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { useFinca } from '@/components/agro/FincaProvider'
-import { useRol } from '@/components/agro/RolProvider'
+import { usePermisos, useRol } from '@/components/agro/RolProvider'
 import AccesoRestringido from '@/components/agro/AccesoRestringido'
 import { Skeleton } from '@/components/ui/skeleton'
 import HuevosFinca from './HuevosFinca'
-import FranjaSeccion from '@/components/ui/widgets/FranjaSeccion'
+import Link from 'next/link'
+import { Ic } from '@/components/ui/icon'
+import FranjaSeccion, { BOTON_FRANJA } from '@/components/ui/widgets/FranjaSeccion'
 import VentasFinca from './VentasFinca'
 import type { Database } from '@/types/database'
 
@@ -27,6 +29,7 @@ interface Props {
 export default function VistaFincaAves({ vista }: Props) {
   const { fincaActual, loading: fincaLoading } = useFinca()
   const rol = useRol()
+  const puede = usePermisos()
   const [lotes, setLotes] = useState<LoteAves[]>([])
   const [loading, setLoading] = useState(true)
 
@@ -57,7 +60,9 @@ export default function VistaFincaAves({ vista }: Props) {
     return (
       <div className="space-y-5 p-4 md:p-8">
         <div>
-          <FranjaSeccion titulo="Huevos de la finca" detalle={`${fincaActual.nombre} · lo que ponen todos los galpones y lo que hay en bodega`} />
+          <FranjaSeccion titulo="Huevos" acciones={puede.ve('ventas') && !puede.soloVer && (
+            <Link href="/ventas?registrar=venta" className={BOTON_FRANJA}><Ic n="mas" className="size-4" /> Registrar venta</Link>
+          )} />
           <HuevosFinca fincaId={fincaActual.id} lotes={lotes} />
         </div>
         {fincaActual.sin_registro_ventas && <AvisoSinVentas donde="huevos" />}
@@ -68,15 +73,10 @@ export default function VistaFincaAves({ vista }: Props) {
 
   return (
     <div className="space-y-5 p-4 md:p-8">
-      <div>
-        <h1 className="text-2xl md:text-3xl font-medium text-gray-900">Ventas de la finca</h1>
-        <p className="text-sm text-gray-500">
-          {fincaActual.nombre} · ventas, pagos y encargos de toda la finca
-        </p>
-      </div>
-      {fincaActual.sin_registro_ventas && <AvisoSinVentas donde="finanzas" />}
-      {!fincaActual.sin_registro_ventas && <AvisoImportados fincaId={fincaActual.id} donde="finanzas" />}
-      <VentasFinca fincaId={fincaActual.id} lotes={lotes} />
+      <VentasFinca fincaId={fincaActual.id} lotes={lotes} avisos={<>
+        {fincaActual.sin_registro_ventas && <AvisoSinVentas donde="finanzas" />}
+        {!fincaActual.sin_registro_ventas && <AvisoImportados fincaId={fincaActual.id} donde="finanzas" />}
+      </>} />
     </div>
   )
 }

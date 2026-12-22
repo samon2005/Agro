@@ -16,10 +16,9 @@ export interface BloqueResumen {
   vacio: string
   detalle: string
   onDetalle: () => void
-  accion?: { texto: string; onClick: () => void; disabled?: boolean }
 }
 
-/** El inicio de Alimento: un recuadro por parte, con lo esencial, su botón y el paso al detalle. */
+/** El inicio de Alimento: un recuadro por parte, con lo esencial y el paso al detalle. */
 export default function ResumenAlimento({ bloques }: { bloques: BloqueResumen[] }) {
   return (
     <div className="grid gap-4 lg:grid-cols-2">
@@ -30,12 +29,6 @@ export default function ResumenAlimento({ bloques }: { bloques: BloqueResumen[] 
               <span aria-hidden className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-green-50 text-monte"><Ic n={b.icono} className="size-5" /></span>
               <h2 className="text-lg font-bold text-tinta">{b.titulo}</h2>
             </div>
-            {b.accion && (
-              <button type="button" onClick={b.accion.onClick} disabled={b.accion.disabled}
-                className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-monte px-4 text-sm font-semibold text-white hover:bg-monte-oscuro disabled:opacity-40">
-                <Ic n="mas" className="size-3.5" /> {b.accion.texto}
-              </button>
-            )}
           </div>
           <p className="mt-4 flex items-baseline gap-2">
             <span className="font-heading text-3xl font-bold text-tinta tabular-nums">{b.cifra}</span>

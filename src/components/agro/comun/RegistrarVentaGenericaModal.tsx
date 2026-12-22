@@ -11,6 +11,7 @@ import { CurrencyInput } from '@/components/ui/currency-input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { dbGenerico, type ConfigEspecie, type VentaGenerica } from '@/lib/especiesConfig'
 import { hoyLocal } from '@/lib/fechas'
+import { Info } from '@/components/ui/info'
 
 interface Props {
   open: boolean
@@ -156,9 +157,8 @@ export default function RegistrarVentaGenericaModal({
             </div>
             {form.tipo_venta === 'canal' && (
               <div className="col-span-2 space-y-1">
-                <Label>Rendimiento en canal (%)</Label>
+                <Label>Rendimiento en canal (%) <Info className="ml-1">Qué porcentaje del peso vivo queda como canal. Se usa para calcular los kilos que se cobran.</Info></Label>
                 <Input type="number" min="0" max="100" step="0.1" placeholder="Ej: 78" value={form.rendimiento_canal_pct} onChange={e => set('rendimiento_canal_pct', e.target.value)} />
-                <p className="text-xs text-gray-400">Qué porcentaje del peso vivo queda como canal. Se usa para calcular los kilos que se cobran.</p>
               </div>
             )}
             <div className="space-y-1">

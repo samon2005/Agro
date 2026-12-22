@@ -248,9 +248,6 @@ export default function RegistrarVentaAvesModal({ open, onClose, fincaId, ventaE
       <DialogContent className="max-h-[90vh] max-w-lg overflow-y-auto">
         <DialogHeader>
           <DialogTitle>{ventaExistente ? 'Editar venta' : 'Registrar venta'}</DialogTitle>
-          <p className="text-sm text-gray-500">
-            Gallinas, pollas, gallinaza y otros. El huevo se vende en Ventas de la finca.
-          </p>
         </DialogHeader>
         <form onSubmit={guardar} className="space-y-4">
           <div className="grid grid-cols-2 gap-4">
@@ -362,7 +359,6 @@ export default function RegistrarVentaAvesModal({ open, onClose, fincaId, ventaE
                       </label>
                     ))}
                   </div>
-                  <p className="text-[0.6875rem] text-gray-400">Cada finca agrega sus propios puntos en Datos de la finca.</p>
                 </div>
                 {costoLote && costoLote.lote === form.lote_id && cantidad > 0 && precio > 0 && (() => {
                   const costoAve = costoLote.aves > 0 ? costoLote.costo / costoLote.aves : 0

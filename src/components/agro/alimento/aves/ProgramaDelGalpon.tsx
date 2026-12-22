@@ -8,7 +8,9 @@ import { useFinca } from '@/components/agro/FincaProvider'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Ic } from '@/components/ui/icon'
-import { cargarLineasReferencia, guiaActivaDeLinea, guiasDeLinea, type LineaReferencia } from '@/lib/referencias'
+import { Info } from '@/components/ui/info'
+import { cargarLineasReferencia, guiaActivaDeLinea, guiasDeLinea, referenciaParaLinea, type LineaReferencia } from '@/lib/referencias'
+import ReferenciaLineaModal from '@/components/agro/aves/referencias/ReferenciaLineaModal'
 import FasesAlimentoReferencia from '@/components/agro/aves/referencias/FasesAlimentoReferencia'
 import { cn } from '@/lib/utils'
 
@@ -18,8 +20,8 @@ interface Props {
   /** La referencia del galpón: de ella salen las fases */
   value: string
   onChange: (referenciaId: string) => void
-  /** Se creó un programa: quien tenga la lista de referencias la vuelve a leer */
-  onCreado: () => void
+  /** Lote nuevo: la guía sigue a la línea. Con una configuración guardada se respeta la suya */
+  seguirLinea?: boolean
 }
 
 /**
@@ -27,7 +29,7 @@ interface Props {
  * que de verdad están registradas para esa línea (el Banco de Guías), cada una con su nombre.
  * Con una sola, sale esa; sin guías, lo dice. Viene la guía activa de la línea.
  */
-export default function ProgramaDelGalpon({ fincaId, lineaGenetica, value, onChange, onCreado }: Props) {
+export default function ProgramaDelGalpon({ fincaId, lineaGenetica, value, onChange, seguirLinea = true }: Props) {
   const { fincaActual } = useFinca()
   const [lineas, setLineas] = useState<LineaReferencia[]>([])
   const [galpones, setGalpones] = useState<{ linea_genetica: string | null; referencia_id: string | null; estado: string }[]>([])
@@ -37,6 +39,10 @@ export default function ProgramaDelGalpon({ fincaId, lineaGenetica, value, onCha
   const [version, setVersion] = useState(0)
   // Si ya se eligió a mano en esta ventana, no se vuelve a proponer sola
   const elegida = useRef(false)
+  const [verTabla, setVerTabla] = useState(false)
+  const [otra, setOtra] = useState(false)
+  // La línea con que se propuso la última vez
+  const lineaPrevia = useRef<string | null>(seguirLinea ? null : lineaGenetica)
 
   useEffect(() => {
     let vigente = true
@@ -54,6 +60,15 @@ export default function ProgramaDelGalpon({ fincaId, lineaGenetica, value, onCha
   const esPropio = !!actual?.finca_id
   // Lo elegido aparece siempre, aunque no sea de esta línea (por ejemplo, al cambiar la línea después)
   const opciones = actual && !guias.some(g => g.id === actual.id) ? [...guias, actual] : guias
+
+  // Al elegir o cambiar la línea se propone su guía activa
+  useEffect(() => {
+    if (elegida.current || lineas.length === 0 || lineaPrevia.current === lineaGenetica) return
+    lineaPrevia.current = lineaGenetica
+    const r = guiaActivaDeLinea(lineas, fincaActual?.guias_activas, galpones, lineaGenetica) ?? referenciaParaLinea(lineas, lineaGenetica)
+    if ((r?.id ?? '') !== value) onChange(r?.id ?? '')
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [lineaGenetica, lineas])
 
   // Una sola guía: sale sola y ya elegida
   const unica = opciones.length === 1 ? opciones[0] : null
@@ -80,7 +95,6 @@ export default function ProgramaDelGalpon({ fincaId, lineaGenetica, value, onCha
     if (error || !id) { toast.error('No se pudo crear la guía'); return }
     setCreando(false); setNombre('')
     setVersion(v => v + 1)
-    onCreado()
     elegida.current = true
     onChange(id)
     toast.success('Guía creada: ajusta sus fases')
@@ -91,7 +105,7 @@ export default function ProgramaDelGalpon({ fincaId, lineaGenetica, value, onCha
   return (
     // Enter dentro de las fases no debe guardar el lote completo
     <div className="space-y-3" onKeyDown={e => { if (e.key === 'Enter' && (e.target as HTMLElement).tagName === 'INPUT') e.preventDefault() }}>
-      <p className="text-sm font-medium text-gray-900">Programa de alimentación</p>
+      <p className="flex items-center gap-1.5 text-sm font-medium text-gray-900">Guía y programa de alimentación <Info>Con esta guía se compara lo real con lo esperado (postura, peso, consumo) y de ella salen las fases del alimento.</Info></p>
 
       {!lineaGenetica ? (
         <p className="rounded-2xl border border-dashed border-gray-300 p-3 text-xs text-gray-500">Elige primero la línea genética: aquí salen las guías que tiene registradas.</p>
@@ -107,17 +121,29 @@ export default function ProgramaDelGalpon({ fincaId, lineaGenetica, value, onCha
                 <span className={cn('rounded-full px-2 py-0.5 text-[0.6875rem] font-semibold', g.finca_id ? 'bg-yema-100 text-tinta' : 'bg-gray-100 text-gray-600')}>{g.finca_id ? 'Propia' : 'Oficial'}</span>
                 {g.id === activa?.id && opciones.length > 1 && <span className="rounded-full bg-green-600 px-2 py-0.5 text-[0.6875rem] font-semibold text-white">Activa</span>}
               </span>
-              <span className="mt-0.5 block text-xs text-gray-500">{g.finca_id ? 'La de tu finca, con sus fases.' : `Las fases de la guía ${g.nombre}.`}</span>
             </button>
           ))}
         </div>
       )}
 
       {lineaGenetica && !creando && (
-        <button type="button" onClick={() => setCreando(true)} className="rounded-full border border-dashed border-gray-300 px-3 py-1.5 text-xs font-medium text-monte hover:border-green-600">
-          <Ic n="mas" className="size-3" /> Agregar guía
-        </button>
+        <div className="flex flex-wrap items-center gap-2 text-xs font-medium text-monte">
+          {actual && <button type="button" onClick={() => setVerTabla(true)} className="rounded-full border border-gray-200 px-3 py-1.5 hover:border-green-600">Ver tabla</button>}
+          <button type="button" aria-expanded={otra} onClick={() => setOtra(v => !v)} className="rounded-full border border-gray-200 px-3 py-1.5 hover:border-green-600">Usar otra guía</button>
+          <button type="button" onClick={() => setCreando(true)} className="rounded-full border border-dashed border-gray-300 px-3 py-1.5 hover:border-green-600">
+            <Ic n="mas" className="size-3" /> Agregar guía
+          </button>
+        </div>
       )}
+      {lineaGenetica && otra && !creando && (
+        <select aria-label="Otra guía" value={value} onChange={e => { elegida.current = true; onChange(e.target.value) }} className="h-10 w-full rounded-xl border border-gray-200 bg-white px-3 text-sm">
+          <option value="">Sin guía</option>
+          {lineas.map(l => <option key={l.id} value={l.id}>{l.nombre}{l.finca_id ? ' (de la finca)' : ''}</option>)}
+        </select>
+      )}
+      <ReferenciaLineaModal open={verTabla} onClose={() => setVerTabla(false)} linea={actual} fincaId={fincaId}
+        onCopiada={nueva => { setLineas(prev => [...prev, nueva]); elegida.current = true; onChange(nueva.id) }}
+        onBorrada={id => { setLineas(prev => prev.filter(l => l.id !== id)); if (value === id) onChange(referenciaParaLinea(lineas.filter(l => l.id !== id), lineaGenetica)?.id ?? '') }} />
       {creando && (
         <div className="flex flex-wrap gap-2 rounded-2xl border border-gray-200 p-3">
           <Input className="min-w-40 flex-1" placeholder="Nombre (ej: ISA Brown clima cálido)" value={nombre} onChange={e => setNombre(e.target.value)} />
@@ -128,7 +154,6 @@ export default function ProgramaDelGalpon({ fincaId, lineaGenetica, value, onCha
 
       {esPropio && !creando && (
         <div className="space-y-3 rounded-2xl border border-gray-200 p-3">
-          <p className="text-xs text-gray-500">Toca «Ajustar fases» para cambiar nombres y semanas, quitar o agregar etapas (pre-inicio, por ejemplo). Guarda las fases antes de guardar el lote.</p>
           <FasesAlimentoReferencia key={value} lineaId={value} editable />
         </div>
       )}

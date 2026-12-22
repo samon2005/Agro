@@ -168,7 +168,7 @@ export const CONFIG_ESPECIES: Record<EspecieFinca, ConfigEspecie> = {
     campoIniciales: 'numero_animales',
     campoFechaInicio: 'fecha_ingreso',
     categoriaCria: 'lechones',
-    botonClase: 'bg-orange-600 hover:bg-orange-700 text-white',
+    botonClase: 'bg-green-700 hover:bg-green-800 text-white',
     tablas: {
       lotes: 'lotes_cerdos',
       costos: 'costos_lote_cerdos',
@@ -201,7 +201,7 @@ export const CONFIG_ESPECIES: Record<EspecieFinca, ConfigEspecie> = {
     campoIniciales: 'pollos_iniciales',
     campoFechaInicio: 'fecha_ingreso',
     categoriaCria: 'pollitos',
-    botonClase: 'bg-yellow-600 hover:bg-yellow-700 text-white',
+    botonClase: 'bg-green-700 hover:bg-green-800 text-white',
     tablas: {
       lotes: 'lotes_pollo',
       costos: 'costos_lote_pollo',

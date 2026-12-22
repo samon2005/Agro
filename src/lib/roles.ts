@@ -79,7 +79,7 @@ export const esAdministrador = (r: RolFinca | null) => r === 'propietario' || r 
 export const SECCIONES_CATEGORIA: { v: Seccion; t: string }[] = [
   { v: 'misTareas', t: 'Mis tareas' },
   { v: 'galpones', t: 'Galpones, naves y pollo' },
-  { v: 'huevos', t: 'Huevos de la finca' },
+  { v: 'huevos', t: 'Huevos' },
   { v: 'alimento', t: 'Alimento' },
   { v: 'inventario', t: 'Inventario' },
   { v: 'sanidad', t: 'Calendario' },

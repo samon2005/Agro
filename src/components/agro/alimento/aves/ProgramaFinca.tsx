@@ -156,7 +156,7 @@ function VistaPrograma({ programaId, tablaId, aqui }: { programaId: string; tabl
                     </p>
                     <div className="min-w-40">
                       <p className="font-semibold leading-tight text-tinta">{f.nombre}</p>
-                      <p className="text-xs text-gray-500">{nombreEtapa(f.categoria)}</p>
+                      {nombreEtapa(f.categoria) !== f.nombre && <p className="text-xs text-gray-500">{nombreEtapa(f.categoria)}</p>}
                     </div>
                     <Dato titulo="g por ave al día" valor={consumoDe(f, datos.tabla) ?? '—'} />
                     <Dato titulo="Peso del ave (g)" valor={peso ?? '—'} nota={peso ? `semana ${f.hasta_semana ?? f.desde_semana}` : undefined} />
@@ -570,7 +570,6 @@ export default function ProgramaFinca({ fincaId, lotes, onCambio }: Props) {
                 «{quitando}» tiene galpones con su guía activa. Si la quitas, deja de salir aquí (los galpones siguen con su guía). Toca «{quitando}» otra vez para quitarla.
               </p>
             )}
-            <p className="text-xs text-gray-400">En toda la app solo salen las líneas marcadas.</p>
           </section>
 
           <section className="space-y-2 border-t pt-3">
@@ -634,7 +633,6 @@ export default function ProgramaFinca({ fincaId, lotes, onCambio }: Props) {
         <Dialog open={banco} onOpenChange={setBanco}>
           <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
             <DialogHeader><DialogTitle>Banco de Guías</DialogTitle></DialogHeader>
-            <p className="text-sm text-gray-500">Las guías de la finca, separadas por línea genética: las oficiales no se editan; las propias son copias con tu nombre.</p>
             <div className="space-y-3">
               {seccionesBanco.map(sec => (
                 <section key={sec.linea} className="rounded-2xl border border-gray-100">

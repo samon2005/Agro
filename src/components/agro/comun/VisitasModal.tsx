@@ -65,7 +65,6 @@ export default function VisitasModal({ open, onClose, fincaId }: { open: boolean
       <DialogContent className="max-h-[90vh] max-w-2xl overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2"><Ic n="desinfeccion" /> Visitas a la finca</DialogTitle>
-          <p className="text-sm text-gray-500">Bioseguridad: cada persona que entra queda anotada, con lo que hizo antes de entrar.</p>
         </DialogHeader>
         <form onSubmit={guardar} className="grid gap-2 rounded-xl bg-gray-50 p-3 sm:grid-cols-3">
           <div className="space-y-1"><Label className="text-xs">Fecha</Label><Input type="date" className="bg-white" value={form.fecha} onChange={e => set('fecha', e.target.value)} /></div>
