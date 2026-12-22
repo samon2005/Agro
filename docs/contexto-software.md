@@ -1,8 +1,8 @@
 # Contexto del software · En Granja
 
-Qué hace la app: pantallas, campos, roles y fórmulas. Describe la app con CB-01 a CB-36, CB-61 a CB-86, CB-88 a CB-119 y CB-121 a CB-139, CB-144, CB-153 y CB-154 a CB-156 publicados (incluido CB-120 nuevo), y los cambios del 19 de diciembre de 2026 (programa de alimentación, líneas de la finca, secciones por persona y Mi perfil), la nueva página de Alimento y las fases propias de la finca, el nuevo diseño de Galpones, Huevos de la finca y las pestañas de Alimento, y la comparación general de proveedores.
+Qué hace la app: pantallas, campos, roles y fórmulas. Describe la app con CB-01 a CB-36, CB-61 a CB-86, CB-88 a CB-119 y CB-121 a CB-139, CB-144, CB-153 y CB-154 a CB-161 publicados (incluido CB-120 nuevo), y los cambios del 19 de diciembre de 2026 (programa de alimentación, líneas de la finca, secciones por persona y Mi perfil), la nueva página de Alimento y las fases propias de la finca, el nuevo diseño de Galpones, Huevos y las pestañas de Alimento, y la comparación general de proveedores.
 
-**Publicado el:** 21 de diciembre de 2026 (CB-153: «+ Alimento» para el Zootecnista; CB-154: aviso «Falta el precio» del alimento; CB-155: programa de alimentación por pasos y solo con las guías activas; CB-156: guías registradas al registrar aves); 20 de diciembre de 2026 (CB-144: Guía Activa, Banco de Guías y Agregar Guía); 19 de diciembre de 2026 (nueva estética con el menú arriba, accesos «¿Qué necesitas hoy?», buscador y animaciones; CB-138 y CB-139); 18 de diciembre (CB-131 a CB-137 en la segunda tanda del día; CB-126 a CB-130 en la primera; el día antes: CB-120, CB-124 y CB-125)
+**Publicado el:** 22 de diciembre de 2026 (CB-157 a CB-161: guía editable antes de guardar, «+» de líneas, botones fuera de la tarjeta, Banco con la activa sombreada, Registrar aves solo con la guía activa y sección nueva **Bioseguridad**; y limpieza del diseño en todas las secciones: menos textos y botones repetidos, sin quitar funciones); 21 de diciembre de 2026 (CB-153: «+ Alimento» para el Zootecnista; CB-154: aviso «Falta el precio» del alimento; CB-155: programa de alimentación por pasos y solo con las guías activas; CB-156: guías registradas al registrar aves); 20 de diciembre de 2026 (CB-144: Guía Activa, Banco de Guías y Agregar Guía); 19 de diciembre de 2026 (nueva estética con el menú arriba, accesos «¿Qué necesitas hoy?», buscador y animaciones; CB-138 y CB-139); 18 de diciembre (CB-131 a CB-137 en la segunda tanda del día; CB-126 a CB-130 en la primera; el día antes: CB-120, CB-124 y CB-125)
 
 **Cómo usar este archivo**
 - Cada sección empieza con `##` y su número. Cuando cambie una pantalla, se manda la sección completa con el mismo nombre para reemplazarla.
@@ -15,7 +15,8 @@ Qué hace la app: pantallas, campos, roles y fórmulas. Describe la app con CB-0
 
 - **No se registran fechas futuras.** Días pasados sí, pero nunca antes de la fecha de entrada del lote o grupo.
 - **Un día por lote.** Si el día ya existe, se edita; no se crea otro.
-- **La finca actual** se elige en el menú de la cuenta (el círculo con las iniciales, arriba a la derecha). Todo lo que se ve es de esa finca.
+- **La finca actual** se elige tocando su nombre, arriba a la derecha (22 dic; también en el menú de la cuenta, el círculo con las iniciales). Todo lo que se ve es de esa finca.
+- **Cómo se ven las pantallas** (22 dic): todas las secciones tienen la franja verde con el título y, a la derecha, el botón de lo más usado. El botón principal siempre es verde (amarillo dentro de la franja) y el rojo es solo para borrar. Las explicaciones largas quedaron en una **(i)** al lado del título. Una pantalla vacía no repite el botón que ya está arriba. Los decimales van con coma.
 - **Menú arriba** (19 dic; reemplaza el menú lateral de CB-65; todas las especies y perfiles): logo **Engranja**, las secciones de cada rol, el **nombre de la finca** (lleva al Resumen, CB-95), la campana y el círculo con las iniciales.
   - **Menú de la cuenta** (el círculo): **Cambiar de finca**, **Cómo usas la app** (solo Dueño), **Datos de la finca**, **Cargar datos viejos**, **Mi perfil** y **Cerrar sesión**.
   - **Celular:** las secciones se abren con el botón de las tres rayas.
@@ -41,23 +42,24 @@ Cada persona tiene un rol o una categoría propia en la finca. Solo el administr
 
 | Perfil de la guía | Rol en la app | Secciones que ve |
 |---|---|---|
-| Dueño | Dueño (propietario) | Todas; con "Solo ver resultados", solo Resumen, Reportes, Finanzas, Ventas de la finca y Equipo (CB-75) |
+| Dueño | Dueño (propietario) | Todas; con "Solo ver resultados", solo Resumen, Reportes, Finanzas, Ventas y Equipo (CB-75) |
 | Administrador | Administrador de finca | Todas |
-| Zootecnista | Zootecnista | Resumen, Galpones/Naves, Huevos de la finca, Alimento, Inventario, Calendario, Historial, Reportes, Mis tareas |
-| Operario | Operario | Resumen, Galpones/Naves, Huevos de la finca, Alimento, Inventario, Calendario, Historial, Mis tareas |
-| Contador | Contabilidad y nómina | Resumen, Reportes, Ventas de la finca, Finanzas, Nómina |
+| Zootecnista | Zootecnista | Resumen, Galpones/Naves, Huevos, Bioseguridad (aves), Alimento, Inventario, Calendario, Historial, Reportes, Mis tareas |
+| Operario | Operario | Resumen, Galpones/Naves, Huevos, Bioseguridad (aves), Alimento, Inventario, Calendario, Historial, Mis tareas |
+| Contador | Contabilidad y nómina | Resumen, Reportes, Ventas, Finanzas, Nómina |
 | Asesor o veterinario | Asesor o profesor | Todo menos manejar el equipo (no invita ni cambia roles) |
 | — | Recolector | Galpones (solo la pestaña Producción) y Mis tareas. Entra directo a su primera pantalla |
 | — | Categoría propia de la finca (ej: Aseador) | Las pantallas que el Administrador marcó al crearla (CB-11) |
 
 **Secciones por persona** (19 dic; Equipo → **Elegir secciones**, debajo del rol; lo hace el Dueño o el Administrador):
-- Se prenden las secciones que va a ver: Resumen, Galpones y naves, Huevos de la finca, Alimento, Inventario, Calendario, Historial de cría, Reportes, Ventas, Finanzas, Nómina y Mis tareas. Lo marcado reemplaza lo del rol; **Volver a lo de su rol** lo quita.
+- Se prenden las secciones que va a ver: Resumen, Galpones y naves, Huevos, Alimento, Inventario, Calendario, Historial de cría, Reportes, Ventas, Finanzas, Nómina y Mis tareas. Lo marcado reemplaza lo del rol; **Volver a lo de su rol** lo quita.
 - Marcar Ventas, Finanzas o Nómina le muestra plata (también lo aplica la base de datos); con secciones marcadas y ninguna de esas tres, no ve plata.
 - Quien entró hace menos de 14 días y no las tiene elegidas sale como **Nueva: elige sus secciones**.
+- **Bioseguridad** (CB-161) va con **Galpones y naves**: quien ve los galpones la ve, menos el Recolector.
 - Cambiar el rol borra lo marcado. Al Dueño y al Administrador no se les quitan secciones.
 - Lo marcado controla el menú y las pantallas; el rol sigue decidiendo qué se puede registrar o editar.
 
-**Mi perfil** (19 dic; en el menú de todas las personas): nombre, rol, pago e inicio del trabajo; **Mi progreso** de los últimos 30 días (estrellas de 1 a 5: la mitad por tareas cumplidas y la mitad por hacerlas el día que tocaba; % de tareas cumplidas, puntualidad, turnos programados y barras de tareas por semana de las últimas 8 semanas); **Historial de mi nómina** (cada pago con su fecha, periodo, valor y si fue completo o abono; cada quien ve solo los suyos); sus turnos y sus tareas. En el menú reemplaza a "Mis tareas".
+**Mi perfil** (19 dic; en el menú de todas las personas): nombre, rol, pago e inicio del trabajo; **Mi progreso** de los últimos 30 días (estrellas de 1 a 5: la mitad por tareas cumplidas y la mitad por hacerlas el día que tocaba; % de tareas cumplidas, puntualidad, turnos programados y barras de tareas por semana de las últimas 8 semanas); **Historial de mi nómina** (cada pago con su fecha, periodo, valor y si fue completo o abono; cada quien ve solo los suyos); sus turnos y sus tareas. Desde el 22 dic la nómina, las estrellas y los turnos solo salen a quien tiene pago o turnos anotados. En el menú reemplaza a "Mis tareas".
 
 **Permisos dentro de las pantallas**
 - **Ver dinero** (costos, ventas, precios, utilidad, rentabilidad): Dueño, Administrador, Contador y Asesor. El Zootecnista y el Operario **no ven ni registran dinero** (CB-27): en vacunación, medicación, desinfección, equipos, entrada y tipo de alimento, registrar y cerrar lotes, lotes anteriores, configurar galpón, destete con venta e inventario no les sale ningún campo de costo o precio, y si el campo es obligatorio para los demás, a ellos no se les pide.
@@ -66,7 +68,7 @@ Cada persona tiene un rol o una categoría propia en la finca. Solo el administr
 - **Completar tareas** (CB-93): solo la persona designada marca su tarea como hecha (o la vuelve a pendiente). El Dueño y el Administrador las crean, editan, borran y ven su estado, pero no las completan por otros. La base de datos también lo bloquea.
 - **Dueño y Administrador** (CB-75): tienen los mismos permisos en todas las pantallas, botones y reglas de la base de datos. Solo del Dueño: eliminar personas del equipo, cambiar quién es el Dueño y elegir **Cómo usas la app**. Eliminar la finca es de los dos (CB-94). En el menú, los dos ven "Tu rol: Dueño" o "Tu rol: Administrador de finca".
 - **Cómo usas la app** (CB-75; solo el Dueño, en el menú, debajo del nombre de la finca): **Ver resultados y también registrar** (por defecto) o **Solo ver resultados**.
-  - Con **Solo ver resultados** el menú muestra Resumen, Reportes, Finanzas, Ventas de la finca y Equipo. No salen los botones de registrar, editar ni borrar (ventas, encargos, precios, costos, clientes), ni el registro de la finca por pasos.
+  - Con **Solo ver resultados** el menú muestra Resumen, Reportes, Finanzas, Ventas y Equipo. No salen los botones de registrar, editar ni borrar (ventas, encargos, precios, costos, clientes), ni el registro de la finca por pasos.
   - Equipo y la Zona de peligro siguen, porque son del Dueño. Resumen conserva el botón Datos de la finca.
   - Si abre otra sección con un enlace, sale "Estás en “Solo ver resultados”" y cómo cambiarlo.
   - Si la finca no tiene Administrador, al elegirla avisa que nadie más podrá registrar.
@@ -122,7 +124,7 @@ Cada persona tiene un rol o una categoría propia en la finca. Solo el administr
 
 - **Se pone al día solo** (CB-84): al crear o quitar un galpón, un alimento o un lote, la guía y la barra cambian en ese momento, sin recargar. Si otra persona lo hace, se ve al cambiar de pantalla.
 - Con los 4 hechos, desaparece y no vuelve a salir, aunque después se borre el alimento o se elimine a la persona. Las fincas que ya estaban completas no lo ven.
-- **Barra en las demás pantallas** (CB-71): fuera de Resumen sale una píldora pequeña arriba con los 4 pasos como puntos unidos, «Registro 2 de 4 · Información de la finca» y una flecha al paso que sigue. Cada punto lleva a su paso (los bloqueados no se tocan). No se puede cerrar. En celular solo se ven los puntos, el nombre y la flecha. La píldora es verde oscura (lo hecho en blanco, lo siguiente en amarillo) y en Finanzas y Alimento va dentro de la franja verde.
+- La píldora «Registro 2 de 4» que salía en las demás pantallas (CB-71) **se quitó** el 22 dic: el paso a paso está solo en el Resumen.
 - **Paso 4** (CB-67 y CB-79): registrar máquinas en Inventario no cuenta. Dice "Agrega a las personas de la finca, cuando quieras"; si ya hay alguien agregado que no ha entrado, "Falta que entre a la finca la persona que agregaste".
   - Cuenta cuando la persona abre **esta finca** por primera vez. Que ya haya usado la app en otra finca no cuenta (CB-79: por eso el registro desaparecía antes de tiempo).
   - Las personas que ya estaban en una sola finca cuentan como que ya entraron. Las que están en varias cuentan cuando vuelvan a abrir la finca.
@@ -132,7 +134,7 @@ La portada de la finca. Se abre tocando el nombre de la finca arriba (CB-95). De
 1. **Entrada** (franja verde): fecha, finca y municipio, saludo, una frase del día («Falta registrar el día de 1 galpón.») y el botón **Registrar el día** (o **Ver galpones** / **Ver naves**).
 2. **Cifras grandes:** aves: huevos hoy, postura, aves y utilidad del mes; cerdos: alimento hoy, muertes en 7 días, animales y utilidad del mes. La utilidad solo la ve quien ve dinero.
 3. **Lo que hay que atender:** las 3 alertas más urgentes y **Ver los N →**. Al **Administrador y al Dueño** también les sale **«Completar el precio de [alimento]»** por cada alimento sin precio (CB-154), con **Poner el precio**.
-4. **¿Qué necesitas hoy?** (19 dic): hasta 8 tarjetas de acceso según el rol: «Voy a anotar el día» (Galpones o Naves), «Llegó o se acaba el alimento», «Vendí huevos o aves», «Compré un insumo o un fármaco», «Qué toca vacunar», «Cuánta plata entró y salió», «Cómo va la producción», «Tareas, turnos y pagos». Con **Solo ver resultados** no salen las de anotar.
+4. **Acciones directas** (22 dic, reemplazan «¿Qué necesitas hoy?»): **Registrar día**, **Entrada de alimento**, **Registrar venta** y **Registrar costo**. Cada una abre su formulario de una vez. Salen según lo que la persona puede registrar; con **Solo ver resultados** no salen.
 5. **Registro de la finca** (si falta): el paso a paso, debajo de las cifras.
 6. Los recuadros: dinero, galpones o naves, radar de galpones, alimento en bodega, registros del mes e inventario.
 
@@ -151,6 +153,8 @@ La portada de la finca. Se abre tocando el nombre de la finca arriba (CB-95). De
 
 Registrar aves se abre desde un galpón vacío con el botón **Registrar aves**; la ventana se llama "Registrar aves en un galpón". Lo usan Administrador, Zootecnista y Asesor.
 
+**Tres pasos** (22 dic): **1. Aves**, **2. Alimento** y **3. Costos y fechas**. Los campos son los mismos de antes.
+
 **Campos**
 | Campo | Unidad | Obligatorio | Notas |
 |---|---|---|---|
@@ -167,17 +171,17 @@ Registrar aves se abre desde un galpón vacío con el botón **Registrar aves**;
 | Alimento | | Sí | Se elige de los que la finca ya tiene. Ya no se crea desde esta ventana (CB-63) |
 | Consumo | g por ave al día o kg del galpón | Sí | 990 aves × 112 g = 110,88 kg/día. Compara con la guía (CB-73, sección 6.4); **Usar** pone el dato de la guía si el campo está vacío |
 | Rige hasta | fecha | Sí | Último día en que rige ese consumo (CB-64, sección 6.4). No puede ser antes de la entrada |
-| Programa de alimentación | Una tarjeta por guía de la línea | No | Debajo de la línea genética (CB-156). Sale **una tarjeta por cada guía registrada para esa línea**, con su nombre y la etiqueta **Oficial** o **Propia** (ej.: «ISA Brown · Oficial», «ISA Brown clima cálido · Propia»), tomadas del Banco de Guías. Viene elegida la **guía activa** de la línea (la que la finca dejó activa; si no hay, la que más usan sus galpones; si tampoco, la oficial) y se puede cambiar. **Con una sola guía sale solo esa, ya elegida.** Ya no existen los dos cuadros fijos «El del sistema» y «El de mi finca»: nunca se ofrece una guía propia que no esté registrada. Si la línea no tiene guía (Babcock B-380 antes de cargarla u «Otra»), dice **«Esta línea no tiene guía»** y no ofrece opciones. **Agregar guía** crea una propia (parte de la oficial de la línea) y, si la tarjeta elegida es propia, **Ajustar fases** cambia nombres, etapas, semanas y gramos. Las fases se guardan aparte, antes de guardar el lote |
+| Programa de alimentación | Texto | No se llena | Debajo de la línea genética (CB-160, reemplaza las tarjetas de CB-156). Solo un texto pequeño: **«Programa de alimentación: ISA Brown clima cálido (guía activa)»**. Aquí no se elige otra guía ni se editan fases. Si la línea no tiene guía activa: **«Esta línea no tiene guía activa: defínela en Programa de alimentación»**, con el enlace (se abre en otra pestaña para no perder lo escrito; al volver se actualiza). El lote queda con la guía activa de su línea |
 | ¿En qué semana de vida empiezan a poner? | semana | No | |
 | Semana de vida en que se venden / Semana en que termina la producción | semana de vida | No | Por defecto 16 (venta de pollas) u 80 (fin de producción) |
 | Vacunas que traen | | No | En "Datos de origen del lote (opcional)". Se tocan las de la lista de la finca (CB-74) o se escriben. Al final, **+ Agregar vacuna** (CB-85; quien define el esquema): la vacuna queda en la lista de la finca y marcada como traída. Cuentan como aplicadas el día de la llegada |
 | Factura o remisión, Peso promedio al llegar (g), Uniformidad al llegar (%), Machos en el lote (%), Observaciones | | No | |
 
 - Orden de los campos del alimento (CB-76): **Alimento → Consumo → Rige hasta**.
-- **Ya no pide las metas** (CB-78). El lote queda con las que propone la guía de su línea y la plantilla de la finca; **Aves a vender = aves vivas** y **Precio de venta** queda vacío. Se ajustan en Producción → **Metas** (abajo).
+- **Ya no pide las metas** (CB-78). El lote queda con las que propone la guía de su línea y la plantilla de la finca; **Aves a vender = aves vivas** y **Precio de venta** queda vacío. Se ajustan en **Configurar lote → Metas** (abajo).
 - **Semana de venta de las metas** (CB-18): se llena sola con la semana de vida de la salida (fin del ciclo) y se puede cambiar en Metas. Si no se toca, sigue a la salida cuando se usa Cambiar la salida.
 
-**Metas del lote según el propósito** (se ven y cambian en Producción → Metas → Metas del lote)
+**Metas del lote según el propósito** (se ven y cambian en Configurar lote → Metas → Metas del lote)
 | Meta | Unidad | Ciclo completo | Vender en postura | Levante y venta |
 |---|---|---|---|---|
 | Postura en el pico | % | ✓ | | |
@@ -202,15 +206,15 @@ Registrar aves se abre desde un galpón vacío con el botón **Registrar aves**;
 - "Vender en postura" son gallinas que se venden a mitad de la postura. "Solo postura" es "¿Cómo llegan las aves? → Ya en postura".
 - Los lotes que ya existen conservan las metas que se pidieron al registrarlos.
 
-**Botón Metas** (CB-14, CB-77 y CB-102; arriba en Producción, con **cualquier lote**, también en levante). Antes no salía mientras el lote estaba en levante (estado "preparación"), que es el estado en que queda al registrar las aves: por eso no se veía. Lo editan quienes manejan lotes (Dueño, Administrador, Zootecnista, Asesor); los demás lo consultan. Mientras el galpón no tenga el inicio de postura marcado (CB-112), **Postura por semana** solo muestra el aviso «Marca el inicio de postura para definir las metas por semana»: no salen cuadros, ni guía, ni Volver a la guía. Al marcar el inicio de postura aparecen las semanas sin recargar. Metas del lote no cambia. Dos partes y un solo **Guardar metas**:
+**Botón Metas** (CB-14, CB-77 y CB-102; en **Configurar lote → Metas** desde el 22 dic, con **cualquier lote**, también en levante). Antes no salía mientras el lote estaba en levante (estado "preparación"), que es el estado en que queda al registrar las aves: por eso no se veía. Lo editan quienes manejan lotes (Dueño, Administrador, Zootecnista, Asesor); los demás lo consultan. Mientras el galpón no tenga el inicio de postura marcado (CB-112), **Postura por semana** solo muestra el aviso «Marca el inicio de postura para definir las metas por semana»: no salen cuadros, ni guía, ni Volver a la guía. Al marcar el inicio de postura aparecen las semanas sin recargar. Metas del lote no cambia. Dos partes y un solo **Guardar metas**:
 - **Metas del lote:** las de la tabla de arriba según el propósito. Al lado, "Guía X" y **Usar** donde la guía tiene el dato (postura en el pico, huevos por ave alojada).
 - **Postura por semana:** la postura esperada de cada semana con la guía al lado ("Guía X %") y **Volver a la guía** por semana. Va de 0 a 100 %: fuera de eso no guarda.
 - Con el lote cerrado o sin permiso de manejar lotes, solo se ve.
 
 **Al guardar**
 - Se crean tareas: preparar el galpón 2 semanas antes de la postura y preparar la venta 7 días antes, con su lista de chequeo.
-- **Acciones del lote → Editar datos del lote** corrige después la llegada, las aves contadas, facturadas y muertas en el viaje, el origen y el costo. Si cambian las aves que entraron, las aves actuales cambian con la misma diferencia.
-- **Acciones del lote** también tiene: Cambiar para qué están, Cambiar la salida, Trasladar a otro galpón y Vender aves.
+- **Configurar lote → Editar datos del lote** corrige después la llegada, las aves contadas, facturadas y muertas en el viaje, el origen y el costo. Si cambian las aves que entraron, las aves actuales cambian con la misma diferencia.
+- **Configurar lote** también tiene: Cambiar para qué están, Configurar galpón y Metas. **Movimientos** tiene: Programar o cambiar la salida, Trasladar a otro galpón y Vender aves.
 - **Vender aves desde el galpón** (CB-19): propone la cantidad = aves a vender de las metas − las ya vendidas (sin pasar de las vivas) y el precio de venta de las metas. Los dos se pueden cambiar; se puede vender por partes. Rentabilidad usa lo que se vendió de verdad.
 
 ---
@@ -219,10 +223,10 @@ Registrar aves se abre desde un galpón vacío con el botón **Registrar aves**;
 
 **Cómo se ve** (19 dic): franja verde con **Registrar aves** y las tarjetas de los galpones montadas encima. Los demás botones van en **desplegables por categoría** (si a una categoría le queda una sola opción, sale como botón normal):
 - Arriba: **Editar galpones** (abre solo los galpones: nombre, medida y agregar; los datos de la finca ya no se editan desde aquí), **Visitas** y **Datos** (Importar Excel, Lotes anteriores). Los datos de la finca se editan con **Editar finca** en el Resumen (junto a «Registrar el día», para quien configura la finca) o en el menú de la cuenta → Datos de la finca.
-- En la tarjeta del galpón (Aves, Semana de vida, Línea, Sale): **Datos del lote** (Editar datos, Cambiar para qué están) y **Movimientos** (Programar o cambiar la salida, Trasladar, Vender aves).
+- En la tarjeta del galpón (Aves, Semana de vida, Línea, Sale): **Configurar lote** (Editar datos del lote, Cambiar para qué están, Configurar galpón, Metas) y **Movimientos** (Programar o cambiar la salida, Trasladar, Vender aves).
 - Secciones: **Producción** (Producción, Resumen semanal, Pesajes), **Alimento**, **Cuidado** (Sanitario, Ambiental, Equipos) e **Informes** (Rentabilidad —solo quien ve dinero—, Estadísticas, Análisis). La categoría abierta queda en verde con el nombre de la sección. El Recolector solo ve Producción.
 
-En Producción quedan a la vista **Registrar día** y los registros del día; **Metas, Configurar galpón e Importar Excel** están en **Configurar**.
+En Producción quedan **Registrar día** y los registros del día. **Metas** y **Configurar galpón** pasaron a **Configurar lote**, e **Importar Excel** a **Datos** (22 dic). **Editar galpones** propone el nombre del galpón que sigue y tiene un solo **Guardar** abajo, que cierra la ventana.
 
 ### 6.1 Producción → Registrar día
 
@@ -311,14 +315,9 @@ Una fila por semana. Las semanas se cuentan desde la entrada en levante y desde 
   - Es opcional: se puede guardar el registro sin medir. Se puede cerrar el formulario y volver; la labor sigue en curso.
   - Si la persona tiene una tarea pendiente de esa misma labor en ese galpón, al finalizar queda hecha.
   - Lo demás (Mis tareas, avisos, correcciones y promedios) está en la sección 13.
-- **Sanitario:** vacunas, medicaciones con su período de retiro, eventos clínicos, desinfecciones y veterinarios.
-  - **Esquema de vacunación de la finca** (CB-74): arriba de Sanitario → Vacunaciones. **Definir esquema** (luego **Editar esquema**; Dueño, Administrador, Zootecnista y Asesor; los demás ven **Ver esquema**). Lista de vacunas de la finca: marca cuáles van en el esquema, semana de vida (opcional, 0 a 120), orden; se quitan o se suben y bajan. Al final, botón verde **+ Agregar vacuna** (CB-81 y CB-85): nombre y semana (opcional) y la casilla **Va en el esquema** (marcada); no deja un nombre repetido (sin importar mayúsculas ni tildes); queda guardada con **Guardar esquema**. Empieza con Marek, Newcastle + Bronquitis, Gumboro, Viruela aviar y Encefalomielitis aviar, sin marcar. Un esquema por finca. **La lista no se achica** (CB-121): registrar una vacuna en Inventario solo la suma (o la une si ya hay una con el mismo nombre); que esté en Inventario no decide si va en el esquema.
+- **Sanitario** (CB-161): **Eventos Clínicos**, **Tratamientos** (con su período de retiro), **Esquema de Vacunación** y **Muertes**. **Vacunaciones, Veterinarios y Desinfecciones ya no están aquí**: pasaron a **Bioseguridad** (sección 7.1). El enlace **Vacunar y ver Bioseguridad** lleva allá.
+  - **Esquema de vacunación de la finca** (CB-74): en Sanitario → Esquema de Vacunación y en Bioseguridad → Vacunaciones; es el mismo. **Definir esquema** (luego **Editar esquema**; Dueño, Administrador, Zootecnista y Asesor; los demás ven **Ver esquema**). Lista de vacunas de la finca: marca cuáles van en el esquema, semana de vida (opcional, 0 a 120), orden; se quitan o se suben y bajan. Al final, botón verde **+ Agregar vacuna** (CB-81 y CB-85): nombre y semana (opcional) y la casilla **Va en el esquema** (marcada); no deja un nombre repetido (sin importar mayúsculas ni tildes); queda guardada con **Guardar esquema**. Empieza con Marek, Newcastle + Bronquitis, Gumboro, Viruela aviar y Encefalomielitis aviar, sin marcar. Un esquema por finca. **La lista no se achica** (CB-121): registrar una vacuna en Inventario solo la suma (o la une si ya hay una con el mismo nombre); que esté en Inventario no decide si va en el esquema.
   - **Resumen del lote:** "2 de 5 aplicadas · faltan 3: Gumboro, …". Cada una dice **Toca ahora** (su semana es la de hoy), **Atrasada** (ya pasó) o "semana N". Las "Vacunas que traen" al registrar las aves cuentan como aplicadas el día de la llegada. En lotes cerrados o galpones sin aves no se cuentan faltantes. Las vacunas escritas a mano que no están en la lista salen en "Sin clasificar"; se asignan editándolas.
-  - **Registrar vacuna:** el nombre se elige de la lista de la finca. Quien define el esquema tiene, debajo de Vacuna, el botón verde **+ Agregar vacuna** (CB-81 y CB-85): la vacuna queda en la lista de la finca al momento, ya elegida, y no entra sola al esquema. El Operario y los demás no ven el +: siguen con "Otra", que queda sin clasificar. "Otra" también sale al editar una vacuna vieja escrita a mano.
-  - **Desinfección** (CB-26): fecha, producto, dosis o dilución, responsable, costo (solo quien ve dinero) y observaciones. Ya no pide ni muestra "Qué previene" (lo ya guardado se conserva, no se ve).
-  - **Veterinarios** (CB-28 y CB-29): nombre, teléfono, correo, tarjeta profesional, especialidad, **Frecuencia de visita** (opcional: cada N días, semanas o meses; 0 o negativo no guarda) y notas. La ficha dice "Visita cada 15 días · Última visita · Próxima".
-  - **Programar próxima visita:** propone **última visita + frecuencia** (sin visitas, hoy + frecuencia; sin frecuencia, la fecha va a mano). No deja fechas pasadas. La visita sale en el Calendario y en la campana desde 2 días antes.
-  - Última visita = el caso más reciente donde el veterinario aparece como encargado, o la última visita programada que ya pasó.
 - **Pesajes:** peso de una muestra frente a la guía.
   - **Registrar pesaje** (CB-31): se escribe el **peso de cada ave** en gramos, separados por espacio (acepta coma o punto decimal). La app saca sola: aves pesadas, promedio, mínimo, máximo, **uniformidad** y CV. Ya no se escriben a mano.
   - **Uniformidad (%) = aves con peso entre promedio − 10 % y promedio + 10 % ÷ aves pesadas × 100.** Ejemplo: 960, 975, 1000, 1010, 1020, 1030, 1040, 1050, 1060 y 1150 g → promedio 1.029,5 g, rango 926,6 a 1.132,5 g, 9 de 10 adentro: **90 %**.
@@ -376,15 +375,35 @@ Una fila por semana. Las semanas se cuentan desde la entrada en levante y desde 
 
 ---
 
-## 7. Huevos de la finca y Ventas de la finca (aves)
+## 7. Huevos y Ventas (aves)
 
-- **Huevos de la finca:** el saldo de huevo por tamaño = lo puesto por todos los galpones (también los lotes cerrados) − lo vendido.
+- **Huevos:** el saldo de huevo por tamaño = lo puesto por todos los galpones (también los lotes cerrados) − lo vendido.
   - **Cómo se ve** (19 dic): franja verde con 3 cifras (Disponibles, Puestos, Vendidos); gráfica **Huevos puestos** por **Días** (últimos 30 con registro), **Semanas** (12) o **Meses** (12), que incluye lo importado; gráfica **Por tamaño** (puestos y vendidos) con lo que hay en bodega de cada uno; y **Lo que ha puesto cada galpón** con barras y porcentaje.
-- **Ventas de la finca** (solo quien ve dinero): ventas y encargos de huevo de toda la finca, por tamaño.
+- **Ventas** (solo quien ve dinero): ventas y encargos de huevo de toda la finca, por tamaño.
   - Cada cliente puede tener precio propio o contrato. El precio de una venta es el del cliente (si su contrato rige en esa fecha) o, si no, el de la finca.
   - Cada venta puede recibir pagos parciales.
   - Muestra la utilidad estimada de cada venta con el costo por gramo de huevo de la finca.
 - **Finanzas cuenta el huevo cuando se paga**, en la fecha del pago.
+
+### 7.1 Bioseguridad (aves ponedoras; CB-161, 22 dic)
+
+Sección nueva del menú, después de Huevos. Reúne lo sanitario de **toda la finca** en tres pestañas: **Vacunaciones**, **Veterinarios** y **Desinfecciones**. La ve quien ve los galpones, menos el Recolector. Los registros viejos se conservan y salen aquí.
+
+**Vacunaciones** (vista nueva). El botón de arriba es **Registrar Vacunación**.
+- **Por Vacunar:** cuántas vacunas del esquema faltan y cuántas van atrasadas. Una fila por vacuna y, en ella, los galpones que la necesitan: en rojo la atrasada («Era en la semana 3») y en amarillo la que **toca esta semana**. Al tocar un galpón se abre el registro con ese galpón y esa vacuna puestos.
+- **Por Galpón:** una tarjeta por galpón con un anillo («1/4» = aplicadas de las del esquema), aves, semana, línea, el estado de cada vacuna, **Vacunar** y **Ver Registros**.
+- **Por Fecha:** el historial de la finca por mes, con editar y eliminar.
+- **Editar Esquema** (o **Definir Esquema** / **Ver Esquema**): el esquema de vacunación de la finca.
+- **Registrar Vacunación** pide primero el **Galpón \*** y sigue con la fecha, la vacuna y lo demás de siempre.
+- **Stock** (CB-113, CB-114 y CB-130, sin cambios): descuenta **una dosis por ave**; corregir cambia el descuento y eliminar devuelve las dosis. Si no alcanzan, avisa y deja registrar. Ejemplo: 990 aves con 1 frasco de 500 dosis → «Faltan 490 dosis para vacunar las 990 aves» y el stock queda en −0,98 frascos; al corregir a 500 aves queda en 0, y al eliminarla vuelve a 1.
+
+**Veterinarios** y **Desinfecciones** se ven como antes. Desinfecciones muestra las de toda la finca con la columna **Galpón**, y **Registrar Desinfección** pide primero el galpón.
+
+- **Registrar vacuna:** el nombre se elige de la lista de la finca. Quien define el esquema tiene, debajo de Vacuna, el botón verde **+ Agregar vacuna** (CB-81 y CB-85): la vacuna queda en la lista de la finca al momento, ya elegida, y no entra sola al esquema. El Operario y los demás no ven el +: siguen con "Otra", que queda sin clasificar. "Otra" también sale al editar una vacuna vieja escrita a mano.
+- **Desinfección** (CB-26): fecha, producto, dosis o dilución, responsable, costo (solo quien ve dinero) y observaciones. Ya no pide ni muestra "Qué previene" (lo ya guardado se conserva, no se ve).
+- **Veterinarios** (CB-28 y CB-29): nombre, teléfono, correo, tarjeta profesional, especialidad, **Frecuencia de visita** (opcional: cada N días, semanas o meses; 0 o negativo no guarda) y notas. La ficha dice "Visita cada 15 días · Última visita · Próxima".
+- **Programar próxima visita:** propone **última visita + frecuencia** (sin visitas, hoy + frecuencia; sin frecuencia, la fecha va a mano). No deja fechas pasadas. La visita sale en el Calendario y en la campana desde 2 días antes.
+- Última visita = el caso más reciente donde el veterinario aparece como encargado, o la última visita programada que ya pasó.
 
 ---
 
@@ -560,6 +579,8 @@ Si se cambia la nave al editarla, el paso queda en su historia ("Por dónde ha p
 - La **bodega descuenta lo servido**. Los indicadores (conversión, consumo) usan **lo comido**.
 
 ### 10.2 Alimento
+**Cómo se ve** (22 dic): con el mismo diseño del alimento de aves; arriba, **+ Consumo**, **+ Entrada** y **+ Alimento**.
+
 Qué alimento come el grupo, consumo por día y bultos que quedan. El bulto pesa 40 kg por defecto (Parámetros → Registro). El consumo vigente se descuenta solo de la bodega cada día.
 
 ### 10.3 Crecimiento (engorde)
@@ -661,7 +682,7 @@ Pestañas: Producción, Ambiental, Sanitario, Ventas, Finanzas, Equipos y Estad�
 - **Alimento sin precio** (CB-154, 21 dic): quien no ve dinero (Zootecnista, Operario) registra el alimento sin precio por bulto. Queda con la etiqueta **Falta el precio** (sin cifras) y la entrada de bultos que haga queda con **Falta el costo** (Finanzas no la cuenta). **Quien ve dinero (Administrador y Dueño) recibe el aviso**: en la **campana** («Completar el precio de Soya Postura Gallina Feliz (lo registró Ana el 12 dic)», con cuántas entradas esperan costo) y en **Lo que hay que atender** del Resumen, con **Poner el precio**. Al tocar el aviso o la etiqueta **Falta el precio · completar** se abre el alimento; al guardar el precio, la etiqueta y el aviso desaparecen y **las entradas que no tenían precio pasan a Finanzas** con la fecha de cada entrada. En **Entradas de alimento**, **Falta el costo · completar** abre la entrada para ponerle el precio (también pasa a Finanzas). El aviso sigue en la campana y en Resumen hasta que se complete el precio (un aviso por alimento). Quien ve dinero **no puede guardar un alimento sin precio**: el campo es obligatorio para el Administrador y el Dueño. El alimento sin precio se puede usar en los consumos. Solo avisa al Administrador y al Dueño (no al Contador ni al Asesor).
 - **Página de Alimento de la finca (aves)** (rediseño): arriba, franja verde con los botones **+ Consumo**, **+ Entrada** y **+ Alimento** (según el rol). Pestañas: **Inicio**, Alimentos, Consumos, Bodega y entradas, Programa de alimentación y Balance.
   - **Inicio:** un resumen por tema (Consumo, Bodega, Alimentos y Programa), con su cifra principal, hasta 4 renglones, su botón y **Ver … →**.
-  - **Consumos:** los consumos activos y el **Historial de consumos** (los últimos 30).
+  - **Consumos:** los consumos activos y el **Historial de consumos** (los últimos 30), agrupado: los consumos seguidos iguales salen en un solo renglón (22 dic).
 - **Etapas y gramos de las fases:** las etapas del sistema son Pre-inicio, Iniciación, Crecimiento, Desarrollo, Pre-postura y Postura; con **Otra (escribirla)** la finca pone la suya. Cada fase puede llevar **Gramos por ave al día**: si los tiene y tiene semanas, son los que la app usa para sugerir y comparar; si no, los de la guía. Las etapas propias también salen como tipo en **+ Alimento** (color gris).
 - Los tipos de alimento se muestran como un punto de su color y el nombre.
 - **Programa de alimentación** (rediseño del 19 dic y por pasos desde CB-155, 21 dic; Administrador, Zootecnista y Asesor lo manejan, los demás lo ven). Se arma en tres pasos y **las pantallas salen conforme se completan**:
@@ -669,10 +690,11 @@ Pestañas: Producción, Ambiental, Sanitario, Ventas, Finanzas, Equipos y Estad�
   - **Paso 2 · «Deja activa la guía de cada línea»:** para cada línea, las guías registradas (la oficial viene sugerida y elegida; las propias, si hay). **Dejar Activas y ver el programa** las guarda. También se puede hacer desde el **Banco de Guías** con **Dejar Activa**. Solo sale si ninguna línea tiene guía activa; si solo falta una línea, la pantalla de esa línea lo pide ahí mismo.
   - **Paso 3 · el programa:** un botón grande por **cada línea de la finca**, con cuántos galpones tiene. **No salen las guías de otras líneas** ni el desplegable **Otras Guías** (ya no existe). De cada línea **solo salen las guías activas** (las que la finca dejó activas o las que usa un galpón); las demás se ven y se manejan en el Banco de Guías. Si la línea tiene varias activas, se elige cuál ver.
   - El programa se ve en dos bloques, **Levante** y **Postura**, una fila por fase: **semanas**, alimento, **g por ave al día**, **peso del ave** al terminar la fase, **cambio de alimento** (al pesar X g en levante; en qué semana en postura), la nota y **Aquí hoy**. Debajo, **Ver Semana por Semana**: tabla con alimento, gramos, peso, postura y peso del huevo de cada semana. Arriba sale la fuente y **Abrir la Guía Oficial**.
-  - Tres botones pequeños: **Banco de Guías**, **Agregar Guía** y **Configurar** (los dos de edición, solo para Administrador, Zootecnista y Asesor). **El botón «Guía Activa» ya no existe** en la pestaña: la guía se deja activa desde el Banco con **Dejar Activa**.
+  - **«+» para agregar una línea** (CB-157): al final de la fila de líneas hay un cuadro con un **+**, del mismo tamaño que los de las líneas. Abre la lista de las que faltan; se toca una y queda en la fila. Lo usan el Zootecnista, el Administrador y el Dueño. Configurar sigue quitando líneas.
+  - Tres botones pequeños: **Banco de Guías**, **Agregar Guía** y **Configurar** (los dos de edición, solo para Administrador, Zootecnista y Asesor). Desde CB-158 están **fuera de la tarjeta de la guía**, arriba a la derecha, a la altura de las líneas (en celular, en su propia fila). La tarjeta solo muestra la guía: nombre, estado, fuente y fases. **El botón «Guía Activa» ya no existe**: la guía se deja activa desde el Banco con **Dejar Activa**.
   - **Dejar Activa** (desde el Banco): ventana con las guías de la línea (**Oficial** o **Propia**; **En uso** si un galpón la usa, **Activa** si la finca la dejó activa) y los galpones de esa línea. Se elige una guía y, si se quiere, los galpones; la guía queda activa para la finca (aunque todavía no tenga galpones) y los galpones marcados pasan a usarla. Siempre hay una activa por línea: al elegir otra, la anterior deja de estar activa. Cada galpón tiene una sola y es la que sugiere el consumo (CB-128) y el tipo de alimento.
-  - **Banco de Guías:** separado **por línea genética**: una sección por línea (ISA Brown, Hy-Line, Lohmann…), y dentro sus guías, oficiales y propias, cada una con su nombre, su etiqueta **Oficial** o **Propia** y **En uso** o **Activa**; con **Ver** se abre y con **Dejar Activa** se activa. Las líneas que la finca eligió salen primero y abiertas; las demás, al final y cerradas. Cada sección se abre y se cierra tocando su título.
-  - **Agregar Guía** pregunta **«¿En base a una guía oficial o desde cero?»**. En base a una oficial: se elige la guía y se copian sus fases. Desde cero: sin fases. En los dos casos el **Nombre de la guía** es obligatorio y no puede repetir otro (ni el de una oficial; sin importar mayúsculas ni tildes). La guía nueva queda en el Banco de Guías como Propia.
+  - **Banco de Guías:** separado **por línea genética**: una sección por línea (ISA Brown, Hy-Line, Lohmann…), y dentro sus guías, oficiales y propias, cada una con su nombre, su etiqueta **Oficial** o **Propia** y **En uso** o **Activa**; con **Ver** se abre y con **Dejar Activa** se activa. Las líneas que la finca eligió salen primero y abiertas; las demás, al final y cerradas. Cada sección se abre y se cierra tocando su título. **La fila de la guía activa de cada línea sale sombreada en verde** con **En uso** y sin el botón Dejar Activa (CB-159); si la línea no tiene activa, no hay ninguna sombreada. **Ver** y **Dejar Activa** son botones cortos del mismo tamaño. Una guía que usa un galpón sin ser la activa dice «En 1 galpón».
+  - **Agregar Guía** pregunta **«¿En base a una guía oficial o desde cero?»**. En base a una oficial (CB-157): se elige la guía, se le pone nombre y con **Seguir a las Fases** se abren **sus fases para editarlas antes de guardar** (semanas, tipo, peso de cambio, nota; agregar o quitar fases). **Guardar Guía** crea la copia; la oficial no cambia. Sin tocar nada, la copia queda igual. Al cancelar no queda nada. Desde cero: sin fases. En los dos casos el **Nombre de la guía** es obligatorio y no puede repetir otro (ni el de una oficial; sin importar mayúsculas ni tildes). La guía nueva queda en el Banco de Guías como Propia.
   - **Configurar**: (1) líneas genéticas de la finca: se quitan y agregan; **al quitar una línea que tiene un galpón con su guía activa avisa antes** y pide tocarla otra vez; (2) las fases: la guía oficial no se edita ni se borra; **Duplicar esta Guía con mi nombre** abre el mismo cuadro de nombre y la copia se ajusta (fases, semanas, gramos); la propia se edita y se borra si ningún galpón la usa.
   - Ya no están: Comparar con otro programa, Quitar suelto, ni el selector por galpón debajo.
   - Los tipos que ofrece **+ Alimento** salen de los programas que usan los galpones y de los programas propios de la finca.
@@ -683,7 +705,7 @@ Pestañas: Producción, Ambiental, Sanitario, Ventas, Finanzas, Equipos y Estad�
 - **+ Agregar consumo** (CB-35; Administrador, Zootecnista, Asesor): elige el galpón, el alimento y la cantidad (g por ave al día o kg) sin entrar al galpón. También pide **Rige desde** y **Rige hasta** (CB-64). Queda igual que si se pusiera dentro del galpón (sección 6.4). Avisa si el galpón no tiene aves.
 
 **Inventario** (CB-23, CB-24, CB-108 y CB-109)
-- Ya **no** lleva huevo ni alimento: el huevo está en Huevos de la finca y el alimento en Alimento. Tampoco salen sus avisos de stock bajo en la campana.
+- Ya **no** lleva huevo ni alimento: el huevo está en Huevos y el alimento en Alimento. Tampoco salen sus avisos de stock bajo en la campana.
 - **Cinco categorías fijas** (CB-108), en este orden: **General**, **Fármacos**, **Desinfectantes**, **Empaque**, **Equipos** (las máquinas; si la finca tiene varias especies, las de la primera) e **Insumos generales**; después, las que cree la finca. Ya no están Insumos, Objetos ni Otros: lo que había ahí (y los ítems sin categoría) pasó a Insumos generales.
 - **Campos según la categoría** (CB-108). * = obligatorio; "opcional" sale y puede quedar vacío; "no" ni sale ni avisa:
 
@@ -731,8 +753,8 @@ Pestañas: Producción, Ambiental, Sanitario, Ventas, Finanzas, Equipos y Estad�
 
   - Los fármacos que eran vacuna quedaron como **Vacuna**; los demás, como **Otro**.
   - **Nombre sugerido para vacunas** (CB-124): con el tipo **Vacuna**, al tocar **Nombre del ítem** salen las vacunas de la lista de la finca: primero las marcadas **Va en el esquema** (con "Del esquema · semana N") y después las demás; al escribir se filtran. Al tocar una, el nombre queda exacto y la vacuna se une a la de la lista. Se puede escribir una vacuna nueva ("Vacuna nueva: queda en la lista de la finca, pero no entra sola al esquema"). Con otros tipos no salen sugerencias. Sugerir no mete la vacuna al esquema (CB-121). Al editar el ítem, el tipo también va primero.
-  - **Vacuna** (CB-113 y CB-130): en la compra, quien ve dinero ve el **Precio por dosis** (precio del frasco ÷ dosis del frasco); la lista muestra el stock en frascos **y en dosis** (ej.: "3 frascos · 3.000 dosis"); al programar o registrar una vacunación, y en el Calendario para las vacunas del esquema, si las dosis no alcanzan avisa "Faltan 400 dosis para vacunar las 3.400 aves del Galpón 2" (no bloquea; cuenta solo el stock actual). Un fármaco viejo se marca con **Marcar vacuna** en su fila o editándolo. Registrar una vacunación (Sanitario → Vacunaciones) descuenta una dosis por ave del stock (aves ÷ dosis por unidad); corregir o borrar la vacunación devuelve el stock. Si no alcanza, avisa pero deja registrar. Si la vacuna está en Inventario, la vacunación no pide costo (ya se pagó en la compra).
-- **Una sola vacuna** (CB-114): la vacuna del esquema, la del Inventario y la de la vacunación son la misma (se unen por el nombre). Al agregarla desde Inventario queda en la lista de vacunas de la finca. El botón **Vacunar** de la fila de una vacuna abre el registro con el galpón a elegir y la vacuna puesta.
+  - **Vacuna** (CB-113 y CB-130): en la compra, quien ve dinero ve el **Precio por dosis** (precio del frasco ÷ dosis del frasco); la lista muestra el stock en frascos **y en dosis** (ej.: "3 frascos · 3.000 dosis"); al programar o registrar una vacunación, y en el Calendario para las vacunas del esquema, si las dosis no alcanzan avisa "Faltan 400 dosis para vacunar las 3.400 aves del Galpón 2" (no bloquea; cuenta solo el stock actual). Un fármaco viejo se marca con **Marcar vacuna** en su fila o editándolo. Registrar una vacunación (Bioseguridad → Vacunaciones) descuenta una dosis por ave del stock (aves ÷ dosis por unidad); corregir o borrar la vacunación devuelve el stock. Si no alcanza, avisa pero deja registrar. Si la vacuna está en Inventario, la vacunación no pide costo (ya se pagó en la compra).
+- **Una sola vacuna** (CB-114): la vacuna del esquema, la del Inventario y la de la vacunación son la misma (se unen por el nombre). Al agregarla desde Inventario queda en la lista de vacunas de la finca. **Desde Inventario ya no se vacuna** (CB-161): el botón **Vacunar** salió de la fila; se vacuna en Bioseguridad → Vacunaciones.
 
 **Calendario** (CB-32; en el menú y en la pantalla dice "Calendario"; antes "Calendario sanitario"; sale en fincas con aves)
 - Todas las fechas de la finca, **programadas y hechas**: vacunas y siguientes dosis, tratamientos y retiros, dosis por aplicar, eventos clínicos, desinfecciones, **visitas del veterinario**, **pesajes** (hechos y programados), cambios de alimento, inicio de postura, entradas, salidas, vacío sanitario y **ventas** (de huevo y de aves, **sin valores**, para todo el equipo).
@@ -767,10 +789,10 @@ Pestañas: Producción, Ambiental, Sanitario, Ventas, Finanzas, Equipos y Estad�
 - Cada cifra compara con el período anterior. Se exporta a Excel.
 
 **Equipo** (antes "Operarios", CB-10; Administrador). En el menú dice **Equipo** para el Administrador, **Nómina** para el Contador y **Mis tareas** para Operario, Zootecnista y Recolector. Pestañas: Turnos, Tareas y Nómina.
-- **Personas:** nombre, rol o categoría (se cambia ahí mismo), correo, contraseña temporal, pago y estado. Ya no hay "Cargo / función" (CB-11). Botones Editar, Desactivar y **Eliminar** (CB-08): solo lo ve el Dueño; avisa cuántas tareas pendientes tiene la persona, que quedan sin responsable. Saca a la persona de la finca; su cuenta sigue y se puede volver a agregar.
+- **Personas:** nombre, rol o categoría (se cambia ahí mismo), correo, pago y estado. Ya no hay "Cargo / función" (CB-11). Desde el 22 dic las acciones de cada persona están en el menú **⋯**: Editar, Ver contraseña temporal, Dar contraseña nueva, Desactivar y **Eliminar del equipo** (CB-08): solo lo ve el Dueño; avisa cuántas tareas pendientes tiene la persona, que quedan sin responsable. Saca a la persona de la finca; su cuenta sigue y se puede volver a agregar.
 - **Categorías propias** (CB-11): en el rol de cada persona, "+ Nueva categoría…" pide un nombre (ej: Aseador) y las pantallas que ve. Quien tiene la categoría ve solo esas pantallas y su nombre sale en el menú. No se borra una categoría que alguien tiene.
 - **+ Agregar persona:** crea la cuenta con un rol y muestra el correo y una **contraseña temporal**. Si el correo ya tiene cuenta, la agrega a la finca y le dice que entre con su contraseña de siempre. Si ya está en la finca, lo avisa.
-- **Contraseña temporal:** solo la ve el Administrador, oculta hasta tocar "Ver". **Dar una nueva** crea otra. Cuando la persona pone la suya, sale "Sin contraseña temporal".
+- **Contraseña temporal:** solo la ve el Administrador, oculta hasta tocar **⋯ → Ver contraseña temporal**. **Dar contraseña nueva** crea otra. Cuando la persona pone la suya, esa opción desaparece.
 - **Primera entrada:** quien entra con la contraseña temporal va a **"Pon tu contraseña"** y no puede usar la app hasta poner una suya (mínimo 8 caracteres, repetida). Después entra directo.
 - **Código de la finca** (CB-20): ya no ocupa la pantalla; se abre con el botón **Código de la finca**. Cada código lleva rol o categoría, vence en (1, 7 o 30 días, o sin vencer) y cuántas personas. Cada código se puede Pausar o **Borrar**. Quien ya entró con un código sigue en la finca.
 - **Crear cuenta con código:** si el correo ya tiene cuenta, dice "Ya existe una cuenta con ese correo" y que entre por Iniciar sesión.
@@ -880,7 +902,7 @@ Cada una se contesta con sí/no o con A/B. Entre paréntesis, lo que hace la app
 15. **CB-07, CB-66 y CB-94 · Eliminar finca:** ahora que el Dueño y el Administrador también pueden, ¿A) se borra para siempre o B) se archiva unos días y se puede recuperar? (Hoy: A)
 16. **CB-10 · Pestaña "Equipos" de las máquinas:** ¿le cambiamos el nombre para no confundirla con "Equipo" (las personas)? Sí / No (Hoy: no)
 17. **CB-11 · Cargo viejo:** ¿pasamos el cargo que ya tenía cada persona a una categoría propia? Sí / No (Hoy: no; se guarda pero no se ve)
-18. **CB-12 · Operario general:** ¿A) ve lo mismo que hoy (Resumen, Galpones/Naves, Huevos de la finca, Alimento, Inventario, Calendario, Historial, Mis tareas) o B) solo Galpones/Naves y Mis tareas? (Hoy: A)
+18. **CB-12 · Operario general:** ¿A) ve lo mismo que hoy (Resumen, Galpones/Naves, Huevos, Alimento, Inventario, Calendario, Historial, Mis tareas) o B) solo Galpones/Naves y Mis tareas? (Hoy: A)
 19. **CB-18 · Semana de venta:** ¿unimos "Semana de vida en que se venden" y la "Semana de venta" de las metas en un solo campo? Sí / No (Hoy: no; la de las metas se llena sola)
 20. **CB-19 · Aves no vendidas al cerrar el lote:** ¿A) se cuentan como descarte o B) se pregunta al cerrar qué pasó con ellas? (Hoy: no se pregunta nada)
 21. **CB-22 · Pagos de nómina:** ya no aplica; con CB-107 cada pago entra a Finanzas como Mano de obra.
@@ -1013,4 +1035,9 @@ Cada una se contesta con sí/no o con A/B. Entre paréntesis, lo que hace la app
 128. **CB-155 · Tarea «Completar el precio»:** hoy sale como aviso en la campana y en **Lo que hay que atender** del Resumen, no como tarea en Mis tareas. ¿Está bien? Sí / No, también en Mis tareas del Administrador
 129. **CB-155 · Dejar Activa:** la guía activa de una línea queda guardada para la finca (aunque no haya galpones) y, si se marcan galpones, ellos pasan a usarla. ¿Está bien? Sí / No
 130. **CB-155 · Líneas que la finca no eligió en el Banco:** salen al final, cerradas (propuesta). ¿Está bien? Sí / No, que se oculten
-131. **CB-156 · Guías que se ofrecen al registrar un lote:** todas las de la línea (la oficial y las propias basadas en ella), con la activa elegida. ¿Está bien? Sí / No, solo las activas
+131. *(Ya no aplica: CB-160 dejó solo el texto con la guía activa.)*
+132. **CB-161 · Nombre de la sección:** quedó **Bioseguridad**. ¿Está bien? Sí / No, otro nombre
+133. **CB-161 · Esquema de vacunación:** se edita en Bioseguridad y también en Sanitario del galpón (es el mismo). ¿Está bien? A) en los dos, como hoy / B) solo en Bioseguridad
+134. **CB-161 · Recolector:** no ve Bioseguridad (antes tampoco veía Sanitario). ¿Está bien? Sí / No, que la vea
+135. **CB-161 · Otras especies:** Bioseguridad sale solo en fincas con aves ponedoras; en cerdos y pollo de engorde, Sanitario sigue igual. ¿Está bien? Sí / No, llevarla también a cerdos y pollo
+136. **CB-160 · Lote sin guía activa:** se puede registrar; queda sin guía y la toma cuando se deja activa una para su línea. ¿Está bien? Sí / No, que no deje registrar sin guía activa
