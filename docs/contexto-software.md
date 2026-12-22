@@ -224,7 +224,7 @@ Registrar aves se abre desde un galpón vacío con el botón **Registrar aves**;
 **Cómo se ve** (19 dic): franja verde con **Registrar aves** y las tarjetas de los galpones montadas encima. Los demás botones van en **desplegables por categoría** (si a una categoría le queda una sola opción, sale como botón normal):
 - Arriba: **Editar galpones** (abre solo los galpones: nombre, medida y agregar; los datos de la finca ya no se editan desde aquí), **Visitas** y **Datos** (Importar Excel, Lotes anteriores). Los datos de la finca se editan con **Editar finca** en el Resumen (junto a «Registrar el día», para quien configura la finca) o en el menú de la cuenta → Datos de la finca.
 - En la tarjeta del galpón (Aves, Semana de vida, Línea, Sale): **Configurar lote** (Editar datos del lote, Cambiar para qué están, Configurar galpón, Metas) y **Movimientos** (Programar o cambiar la salida, Trasladar, Vender aves).
-- Secciones: **Producción** (Producción, Resumen semanal, Pesajes), **Alimento**, **Cuidado** (Sanitario, Ambiental, Equipos) e **Informes** (Rentabilidad —solo quien ve dinero—, Estadísticas, Análisis). La categoría abierta queda en verde con el nombre de la sección. El Recolector solo ve Producción.
+- Secciones: **Producción** (Producción, Resumen semanal, Pesajes), **Alimento**, **Cuidado** (Sanitario, Ambiental, Equipos) e **Informes** (Rentabilidad —solo quien ve dinero— y Análisis). La categoría abierta queda en verde con el nombre de la sección. El Recolector solo ve Producción.
 
 En Producción quedan **Registrar día** y los registros del día. **Metas** y **Configurar galpón** pasaron a **Configurar lote**, e **Importar Excel** a **Datos** (22 dic). **Editar galpones** propone el nombre del galpón que sigue y tiene un solo **Guardar** abajo, que cierra la ventana.
 
@@ -330,7 +330,7 @@ Una fila por semana. Las semanas se cuentan desde la entrada en levante y desde 
   - **Registrar equipo** (CB-25). Obligatorios: **Tipo, Equipo** (nombre), **Marca, Cantidad** (entero desde 1), **Galpón o lugar de la finca, Estado** y **Costo** (solo para quien ve dinero; a los demás no se les muestra ni se les pide). Opcionales: N.° de serie, Fecha de compra, Próximo mantenimiento y Observaciones.
   - También se registra en **Inventario → Equipos → + Registrar equipo** (aves ponedoras), aunque la finca no tenga alimento ni lotes (CB-62). Si el lugar escrito es un galpón con aves, el equipo queda en ese galpón.
   - Un registro puede ser de varios equipos iguales: sale "Ventilador norte ×4" y los conteos de la categoría suman la cantidad.
-- **Estadísticas:** el tablero de Reportes filtrado al galpón (sección 12).
+- **Análisis** (22 dic; une las antiguas Estadísticas y Análisis): el tablero de Reportes filtrado al galpón (sección 13) y, debajo, el análisis del lote.
 
 ### 6.5 Alertas de aves
 **En el galpón ("Alertas del galpón"):**
@@ -781,7 +781,7 @@ Pestañas: Producción, Ambiental, Sanitario, Ventas, Finanzas, Equipos y Estad�
   - aves, gallinaza y otros cuentan el día de la venta;
   - cerdos y pollo cuentan el día de la venta.
 
-**Reportes** y la pestaña **Estadísticas** (Administrador, Zootecnista, Contador, Asesor)
+**Reportes**, la pestaña **Análisis** de Galpones y **Estadísticas** de cerdos y pollo (Administrador, Zootecnista, Contador, Asesor)
 - **Producción:** huevos, postura promedio, peso promedio, mortalidad del período y animales.
 - **Alimento:** alimento consumido, por ave o animal, costo del alimento y balance de la dieta. En cerdos usa lo **comido**.
 - **Rentabilidad:** ingresos, costos, utilidad, margen y costo por huevo (solo quien ve dinero).
