@@ -30,6 +30,7 @@ import MetasCerdosFrenteReal from '@/components/agro/resumen/MetasCerdosFrenteRe
 import { metaDeFecha } from '@/lib/metasPostura'
 import { useGuias } from '@/lib/useGuias'
 import { useBaseFinca } from '@/lib/useBaseFinca'
+import { cargarAlimentosSinPrecio, quienYCuando, type AlimentoSinPrecio } from '@/lib/precioAlimento'
 import { leerConfigAves } from '@/lib/configAves'
 import type { Database } from '@/types/database'
 import { usePermisos } from '@/components/agro/RolProvider'
@@ -54,6 +55,8 @@ export interface DatosInicio {
   vacioSanitario: Record<string, string>
   /** Cerdas del pie de cría en cada nave (id de la nave → cuántas) */
   cerdasPorUbicacion?: Record<string, number>
+  /** CB-154: alimentos activos que todavía no tienen precio por bulto */
+  sinPrecio?: AlimentoSinPrecio[]
 }
 
 type Periodo = 'mes' | 'anterior' | 'anio' | 'todo'
@@ -94,7 +97,7 @@ export default function TableroInicio<F extends Finca>({ finca, fincas, nombre, 
     const desde = restar(hoy, 59)
     ;(async () => {
       if (hayAves) await recalcularStockAlimentoAves(supabase, finca.id)
-      const [inst, aves, cerdos, pollos, prodAves, nutCerdos, mortCerdos, prodPollo, stock, fin, inv, cerrados, cerdas] = await Promise.all([
+      const [inst, aves, cerdos, pollos, prodAves, nutCerdos, mortCerdos, prodPollo, stock, fin, inv, cerrados, cerdas, sinPrecio] = await Promise.all([
         supabase.from('instalaciones').select('*').eq('finca_id', finca.id),
         especies.includes('aves_ponedoras') ? supabase.from('lotes_aves').select('*').eq('finca_id', finca.id).in('estado', ['activo', 'preparacion']) : Promise.resolve({ data: [] as LoteAves[] }),
         especies.includes('cerdos') ? supabase.from('lotes_cerdos').select('*').eq('finca_id', finca.id).eq('estado', 'activo') : Promise.resolve({ data: [] as LoteCerdos[] }),
@@ -108,6 +111,7 @@ export default function TableroInicio<F extends Finca>({ finca, fincas, nombre, 
         supabase.from('inventario').select('cantidad_actual, cantidad_minima, tipo_alimento_aves_id, tipo_alimento_cerdos_id, tipo_alimento_pollo_id, inventario_categorias(nombre)').eq('finca_id', finca.id),
         hayAves ? supabase.from('lotes_aves').select('instalacion_id, vacio_sanitario_hasta').eq('finca_id', finca.id).in('estado', ['vendido', 'finalizado']).gt('vacio_sanitario_hasta', hoy) : Promise.resolve({ data: [] as { instalacion_id: string | null; vacio_sanitario_hasta: string | null }[] }),
         especies.includes('cerdos') ? supabase.from('reproductoras_cerdos').select('ubicacion_id').eq('finca_id', finca.id).neq('estado', 'descartada') : Promise.resolve({ data: [] as { ubicacion_id: string | null }[] }),
+        hayAves ? cargarAlimentosSinPrecio(supabase, finca.id) : Promise.resolve([] as AlimentoSinPrecio[]),
       ])
       if (!vigente) return
       const dias: DiaFinca[] = [
@@ -133,6 +137,7 @@ export default function TableroInicio<F extends Finca>({ finca, fincas, nombre, 
           ],
           inventario: { total: ((inv.data ?? []) as unknown as { cantidad_actual: number; cantidad_minima: number }[]).filter(esDeInventario).length, bajos: ((inv.data ?? []) as unknown as { cantidad_actual: number; cantidad_minima: number }[]).filter(esDeInventario).filter(i => Number(i.cantidad_minima) > 0 && Number(i.cantidad_actual) <= Number(i.cantidad_minima)).length },
           vacioSanitario: vacio,
+          sinPrecio,
           cerdasPorUbicacion: (cerdas.data ?? []).reduce<Record<string, number>>((m, c) => {
             if (c.ubicacion_id) m[c.ubicacion_id] = (m[c.ubicacion_id] ?? 0) + 1
             return m
@@ -259,6 +264,12 @@ export function ContenidoInicio({ d, finca, fincas, nombre, avisos, pestanas, es
     ...(!p.verProduccion ? [] : d.aves).filter(l => !d.dias.some(x => x.lote === l.id && x.fecha === hoy)).map(l => ({
       id: `hoy-${l.id}`, nivel: 'info' as const, texto: `${l.nombre}: falta registrar el día de hoy`,
       accion: { texto: 'Registrar', href: `/aves-ponedoras?lote=${l.id}` },
+    })),
+    // CB-154: el alimento que se registró sin precio: solo el Administrador y el Dueño lo completan
+    ...(!p.configurarFinca || !p.ve('alimento') ? [] : (d.sinPrecio ?? [])).map(a => ({
+      id: `precio-${a.id}`, nivel: 'revisar' as const,
+      texto: `Completar el precio de ${a.nombre} (${quienYCuando(a)})`,
+      accion: { texto: 'Poner el precio', href: `/alimento?precio=${a.id}` },
     })),
     ...(p.ve('inventario') && d.inventario.bajos > 0 ? [{
       id: 'inventario', nivel: 'revisar' as const, texto: `${d.inventario.bajos} producto${d.inventario.bajos === 1 ? '' : 's'} del inventario bajo el mínimo`,
@@ -517,6 +528,7 @@ function datosDeEspecie(d: DatosInicio, especie: EspecieFinca): DatosInicio {
     dinero: d.dinero.filter(x => x.especie === especie),
     vacioSanitario: especie === 'aves_ponedoras' ? d.vacioSanitario : {},
     cerdasPorUbicacion: especie === 'cerdos' ? d.cerdasPorUbicacion : {},
+    sinPrecio: especie === 'aves_ponedoras' ? d.sinPrecio : [],
   }
 }
 

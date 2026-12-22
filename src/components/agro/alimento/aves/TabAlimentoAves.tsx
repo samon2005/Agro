@@ -226,6 +226,18 @@ export default function TabAlimentoAves({ lotes, fincaId: fincaDada, loteInicial
 
   useEffect(() => { fetchAll() }, [fetchAll])
 
+  // CB-154: el aviso «Completar el precio de…» llega con ?precio=<alimento> y abre ese alimento para ponerle el precio
+  useEffect(() => {
+    if (enGalpon || tipos.length === 0 || !editaConsumo || !puedeVerCostos) return
+    const params = new URLSearchParams(window.location.search)
+    const id = params.get('precio')
+    const t = id ? tipos.find(x => x.id === id) : null
+    if (!t) return
+    params.delete('precio')
+    window.history.replaceState(null, '', `${window.location.pathname}${params.size ? `?${params}` : ''}`)
+    setSubTab('alimento'); setTipoEditar(t); setModalTipo(true)
+  }, [tipos, enGalpon, editaConsumo, puedeVerCostos])
+
   async function toggleActivo(tipo: TipoAlimento) {
     const { error } = await supabase.from('tipos_alimento_aves').update({ activo: !tipo.activo }).eq('id', tipo.id)
     if (error) { toast.error('Error al actualizar el alimento'); return }

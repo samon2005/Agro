@@ -105,6 +105,37 @@ export function referenciaParaLinea(lineas: LineaReferencia[], lineaGenetica: st
     ?? null
 }
 
+/**
+ * CB-156: las guías registradas de una línea: la oficial primero y, después, las propias de la finca
+ * que se hicieron a partir de ella (el Banco de Guías).
+ */
+export function guiasDeLinea(lineas: LineaReferencia[], lineaGenetica: string | null): LineaReferencia[] {
+  const oficial = referenciaParaLinea(lineas.filter(l => l.finca_id == null), lineaGenetica)
+  if (!oficial) return []
+  return [oficial, ...lineas.filter(l => l.finca_id != null && l.basada_en === oficial.id).sort((a, b) => a.nombre.localeCompare(b.nombre))]
+}
+
+/**
+ * La guía activa de una línea (CB-144 y CB-155): la que la finca dejó activa en el Banco de Guías; si no
+ * hay, la que más usan sus galpones; y si tampoco, la guía oficial.
+ */
+export function guiaActivaDeLinea(
+  lineas: LineaReferencia[], activas: string[] | null | undefined,
+  galpones: { linea_genetica: string | null; referencia_id: string | null; estado: string }[], lineaGenetica: string | null,
+): LineaReferencia | null {
+  const guias = guiasDeLinea(lineas, lineaGenetica)
+  if (guias.length === 0) return null
+  const marcada = guias.find(g => activas?.includes(g.id))
+  if (marcada) return marcada
+  const usos = new Map<string, number>()
+  for (const g of galpones) {
+    if (g.estado === 'finalizado' || g.estado === 'vendido' || !g.referencia_id || g.linea_genetica !== lineaGenetica) continue
+    usos.set(g.referencia_id, (usos.get(g.referencia_id) ?? 0) + 1)
+  }
+  const masUsada = [...usos.entries()].sort((a, b) => b[1] - a[1]).map(([id]) => guias.find(g => g.id === id)).find(Boolean)
+  return masUsada ?? guias[0]
+}
+
 const medio = (a: number | null, b: number | null) => {
   if (a == null && b == null) return null
   if (a == null) return Number(b)

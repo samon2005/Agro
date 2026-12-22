@@ -5,7 +5,7 @@ import { createClient } from '@/lib/supabase/client'
 import { useFinca } from '@/components/agro/FincaProvider'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { cargarLineasReferencia, referenciaParaLinea, type LineaReferencia } from '@/lib/referencias'
+import { cargarLineasReferencia, guiaActivaDeLinea, referenciaParaLinea, type LineaReferencia } from '@/lib/referencias'
 import ReferenciaLineaModal from './ReferenciaLineaModal'
 
 const NINGUNA = 'ninguna'
@@ -29,6 +29,9 @@ interface Props {
  */
 export default function SelectorReferencia({ fincaId, lineaGenetica, value, onChange, seguirLinea, etiqueta, ayuda }: Props) {
   const [lineas, setLineas] = useState<LineaReferencia[]>([])
+  // CB-156: de los galpones sale cuál guía usa más cada línea (la guía activa, si la finca no marcó una)
+  const [galpones, setGalpones] = useState<{ linea_genetica: string | null; referencia_id: string | null; estado: string }[]>([])
+  const { fincaActual } = useFinca()
   const [verTabla, setVerTabla] = useState(false)
   // Se eligió a mano en esta ventana: ya no se cambia sola
   const manual = useRef(false)
@@ -37,7 +40,11 @@ export default function SelectorReferencia({ fincaId, lineaGenetica, value, onCh
 
   useEffect(() => {
     let vigente = true
-    cargarLineasReferencia(createClient(), fincaId).then(l => { if (vigente) setLineas(l) })
+    const supabase = createClient()
+    Promise.all([
+      cargarLineasReferencia(supabase, fincaId),
+      supabase.from('lotes_aves').select('linea_genetica, referencia_id, estado').eq('finca_id', fincaId),
+    ]).then(([l, g]) => { if (vigente) { setGalpones(g.data ?? []); setLineas(l) } })
     return () => { vigente = false }
   }, [fincaId])
 
@@ -46,14 +53,13 @@ export default function SelectorReferencia({ fincaId, lineaGenetica, value, onCh
   useEffect(() => {
     if (manual.current || lineas.length === 0 || lineaPrevia.current === lineaGenetica) return
     lineaPrevia.current = lineaGenetica
-    const r = referenciaParaLinea(lineas, lineaGenetica)
+    const r = guiaActivaDeLinea(lineas, fincaActual?.guias_activas, galpones, lineaGenetica) ?? referenciaParaLinea(lineas, lineaGenetica)
     if ((r?.id ?? '') !== value) onChange(r?.id ?? '')
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [lineaGenetica, lineas])
 
   const actual = lineas.find(l => l.id === value) ?? null
   // No salen guías de líneas que la finca no usa (la elegida y los programas propios sí)
-  const { fincaActual } = useFinca()
   const marcadas = fincaActual?.lineas_geneticas ?? []
   const visibles = marcadas.length === 0 ? lineas
     : lineas.filter(l => l.finca_id || l.id === value || marcadas.some(m => referenciaParaLinea([l], m)))

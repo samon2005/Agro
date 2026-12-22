@@ -135,6 +135,18 @@ export default function RegistrarEntradaAlimentoModal({ open, onClose, loteId, f
 
     }
 
+    // CB-154: una entrada que no tenía costo y ahora lo tiene (la completa quien ve dinero) pasa a Finanzas
+    if (!error && entrada && entradaExistente && verDinero && costoTotal > 0) {
+      const { data: yaTiene } = await supabase.from('costos_lote_aves').select('id').eq('entrada_alimento_id', entrada.id).limit(1)
+      if (!yaTiene?.length) {
+        await supabase.from('costos_lote_aves').insert({
+          lote_id: entrada.lote_id ?? null, finca_id: fincaId, fecha: form.fecha, categoria: 'alimento',
+          descripcion: `Entrada de alimento: ${tipo?.nombre ?? ''} (${bultos} bultos)`, monto: costoTotal, proveedor: prov || null, entrada_alimento_id: entrada.id,
+        })
+        toast.success('Costo completado: ya cuenta en Finanzas')
+      }
+    }
+
     // El stock del alimento es una cuenta (entradas menos consumo): se rehace al
     // crear, editar o corregir una entrada, y de paso se anota el vencimiento.
     if (!error) {

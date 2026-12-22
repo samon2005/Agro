@@ -103,6 +103,10 @@ export default function VistaBodega({ tipos, stock, movimientos, entradas, filtr
                 <HojaFecha fecha={e.fecha} />
                 <span className="min-w-0 flex-1 max-sm:basis-[calc(100%-4rem)]">
                   <span className="block text-sm font-semibold text-tinta">{tipo?.nombre ?? '—'} · {num(Number(e.cantidad_bultos), 2)} bultos</span>
+                  {/* CB-154: la entrada sin costo no entra a Finanzas; quien ve dinero la completa */}
+                  {precio <= 0 && (verCostos
+                    ? <button type="button" onClick={() => onEditar(e)} title="Completar el costo para que cuente en Finanzas" className="mt-0.5 rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-semibold text-amber-800 hover:bg-amber-200">Falta el costo · completar</button>
+                    : <span className="mt-0.5 inline-block rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-semibold text-amber-800">Falta el costo</span>)}
                   <span className="block text-xs text-gray-500">{[e.proveedor, e.factura && `Factura ${e.factura}`, e.fecha_vencimiento && `vence ${fecha(e.fecha_vencimiento)}`].filter(Boolean).join(' · ') || 'Sin proveedor'}</span>
                 </span>
                 {verCostos && precio > 0 && (

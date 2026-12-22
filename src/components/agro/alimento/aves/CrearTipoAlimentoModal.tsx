@@ -13,6 +13,7 @@ import { CurrencyInput } from '@/components/ui/currency-input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import type { Database } from '@/types/database'
 import { useVerDinero } from '@/components/agro/RolProvider'
+import { pasarEntradasAFinanzas, sinPrecio } from '@/lib/precioAlimento'
 
 type TipoAlimento = Database['public']['Tables']['tipos_alimento_aves']['Row']
 
@@ -81,6 +82,8 @@ export default function CrearTipoAlimentoModal({ open, onClose, fincaId, tipoExi
     e.preventDefault()
     const nombre = form.nombre.trim()
     if (!nombre) { toast.error('Escribe el nombre completo del alimento'); return }
+    // CB-154: el alimento no puede quedar sin precio. Quien no ve dinero lo deja sin precio y el aviso llega al Administrador y al Dueño
+    if (verDinero && !(Number(form.precio_bulto) > 0)) { toast.error('Escribe el precio por bulto: el alimento no puede quedar sin precio'); return }
     if (form.energia_metabolizable_kcal.trim() !== '' && !(Number(form.energia_metabolizable_kcal) > 0)) { toast.error('La energía metabolizable va en kcal/kg, mayor que 0'); return }
 
     // CB-127: dos alimentos con el mismo nombre completo: avisa una vez y deja guardar si se confirma
@@ -112,7 +115,16 @@ export default function CrearTipoAlimentoModal({ open, onClose, fincaId, tipoExi
 
     setLoading(false)
     if (error) { toast.error(tipoExistente ? 'Error al actualizar el alimento' : 'Error al registrar el alimento'); return }
-    toast.success(tipoExistente ? 'Alimento actualizado' : `Alimento "${form.nombre}" registrado`)
+    const precioNuevo = Number(payload.precio_bulto ?? 0)
+    if (verDinero && tipo && precioNuevo > 0 && (!tipoExistente || sinPrecio(tipoExistente))) {
+      // CB-154: al completar el precio, sus entradas sin costo pasan a Finanzas
+      const pasadas = await pasarEntradasAFinanzas(supabase, fincaId, tipo.id, nombre, precioNuevo)
+      toast.success(`Precio completado: el costo ya cuenta en Finanzas${pasadas ? ` (${pasadas} entrada${pasadas === 1 ? '' : 's'})` : ''}`)
+    } else if (!verDinero && sinPrecio(tipo ?? payload)) {
+      toast.success(`Alimento "${form.nombre}" registrado: queda como «Falta el precio» y el Administrador o el Dueño recibirán el aviso`, { duration: 8000 })
+    } else {
+      toast.success(tipoExistente ? 'Alimento actualizado' : `Alimento "${form.nombre}" registrado`)
+    }
     avisarCambioRegistro()
     onCreated()
     onClose()

@@ -17,8 +17,9 @@ import { consumoDefinido, diaMes, DIAS_AVISO_CONSUMO, type FilaConsumo } from '@
 import { sumarDias } from '@/lib/cierreSemanal'
 import { dbGenerico } from '@/lib/especiesConfig'
 import { LABORES, alCambiarLabores, horaDe, quedoEnCurso, type Labor } from '@/lib/labores'
+import { cargarAlimentosSinPrecio, quienYCuando } from '@/lib/precioAlimento'
 
-type Notificacion = { tipo: 'stock' | 'equipo' | 'recoleccion' | 'postura' | 'ventas' | 'tarea' | 'programada' | 'consumo'; mensaje: string; href: string }
+type Notificacion = { tipo: 'stock' | 'equipo' | 'recoleccion' | 'postura' | 'ventas' | 'tarea' | 'programada' | 'consumo' | 'precio'; mensaje: string; href: string }
 
 export default function NotificacionesPanel() {
   const { fincaActual } = useFinca()
@@ -129,6 +130,17 @@ export default function NotificacionesPanel() {
         notifs.push(a.tipo === 'visita_veterinario'
           ? { tipo: 'programada', mensaje: `Visita de ${(vets ?? []).find(v => v.id === a.veterinario_id)?.nombre ?? 'veterinario'} ${cuando} ${fecha}`, href: '/calendario' }
           : { tipo: 'programada', mensaje: `Pesaje programado ${cuando} ${fecha} en ${(lotesProg ?? []).find(l => l.id === a.lote_id)?.nombre ?? 'el galpón'}`, href: '/calendario' })
+      }
+    }
+
+    // CB-154: el alimento sin precio avisa al Administrador y al Dueño hasta que se complete
+    if (especies.includes('aves_ponedoras') && permisos(rol, secCategoria).configurarFinca) {
+      for (const a of await cargarAlimentosSinPrecio(supabase, fincaActual.id)) {
+        notifs.push({
+          tipo: 'precio',
+          mensaje: `Completar el precio de ${a.nombre} (${quienYCuando(a)})${a.entradasSinCosto ? `; ${a.entradasSinCosto} entrada${a.entradasSinCosto === 1 ? '' : 's'} sin costo` : ''}`,
+          href: `/alimento?precio=${a.id}`,
+        })
       }
     }
 

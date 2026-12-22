@@ -6,6 +6,7 @@ import { cn } from '@/lib/utils'
 import type { Database } from '@/types/database'
 import type { StockAlimentoAves } from '@/lib/inventario'
 import ChipTipoAlimento from './ChipTipoAlimento'
+import { sinPrecio } from '@/lib/precioAlimento'
 
 type TipoAlimento = Database['public']['Tables']['tipos_alimento_aves']['Row']
 
@@ -45,7 +46,15 @@ export default function VistaAlimentos({ tipos, stock, edita, verCostos, confirm
               <span aria-hidden className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-monte text-yema-400"><Ic n="alimento" className="size-6" /></span>
               <div className="min-w-0 flex-1">
                 <h2 className="break-words text-lg font-bold leading-tight text-tinta">{t.nombre}</h2>
-                <p className="flex flex-wrap items-center gap-x-2"><ChipTipoAlimento categoria={t.tipo_alimento_categoria} />{!t.activo && <span className="text-xs text-gray-500">Desactivado</span>}</p>
+                <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                  <ChipTipoAlimento categoria={t.tipo_alimento_categoria} />
+                  {!t.activo && <span className="text-xs text-gray-500">Desactivado</span>}
+                  {/* CB-154: sin precio no se queda; quien ve dinero lo completa desde aquí, los demás solo ven la etiqueta */}
+                  {t.activo && sinPrecio(t) && (verCostos && edita
+                    ? <button type="button" onClick={() => onEditar(t)} title="Completar el precio por bulto para que cuente en Finanzas"
+                        className="rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-semibold text-amber-800 hover:bg-amber-200">Falta el precio · completar</button>
+                    : <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-semibold text-amber-800">Falta el precio</span>)}
+                </p>
               </div>
               {bodega && (
                 <p className="shrink-0 text-right leading-tight">

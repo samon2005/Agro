@@ -22,6 +22,8 @@ type Finca = {
   /** Parámetros de aves que la granja cambió (ver src/lib/configAves.ts) */
   config_aves?: Json | null
   lineas_geneticas?: string[] | null
+  /** CB-155: las guías que la finca dejó activas (una por línea, desde el Banco de Guías) */
+  guias_activas?: string[] | null
   /** Rangos de peso con que la granja clasifica los lechones al destete */
   tallas_destete?: { nombre: string; desde: number }[] | null
   altitud_msnm: number | null
