@@ -15,6 +15,7 @@ import { useVerDinero } from '@/components/agro/RolProvider'
 import type { Database } from '@/types/database'
 import { hoyLocal } from '@/lib/fechas'
 import { agregarVacunaFinca, normalizarVacuna, useVacunasFinca } from '@/lib/vacunas'
+import CampoGalpon, { type GalponElegible } from './CampoGalpon'
 import { BotonMasVacuna, FormAgregarVacuna } from './AgregarVacuna'
 
 type Vacunacion = Database['public']['Tables']['vacunaciones_aves']['Row']
@@ -25,6 +26,8 @@ interface Props {
   loteId: string
   fincaId: string
   avesActuales?: number
+  /** CB-161: desde Bioseguridad se elige aquí el galpón; loteId es el que ya viene elegido (o vacío) */
+  galpones?: GalponElegible[]
   vacunacionExistente?: Vacunacion | null
   /** CB-81: quien define el esquema ve el + para agregar una vacuna a la lista; los demás usan "Otra" */
   puedeAgregar?: boolean
@@ -73,8 +76,11 @@ function splitDosis(dosis: string): [string, string] {
   return match ? [match[1], match[2]] : ['', dosis]
 }
 
-export default function RegistrarVacunacionModal({ open, onClose, loteId, fincaId, avesActuales, vacunacionExistente, puedeAgregar = false, vacunaInicial = '', onCreated }: Props) {
+export default function RegistrarVacunacionModal({ open, onClose, loteId: loteInicial, fincaId, avesActuales: avesDelGalpon, galpones, vacunacionExistente, puedeAgregar = false, vacunaInicial = '', onCreated }: Props) {
   const verDinero = useVerDinero()
+  const [loteElegido, setLoteId] = useState(loteInicial)
+  const loteId = galpones ? loteElegido : loteInicial
+  const avesActuales = galpones ? galpones.find(g => g.id === loteId)?.aves_actuales : avesDelGalpon
   const supabase = createClient()
   const [loading, setLoading] = useState(false)
   const { vacunas: listaFinca, guardada, cargando: cargandoLista } = useVacunasFinca(fincaId)
@@ -131,6 +137,7 @@ export default function RegistrarVacunacionModal({ open, onClose, loteId, fincaI
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
+    if (!loteId) { toast.error('Elige el galpón'); return }
     const vacunaFinal = form.vacuna === 'Otra' ? form.vacuna_otra : form.vacuna
     if (!vacunaFinal.trim()) { toast.error('Selecciona o escribe la vacuna'); return }
 
@@ -183,8 +190,9 @@ export default function RegistrarVacunacionModal({ open, onClose, loteId, fincaI
           <DialogTitle>{vacunacionExistente ? 'Editar Vacunación' : 'Registrar Vacunación'}</DialogTitle>
         </DialogHeader>
         {/* CB-30: hora de inicio y de fin */}
-        {open && !vacunacionExistente && <LaborEnFormulario fincaId={fincaId} loteId={loteId} labor="vacunacion" />}
+        {open && !vacunacionExistente && loteId && <LaborEnFormulario key={loteId} fincaId={fincaId} loteId={loteId} labor="vacunacion" />}
         <form onSubmit={handleSubmit} className="space-y-4">
+          {galpones && <CampoGalpon galpones={galpones} value={loteId} onChange={setLoteId} />}
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-1">
               <Label>Fecha de aplicación</Label>

@@ -135,7 +135,6 @@ export default function CrearLoteModal({ open, onClose, fincaId, galpones, ocupa
   const [masDatos, setMasDatos] = useState(false)
   const [paso, setPaso] = useState(1)
   const [plantillas, setPlantillas] = useState<Plantilla[]>([])
-  const [plantillaAplicada, setPlantillaAplicada] = useState(0)
   const [alimentos, setAlimentos] = useState<TipoAlimento[]>([])
 
   useEffect(() => {
@@ -144,7 +143,6 @@ export default function CrearLoteModal({ open, onClose, fincaId, galpones, ocupa
     setSalidaManual(false)
     setMasDatos(false)
     setPaso(1)
-    setPlantillaAplicada(0)
     let vigente = true
     supabase.from('plantillas_lote_aves').select('*').eq('finca_id', fincaId).order('nombre')
       .then(({ data }) => { if (vigente) setPlantillas(data ?? []) })
@@ -228,7 +226,6 @@ export default function CrearLoteModal({ open, onClose, fincaId, galpones, ocupa
     const p = plantillas.find(x => x.id === id)
     if (!p) { set('plantilla_id', SIN_PLANTILLA); return }
     setSalidaManual(false)
-    setPlantillaAplicada(n => n + 1)
     const edad = (() => {
       if (p.edad_llegada_semanas == null) return null
       const dias = Math.round(Number(p.edad_llegada_semanas) * 7)
@@ -549,7 +546,7 @@ export default function CrearLoteModal({ open, onClose, fincaId, galpones, ocupa
               </div>
 
               {/* 4 · Línea genética y su guía */}
-              <div className="space-y-1">
+              <div className="col-span-2 space-y-1">
                 <Label>Línea genética *</Label>
                 <Select value={form.linea_genetica} onValueChange={v => set('linea_genetica', v ?? '')} items={Object.fromEntries(lineasFinca.map(l => [l, l === OTRA ? 'Otra (escribirla)' : l]))}>
                   <SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger>
@@ -557,11 +554,11 @@ export default function CrearLoteModal({ open, onClose, fincaId, galpones, ocupa
                 </Select>
                 {form.linea_genetica === OTRA && <Input className="mt-1" placeholder="Nombre de la línea" value={form.linea_otra} onChange={e => set('linea_otra', e.target.value)} />}
               </div>
-              <div className="col-span-2">
-                <ProgramaDelGalpon key={plantillaAplicada} seguirLinea={plantillaAplicada === 0 && !form.referencia_id} fincaId={fincaId} lineaGenetica={linea} value={form.referencia_id}
+              <div className="col-span-2 empty:hidden">
+                <ProgramaDelGalpon fincaId={fincaId} lineaGenetica={linea} value={form.referencia_id}
                   onChange={v => set('referencia_id', v)} />
               </div>
-              <div className="col-span-2">
+              <div className="col-span-2 empty:hidden">
                 <LoNormalDeLaLinea referenciaId={form.referencia_id || null} aves={aves || null} />
               </div>
 

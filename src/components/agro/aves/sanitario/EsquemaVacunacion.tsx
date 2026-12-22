@@ -19,7 +19,7 @@ type LoteAves = Database['public']['Tables']['lotes_aves']['Row']
 const fecha = (f: string) => new Date(f + 'T00:00:00').toLocaleDateString('es-CO', { day: 'numeric', month: 'short', year: 'numeric' })
 
 /**
- * CB-74: arriba de Sanitario → Vacunas, cuántas vacunas del esquema de la finca
+ * CB-74: en Sanitario → Esquema de Vacunación, cuántas vacunas del esquema de la finca
  * tiene el lote, cuáles faltan y cuándo tocan. Se actualiza al registrar vacunas.
  * El botón abre el esquema: lo cambian el Zootecnista, el Administrador (y el
  * Dueño) y el Asesor; los demás solo lo ven.
@@ -71,7 +71,7 @@ export function ResumenEsquemaVacunacion({ lote, aplicadas, puedeDefinir }: {
       )}
       {r.sinClasificar.length > 0 && (
         <p className="mt-2 text-xs text-gray-500">
-          Sin clasificar: {r.sinClasificar.join(', ')}. {puedeDefinir ? 'Edita la vacuna y elige su nombre de la lista, o agrégala a la lista.' : ''}
+          Sin clasificar: {r.sinClasificar.join(', ')}. {puedeDefinir ? 'Edita la vacuna en Bioseguridad y elige su nombre de la lista, o agrégala a la lista.' : ''}
         </p>
       )}
       {abierto && <EsquemaModal fincaId={lote.finca_id} vacunas={vacunas} guardada={guardada} soloLectura={!puedeDefinir}
@@ -80,7 +80,7 @@ export function ResumenEsquemaVacunacion({ lote, aplicadas, puedeDefinir }: {
   )
 }
 
-function EsquemaModal({ fincaId, vacunas, guardada, soloLectura, onClose, onGuardado }: {
+export function EsquemaModal({ fincaId, vacunas, guardada, soloLectura, onClose, onGuardado }: {
   fincaId: string; vacunas: VacunaFinca[]; guardada: boolean; soloLectura: boolean; onClose: () => void; onGuardado: () => void
 }) {
   const [lista, setLista] = useState<(VacunaFinca & { semana: string })[]>(() =>

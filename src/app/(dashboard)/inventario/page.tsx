@@ -23,7 +23,6 @@ import { Label } from '@/components/ui/label'
 import { useVerDinero, usePermisos } from '@/components/agro/RolProvider'
 import PantallaVacia from '@/components/agro/comun/PantallaVacia'
 import CompraInventarioModal, { type CompraSinCosto } from '@/components/agro/CompraInventarioModal'
-import VacunarDesdeInventarioModal from '@/components/agro/VacunarDesdeInventarioModal'
 import { enlazarVacunaConEsquema, tipoFarmaco } from '@/lib/inventario'
 import FranjaSeccion, { BOTON_FRANJA, BOTON_FRANJA_2 } from '@/components/ui/widgets/FranjaSeccion'
 
@@ -106,7 +105,6 @@ export default function InventarioPage() {
   const [abierto, setAbierto] = useState<string | null>(null)
   const [comprando, setComprando] = useState<{ item: Item; pendiente: CompraSinCosto | null } | null>(null)
   // CB-113 y CB-114: marcar una vacuna y vacunar desde el ítem
-  const [vacunando, setVacunando] = useState<Item | null>(null)
   // CB-119: el ítem que se está editando
   const [editando, setEditando] = useState<Item | null>(null)
   const [marcandoVacuna, setMarcandoVacuna] = useState<Item | null>(null)
@@ -216,9 +214,6 @@ export default function InventarioPage() {
       )}
       <CompraInventarioModal open={!!comprando} onClose={() => setComprando(null)} item={comprando?.item ?? null}
         pendiente={comprando?.pendiente ?? null} onHecho={fetchInventario} />
-      {fincaActual && vacunando && (
-        <VacunarDesdeInventarioModal open onClose={() => setVacunando(null)} fincaId={fincaActual.id} vacuna={vacunando.nombre} onHecho={fetchInventario} />
-      )}
       {fincaActual && marcandoVacuna && (
         <MarcarVacunaModal item={marcandoVacuna} fincaId={fincaActual.id} onClose={() => setMarcandoVacuna(null)} onHecho={fetchInventario} />
       )}
@@ -411,9 +406,6 @@ export default function InventarioPage() {
                           )}
                           {!soloVer && confirmandoId !== item.id && categoriaDe(item) === 'farmacos' && !item.es_vacuna && (
                             <Button size="sm" variant="ghost" className="h-7 px-2 text-xs text-purple-700" onClick={() => setMarcandoVacuna(item)}>Marcar vacuna</Button>
-                          )}
-                          {!soloVer && confirmandoId !== item.id && item.es_vacuna && especie === 'aves_ponedoras' && (
-                            <Button size="sm" className="h-7 bg-green-700 px-2 text-xs text-white hover:bg-green-800" onClick={() => setVacunando(item)}>Vacunar</Button>
                           )}
                           {!soloVer && confirmandoId !== item.id && (
                             <Button size="sm" variant="ghost" className="h-7 px-2" onClick={() => setEditando(item)} aria-label={`Editar ${item.nombre}`} title="Editar">

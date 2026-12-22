@@ -161,7 +161,7 @@ export default function SugerenciasLote({ lote, version }: { lote: LoteAves; ver
           <div className="rounded-lg bg-gray-50 px-3 py-2 text-xs text-gray-600">
             <Ic n="hospital" /> <strong>Veterinarios de la finca</strong>
             {vets.length === 0 ? (
-              <span> · Todavía no hay ninguno: agrégalos en Sanitario → Veterinarios para tenerlos a la mano con su historial.</span>
+              <span> · Todavía no hay ninguno: agrégalos en Bioseguridad → Veterinarios para tenerlos a la mano con su historial.</span>
             ) : (
               <ul className="mt-1 space-y-0.5">
                 {vets.slice(0, 3).map(v => (

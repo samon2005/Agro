@@ -135,7 +135,7 @@ export function paginaInicio(r: RolFinca | null, hrefGalpones: string | null, se
 export function seccionDeRuta(ruta: string): Seccion | null {
   const r = (p: string) => ruta === p || ruta.startsWith(p + '/')
   if (r('/dashboard')) return 'resumen'
-  if (r('/aves-ponedoras') || r('/cerdos') || r('/pollo-engorde') || r('/animales') || r('/produccion')) return 'galpones'
+  if (r('/aves-ponedoras') || r('/cerdos') || r('/pollo-engorde') || r('/animales') || r('/produccion') || r('/bioseguridad')) return 'galpones'
   if (r('/huevos')) return 'huevos'
   if (r('/alimento')) return 'alimento'
   if (r('/inventario')) return 'inventario'

@@ -26,7 +26,9 @@ export default function GuardiaSeccion({ children }: { children: React.ReactNode
   const seccion = seccionDeRuta(ruta)
   const hrefGalpones = ESPECIES_FINCA.find(e => fincaActual?.tipo_produccion?.includes(e.value))?.href ?? null
   const inicio = paginaInicio(rol, hrefGalpones, secCategoria)
-  const permitido = !fincaActual || !seccion || (listo && permisos(rol, secCategoria).ve(seccion))
+  const puede = permisos(rol, secCategoria)
+  // CB-161: Bioseguridad la ve quien veía Sanitario en el galpón (el recolector solo ve Producción)
+  const permitido = !fincaActual || !seccion || (listo && puede.ve(seccion) && !(puede.soloProduccion && ruta.startsWith('/bioseguridad')))
   // Quien no tiene Resumen (el recolector) entra directo a su primera página
   const irAlInicio = listo && !permitido && seccion === 'resumen' && inicio !== '/dashboard'
   useEffect(() => { if (irAlInicio) router.replace(inicio) }, [irAlInicio, inicio, router])

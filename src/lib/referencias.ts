@@ -132,8 +132,22 @@ export function guiaActivaDeLinea(
     if (g.estado === 'finalizado' || g.estado === 'vendido' || !g.referencia_id || g.linea_genetica !== lineaGenetica) continue
     usos.set(g.referencia_id, (usos.get(g.referencia_id) ?? 0) + 1)
   }
-  const masUsada = [...usos.entries()].sort((a, b) => b[1] - a[1]).map(([id]) => guias.find(g => g.id === id)).find(Boolean)
-  return masUsada ?? guias[0]
+  // Si dos guías empatan gana la propia de la finca: así todas las pantallas dicen la misma
+  const usadas = guias.filter(g => usos.has(g.id))
+    .sort((a, b) => usos.get(b.id)! - usos.get(a.id)! || Number(!!b.finca_id) - Number(!!a.finca_id) || a.nombre.localeCompare(b.nombre))
+  return usadas[0] ?? guias[0]
+}
+
+/**
+ * CB-160: la guía que de verdad está activa en la línea (la que la finca dejó activa o la que usan sus
+ * galpones). Si no hay ninguna, null: no se cae a la oficial.
+ */
+export function guiaEnUsoDeLinea(...datos: Parameters<typeof guiaActivaDeLinea>): LineaReferencia | null {
+  const [, activas, galpones, linea] = datos
+  const g = guiaActivaDeLinea(...datos)
+  if (!g) return null
+  const usada = galpones.some(x => x.estado !== 'finalizado' && x.estado !== 'vendido' && x.linea_genetica === linea && x.referencia_id === g.id)
+  return activas?.includes(g.id) || usada ? g : null
 }
 
 const medio = (a: number | null, b: number | null) => {

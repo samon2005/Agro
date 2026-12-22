@@ -84,6 +84,8 @@ export default function BarraSuperior({ user }: { user: User }) {
     ...(especiesFinca.includes('aves_ponedoras')
       ? [
           ...(ve('huevos') ? [{ href: '/huevos', label: 'Huevos', icon: 'huevo' as const }] : []),
+          // CB-161: vacunaciones, veterinarios y desinfecciones de toda la finca
+          ...(ve('galpones') && !puede.soloProduccion ? [{ href: '/bioseguridad', label: 'Bioseguridad', icon: 'vacuna' as const }] : []),
           ...(ve('sanidad') ? [{ href: '/calendario', label: 'Calendario', icon: 'calendario' as const }] : []),
           ...(ve('ventas') ? [{ href: '/ventas', label: 'Ventas', icon: 'recibo' as const }] : []),
         ]

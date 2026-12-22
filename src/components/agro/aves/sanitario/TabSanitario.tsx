@@ -13,34 +13,26 @@ import { cn } from '@/lib/utils'
 import { toast } from 'sonner'
 import { calcularFechaLiberacion } from '@/lib/sanitario'
 import { avisoCostoVinculado } from '@/lib/eliminarConAviso'
-import { useVerDinero, usePermisos } from '@/components/agro/RolProvider'
+import { usePermisos } from '@/components/agro/RolProvider'
 import { ResumenEsquemaVacunacion } from './EsquemaVacunacion'
-import RegistrarVacunacionModal from './RegistrarVacunacionModal'
 import RegistrarMedicacionModal from './RegistrarMedicacionModal'
 import RegistrarEventoClinicoModal from './RegistrarEventoClinicoModal'
-import RegistrarDesinfeccionModal from './RegistrarDesinfeccionModal'
 import type { Database } from '@/types/database'
 import { aFechaLocal } from '@/lib/fechas'
 import { Ic } from '@/components/ui/icon'
-import VeterinariosFinca from './VeterinariosFinca'
 
 type LoteAves = Database['public']['Tables']['lotes_aves']['Row']
 type Vacunacion = Database['public']['Tables']['vacunaciones_aves']['Row']
 type Medicacion = Database['public']['Tables']['medicaciones_aves']['Row']
 type EventoClinico = Database['public']['Tables']['eventos_clinicos_aves']['Row']
-type Desinfeccion = Database['public']['Tables']['desinfecciones_aves']['Row']
 type RegistroMuerte = Pick<Database['public']['Tables']['produccion_diaria_aves']['Row'], 'id' | 'fecha' | 'muertes' | 'causa_muerte'>
 /** Una línea de mortalidad: puede venir del día o de un evento clínico de ese mismo día. */
 type FilaMuerte = { id: string; fecha: string; muertes: number; causa: string | null; origen: 'dia' | 'evento' }
 type Recordatorio = Database['public']['Tables']['recordatorios_medicacion_aves']['Row']
 
-type SubTab = 'vacunas' | 'medicaciones' | 'eventos' | 'desinfecciones' | 'muertes' | 'veterinarios'
+type SubTab = 'eventos' | 'medicaciones' | 'esquema' | 'muertes'
 
 interface Props { loteActual: LoteAves; onChange?: () => void }
-
-function cop(n: number) {
-  return n.toLocaleString('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 })
-}
 
 const TIPO_LABELS: Record<string, string> = {
   respiratorio: 'Respiratorio', locomotor: 'Locomotor', digestivo: 'Digestivo',
@@ -48,7 +40,6 @@ const TIPO_LABELS: Record<string, string> = {
 }
 
 export default function TabSanitario({ loteActual, onChange }: Props) {
-  const verDinero = useVerDinero()
   // CB-74: el esquema lo definen quienes manejan lotes (Zootecnista, Administrador, Dueño y Asesor)
   const { manejarLotes } = usePermisos()
   const supabase = createClient()
@@ -56,36 +47,29 @@ export default function TabSanitario({ loteActual, onChange }: Props) {
   const [vacunas, setVacunas] = useState<Vacunacion[]>([])
   const [medicaciones, setMedicaciones] = useState<Medicacion[]>([])
   const [eventos, setEventos] = useState<EventoClinico[]>([])
-  const [desinfecciones, setDesinfecciones] = useState<Desinfeccion[]>([])
   const [muertes, setMuertes] = useState<RegistroMuerte[]>([])
   const [recordatorios, setRecordatorios] = useState<Recordatorio[]>([])
   const [loading, setLoading] = useState(true)
-  const [modalVacuna, setModalVacuna] = useState(false)
   const [modalMed, setModalMed] = useState(false)
   const [modalEvento, setModalEvento] = useState(false)
-  const [modalDesinfeccion, setModalDesinfeccion] = useState(false)
   const [eventoClinicoIdActivo, setEventoClinicoIdActivo] = useState<string | null>(null)
-  const [vacunaEditar, setVacunaEditar] = useState<Vacunacion | null>(null)
   const [medEditar, setMedEditar] = useState<Medicacion | null>(null)
   const [eventoEditar, setEventoEditar] = useState<EventoClinico | null>(null)
-  const [desinfeccionEditar, setDesinfeccionEditar] = useState<Desinfeccion | null>(null)
   const [seguimientoEventoId, setSeguimientoEventoId] = useState<string | null>(null)
   const [confirmandoEliminar, setConfirmandoEliminar] = useState<string | null>(null)
 
   const fetchAll = useCallback(async () => {
     setLoading(true)
-    const [v, m, ev, d, r, mu] = await Promise.all([
+    const [v, m, ev, r, mu] = await Promise.all([
       supabase.from('vacunaciones_aves').select('*').eq('lote_id', loteActual.id).order('fecha_aplicacion', { ascending: false }),
       supabase.from('medicaciones_aves').select('*').eq('lote_id', loteActual.id).order('fecha_inicio', { ascending: false }),
       supabase.from('eventos_clinicos_aves').select('*').eq('lote_id', loteActual.id).eq('origen', 'clinico').order('fecha', { ascending: false }),
-      supabase.from('desinfecciones_aves').select('*').eq('lote_id', loteActual.id).order('fecha', { ascending: false }),
       supabase.from('recordatorios_medicacion_aves').select('*').eq('lote_id', loteActual.id).eq('completado', false).order('fecha'),
       supabase.from('produccion_diaria_aves').select('id, fecha, muertes, causa_muerte').eq('lote_id', loteActual.id).gt('muertes', 0).order('fecha', { ascending: false }),
     ])
     setVacunas(v.data ?? [])
     setMedicaciones(m.data ?? [])
     setEventos(ev.data ?? [])
-    setDesinfecciones(d.data ?? [])
     setRecordatorios(r.data ?? [])
     setMuertes(mu.data ?? [])
     setLoading(false)
@@ -102,13 +86,11 @@ export default function TabSanitario({ loteActual, onChange }: Props) {
     setRecordatorios(prev => prev.filter(r => r.id !== id))
   }
 
-  const COLUMNA_COSTO: Record<string, 'medicacion_id' | 'vacunacion_id' | 'desinfeccion_id'> = {
+  const COLUMNA_COSTO: Record<string, 'medicacion_id'> = {
     medicaciones_aves: 'medicacion_id',
-    vacunaciones_aves: 'vacunacion_id',
-    desinfecciones_aves: 'desinfeccion_id',
   }
 
-  async function eliminar(tabla: 'vacunaciones_aves' | 'medicaciones_aves' | 'eventos_clinicos_aves' | 'desinfecciones_aves', id: string) {
+  async function eliminar(tabla: 'medicaciones_aves' | 'eventos_clinicos_aves', id: string) {
     const key = `${tabla}-${id}`
     if (confirmandoEliminar !== key) {
       setConfirmandoEliminar(key)
@@ -129,7 +111,6 @@ export default function TabSanitario({ loteActual, onChange }: Props) {
   useEffect(() => { fetchAll() }, [fetchAll])
 
   const hoy = new Date()
-  const en7dias = new Date(); en7dias.setDate(hoy.getDate() + 7)
 
   const enRetiro = medicaciones.filter(m => {
     if (!m.periodo_retiro_dias || !m.fecha_fin) return false
@@ -163,35 +144,24 @@ export default function TabSanitario({ loteActual, onChange }: Props) {
     return new Date(d + 'T00:00:00').toLocaleDateString('es-CO', { day: '2-digit', month: 'short', year: 'numeric' })
   }
 
-  function vacunaRowClass(v: Vacunacion) {
-    if (!v.proxima_dosis) return ''
-    const pd = new Date(v.proxima_dosis + 'T00:00:00')
-    if (pd < hoy) return 'bg-red-50'
-    if (pd <= en7dias) return 'bg-yellow-50'
-    return ''
-  }
-
   const subTabItems: { id: SubTab; label: string; count: number }[] = [
     { id: 'eventos', label: 'Eventos Clínicos', count: eventos.length },
     { id: 'medicaciones', label: 'Tratamientos', count: medicaciones.length },
-    { id: 'vacunas', label: 'Vacunaciones', count: vacunas.length },
-    { id: 'desinfecciones', label: 'Desinfección', count: desinfecciones.length },
+    { id: 'esquema', label: 'Esquema de Vacunación', count: 0 },
     { id: 'muertes', label: 'Muertes', count: filasMuertes.length },
-    { id: 'veterinarios', label: 'Veterinarios', count: 0 },
   ]
 
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-lg font-semibold text-gray-800">
-          Sanitario y Bioseguridad
+          Sanitario
           <Link href="/calendario" className="ml-3 text-xs font-normal text-green-700 hover:underline"><Ic n="calendario" /> Ver calendario de la finca</Link>
+          <Link href="/bioseguridad" className="ml-3 text-xs font-normal text-green-700 hover:underline"><Ic n="vacuna" /> Vacunar y ver Bioseguridad</Link>
         </h2>
         <div>
-          {subTab === 'vacunas' && <Button onClick={() => { setVacunaEditar(null); setModalVacuna(true) }} className="bg-green-700 hover:bg-green-800 text-white text-sm">+ Registrar vacuna</Button>}
           {subTab === 'medicaciones' && <Button onClick={() => { setEventoClinicoIdActivo(null); setMedEditar(null); setModalMed(true) }} className="bg-green-700 hover:bg-green-800 text-white text-sm">+ Registrar tratamiento</Button>}
           {subTab === 'eventos' && <Button onClick={() => { setEventoEditar(null); setModalEvento(true) }} className="bg-green-700 hover:bg-green-800 text-white text-sm">+ Registrar evento</Button>}
-          {subTab === 'desinfecciones' && <Button onClick={() => { setDesinfeccionEditar(null); setModalDesinfeccion(true) }} className="bg-green-700 hover:bg-green-800 text-white text-sm">+ Registrar desinfección</Button>}
         </div>
       </div>
 
@@ -246,69 +216,15 @@ export default function TabSanitario({ loteActual, onChange }: Props) {
         ))}
       </div>
 
-      {subTab === 'veterinarios' && <VeterinariosFinca fincaId={loteActual.finca_id} />}
+      {subTab === 'esquema' && !loading && <ResumenEsquemaVacunacion lote={loteActual} aplicadas={vacunas} puedeDefinir={manejarLotes} />}
 
-      {subTab === 'vacunas' && !loading && <ResumenEsquemaVacunacion lote={loteActual} aplicadas={vacunas} puedeDefinir={manejarLotes} />}
-
-      {subTab !== 'veterinarios' && <Card>
+      {subTab !== 'esquema' && <Card>
         <CardContent className="p-0">
           {loading ? (
             <div className="p-4 space-y-2">{[...Array(4)].map((_, i) => <Skeleton key={i} className="h-8 w-full" />)}</div>
-          ) : subTab === 'vacunas' ? (
-            vacunas.length === 0 ? (
-              <EmptyState emoji="" label="Sin vacunaciones registradas" action={() => setModalVacuna(true)} actionLabel="+ Registrar vacuna" />
-            ) : (
-              <div className="overflow-x-auto">
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>Fecha</TableHead>
-                      <TableHead>Vacuna</TableHead>
-                      <TableHead>Vía</TableHead>
-                      <TableHead>Lote vacuna</TableHead>
-                      <TableHead className="text-right">N° aves</TableHead>
-                      <TableHead>Próxima vacunación</TableHead>
-                      <TableHead>Encargado</TableHead>
-                      <TableHead></TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {vacunas.map(v => (
-                      <TableRow key={v.id} className={vacunaRowClass(v)}>
-                        <TableCell className="text-sm">{fmt(v.fecha_aplicacion)}</TableCell>
-                        <TableCell className="font-medium text-sm">{v.vacuna}</TableCell>
-                        <TableCell className="text-sm text-gray-500">{v.via_administracion ?? '—'}</TableCell>
-                        <TableCell className="text-sm font-mono text-gray-500">{v.lote_vacuna ?? '—'}</TableCell>
-                        <TableCell className="text-right text-sm">{v.numero_aves?.toLocaleString('es-CO') ?? '—'}</TableCell>
-                        <TableCell className="text-sm">
-                          {v.proxima_dosis ? (
-                            <span className={new Date(v.proxima_dosis + 'T00:00:00') < hoy ? 'text-red-600 font-semibold' : new Date(v.proxima_dosis + 'T00:00:00') <= en7dias ? 'text-amber-600 font-semibold' : ''}>
-                              {fmt(v.proxima_dosis)}
-                            </span>
-                          ) : '—'}
-                        </TableCell>
-                        <TableCell className="text-sm text-gray-500">{v.veterinario ?? '—'}</TableCell>
-                        <TableCell>
-                          <div className="flex items-center justify-end gap-1">
-                            <Button size="sm" variant="ghost" className="h-7 w-7 p-0 text-gray-500" onClick={() => { setVacunaEditar(v); setModalVacuna(true) }}><Ic n="editar" /></Button>
-                            <Button
-                              size="sm" variant="ghost"
-                              className={confirmandoEliminar === `vacunaciones_aves-${v.id}` ? 'h-7 px-2 text-xs text-white bg-red-600 hover:bg-red-700' : 'h-7 px-2 text-xs text-red-600'}
-                              onClick={() => eliminar('vacunaciones_aves', v.id)}
-                            >
-                              {confirmandoEliminar === `vacunaciones_aves-${v.id}` ? '¿Confirmar?' : <Ic n="borrar" />}
-                            </Button>
-                          </div>
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              </div>
-            )
           ) : subTab === 'medicaciones' ? (
             medicaciones.length === 0 ? (
-              <EmptyState emoji="" label="Sin tratamientos registrados" action={() => { setEventoClinicoIdActivo(null); setModalMed(true) }} actionLabel="+ Registrar tratamiento" />
+              <EmptyState label="Sin tratamientos registrados" />
             ) : (
               <div className="overflow-x-auto">
                 <div className="px-4 py-2 border-b border-gray-100 text-xs text-gray-500">
@@ -380,7 +296,7 @@ export default function TabSanitario({ loteActual, onChange }: Props) {
             )
           ) : subTab === 'eventos' ? (
             eventos.length === 0 ? (
-              <EmptyState emoji="" label="Sin eventos clínicos" action={() => setModalEvento(true)} actionLabel="+ Registrar evento" />
+              <EmptyState label="Sin eventos clínicos" />
             ) : (
               <div className="overflow-x-auto">
                 <Table>
@@ -505,62 +421,10 @@ export default function TabSanitario({ loteActual, onChange }: Props) {
                 </Table>
               </div>
             )
-          ) : (
-            desinfecciones.length === 0 ? (
-              <EmptyState emoji="" label="Sin desinfecciones registradas" action={() => setModalDesinfeccion(true)} actionLabel="+ Registrar desinfección" />
-            ) : (
-              <div className="overflow-x-auto">
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>Fecha</TableHead>
-                      <TableHead>Producto</TableHead>
-                      <TableHead>Dosis</TableHead>
-                      <TableHead>Responsable</TableHead>
-                      {verDinero && <TableHead className="text-right">Costo</TableHead>}
-                      <TableHead></TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {desinfecciones.map(d => (
-                      <TableRow key={d.id}>
-                        <TableCell className="text-sm">{fmt(d.fecha)}</TableCell>
-                        <TableCell className="font-medium text-sm">{d.producto}</TableCell>
-                        <TableCell className="text-sm text-gray-500">{d.dosis ?? '—'}</TableCell>
-                        <TableCell className="text-sm text-gray-500">{d.responsable ?? '—'}</TableCell>
-                        {verDinero && <TableCell className="text-right text-sm">{d.costo ? cop(d.costo) : '—'}</TableCell>}
-                        <TableCell>
-                          <div className="flex items-center justify-end gap-1">
-                            <Button size="sm" variant="ghost" className="h-7 w-7 p-0 text-gray-500" onClick={() => { setDesinfeccionEditar(d); setModalDesinfeccion(true) }}><Ic n="editar" /></Button>
-                            <Button
-                              size="sm" variant="ghost"
-                              className={confirmandoEliminar === `desinfecciones_aves-${d.id}` ? 'h-7 px-2 text-xs text-white bg-red-600 hover:bg-red-700' : 'h-7 px-2 text-xs text-red-600'}
-                              onClick={() => eliminar('desinfecciones_aves', d.id)}
-                            >
-                              {confirmandoEliminar === `desinfecciones_aves-${d.id}` ? '¿Confirmar?' : <Ic n="borrar" />}
-                            </Button>
-                          </div>
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              </div>
-            )
-          )}
+          ) : null}
         </CardContent>
       </Card>}
 
-      <RegistrarVacunacionModal
-        open={modalVacuna}
-        onClose={() => { setModalVacuna(false); setVacunaEditar(null) }}
-        loteId={loteActual.id}
-        fincaId={loteActual.finca_id}
-        avesActuales={loteActual.aves_actuales}
-        vacunacionExistente={vacunaEditar}
-        puedeAgregar={manejarLotes}
-        onCreated={fetchAll}
-      />
       <RegistrarMedicacionModal
         enPreparacion={loteActual.estado === 'preparacion'}
         open={modalMed}
@@ -583,15 +447,6 @@ export default function TabSanitario({ loteActual, onChange }: Props) {
           if (!eventoEditar) { setEventoClinicoIdActivo(eventoId); setMedEditar(null); setSubTab('medicaciones'); setModalMed(true) }
         }}
       />
-      <RegistrarDesinfeccionModal
-        open={modalDesinfeccion}
-        onClose={() => { setModalDesinfeccion(false); setDesinfeccionEditar(null) }}
-        loteId={loteActual.id}
-        fincaId={loteActual.finca_id}
-        desinfeccionExistente={desinfeccionEditar}
-        onCreated={fetchAll}
-      />
-
       <Dialog open={seguimientoEventoId != null} onOpenChange={v => !v && setSeguimientoEventoId(null)}>
         <DialogContent className="max-w-lg max-h-[80vh] overflow-y-auto">
           <DialogHeader>
@@ -656,12 +511,6 @@ export default function TabSanitario({ loteActual, onChange }: Props) {
   )
 }
 
-function EmptyState({ emoji, label, action, actionLabel }: { emoji: string; label: string; action: () => void; actionLabel: string }) {
-  return (
-    <div className="py-10 text-center">
-      <p className="text-4xl mb-2">{emoji}</p>
-      <p className="text-gray-600 font-medium">{label}</p>
-      <Button onClick={action} className="mt-4 bg-green-700 hover:bg-green-800 text-white">{actionLabel}</Button>
-    </div>
-  )
+function EmptyState({ label }: { label: string }) {
+  return <p className="py-10 text-center font-medium text-gray-600">{label}</p>
 }

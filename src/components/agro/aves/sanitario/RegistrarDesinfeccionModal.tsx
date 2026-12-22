@@ -11,6 +11,7 @@ import { Label } from '@/components/ui/label'
 import { CurrencyInput } from '@/components/ui/currency-input'
 import EncargadoSelect from '@/components/agro/EncargadoSelect'
 import { useVerDinero } from '@/components/agro/RolProvider'
+import CampoGalpon, { type GalponElegible } from './CampoGalpon'
 import type { Database } from '@/types/database'
 import { hoyLocal } from '@/lib/fechas'
 
@@ -21,6 +22,8 @@ interface Props {
   onClose: () => void
   loteId: string
   fincaId: string
+  /** CB-161: desde Bioseguridad se elige aquí el galpón */
+  galpones?: GalponElegible[]
   desinfeccionExistente?: Desinfeccion | null
   onCreated: () => void
 }
@@ -36,8 +39,10 @@ function defaultForm(d?: Desinfeccion | null) {
   }
 }
 
-export default function RegistrarDesinfeccionModal({ open, onClose, loteId, fincaId, desinfeccionExistente, onCreated }: Props) {
+export default function RegistrarDesinfeccionModal({ open, onClose, loteId: loteInicial, fincaId, galpones, desinfeccionExistente, onCreated }: Props) {
   const verDinero = useVerDinero()
+  const [loteElegido, setLoteId] = useState(loteInicial)
+  const loteId = galpones ? loteElegido : loteInicial
   const supabase = createClient()
   const [loading, setLoading] = useState(false)
   const [form, setForm] = useState(() => defaultForm(desinfeccionExistente))
@@ -50,6 +55,7 @@ export default function RegistrarDesinfeccionModal({ open, onClose, loteId, finc
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
+    if (!loteId) { toast.error('Elige el galpón'); return }
     if (!form.producto.trim()) { toast.error('Ingresa el producto usado'); return }
 
     setLoading(true)
@@ -91,8 +97,9 @@ export default function RegistrarDesinfeccionModal({ open, onClose, loteId, finc
           <DialogTitle>{desinfeccionExistente ? 'Editar Desinfección' : 'Registrar Desinfección'}</DialogTitle>
         </DialogHeader>
         {/* CB-30: hora de inicio y de fin */}
-        {open && !desinfeccionExistente && <LaborEnFormulario fincaId={fincaId} loteId={loteId} labor="desinfeccion" />}
+        {open && !desinfeccionExistente && loteId && <LaborEnFormulario key={loteId} fincaId={fincaId} loteId={loteId} labor="desinfeccion" />}
         <form onSubmit={handleSubmit} className="space-y-4">
+          {galpones && <CampoGalpon galpones={galpones} value={loteId} onChange={setLoteId} />}
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-1">
               <Label>Fecha</Label>
