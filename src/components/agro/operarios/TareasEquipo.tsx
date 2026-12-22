@@ -252,7 +252,7 @@ export default function TareasEquipo({ fincaId, operarios, soloDe, puedeEditar }
                           <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">
                             {(abierta ? abierta.operario_id === miId : esMia)
                               ? <BotonIniciarFinalizar fincaId={fincaId} labor={t.labor} abierta={abierta} desde={{ tareaId: t.id }} />
-                              : abierta && corregirLabores && <Button size="sm" variant="outline" onClick={() => setCorrigiendo(abierta)}>Corregir la hora</Button>}
+                              : abierta && corregirLabores && (!soloDe || soloDe === miId) && <Button size="sm" variant="outline" onClick={() => setCorrigiendo(abierta)}>Corregir la hora</Button>}
                             {abierta
                               ? abierta.operario_id === miId && <button type="button" onClick={() => cancelar(abierta)} className="text-xs text-gray-500 hover:text-gray-800 hover:underline">La inicié por error</button>
                               : esMia && <button type="button" onClick={() => marcar(t, true)} className="text-xs text-gray-500 hover:text-gray-800 hover:underline">Ya se hizo, sin medir</button>}

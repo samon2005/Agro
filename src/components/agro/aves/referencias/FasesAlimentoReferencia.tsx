@@ -34,7 +34,12 @@ export interface BorradorFase {
   bajoPico: string
   gramos: string
   notas: string
+  /** CB-163: el peso del ave al terminar la fase; solo en las guías que salen de un documento */
+  pesoAve?: string
 }
+
+/** Una fase en blanco, sin tipo elegido */
+export const FASE_VACIA: BorradorFase = { nombre: '', categoria: '__otra', desde: '', hasta: '', peso: '', posturaMin: '', bajoPico: '', gramos: '', notas: '' }
 
 /** La opción «Otra» del tipo: la etapa la escribe la finca */
 const OTRA = '__otra'
@@ -91,6 +96,7 @@ export function filasDeFases(borrador: BorradorFase[]) {
       orden: i + 1, nombre: b.nombre.trim() || nombreEtapa(etapa), categoria: etapa, consumo_g: num(b.gramos),
       desde_semana: num(b.desde), hasta_semana: num(b.hasta), peso_cambio_g: num(b.peso),
       postura_min: num(b.posturaMin), bajo_pico: num(b.bajoPico), notas: b.notas.trim() || null,
+      ...(b.pesoAve !== undefined ? { peso_ave_g: num(b.pesoAve) } : {}),
     }
     if (!fila.nombre) return `Fase ${i + 1}: ponle un nombre`
     if (Object.values(fila).some(v => typeof v === 'number' && (!Number.isFinite(v) || v < 0))) return `${fila.nombre}: hay un número no válido`
@@ -121,7 +127,12 @@ export function filasDeFases(borrador: BorradorFase[]) {
 }
 
 /** Las casillas de las fases, sin guardar: las usan «Ajustar fases» y una guía nueva antes de crearse (CB-157) */
-export function EditorFases({ fases, onCambiar }: { fases: BorradorFase[]; onCambiar: (fases: BorradorFase[]) => void }) {
+export function EditorFases({ fases, onCambiar, marcarVacios = false }: {
+  fases: BorradorFase[]
+  onCambiar: (fases: BorradorFase[]) => void
+  /** CB-163: señala las casillas que el documento no traía */
+  marcarVacios?: boolean
+}) {
   const [quitando, setQuitando] = useState<number | null>(null)
   const cambiar = (i: number, campo: keyof BorradorFase, valor: string) => onCambiar(fases.map((b, j) => (j === i ? { ...b, [campo]: valor } : b)))
   return (
@@ -129,6 +140,11 @@ export function EditorFases({ fases, onCambiar }: { fases: BorradorFase[]; onCam
       {fases.map((b, i) => {
         const esPostura = b.categoria === 'postura'
         const cruce = seCruzaCon(b, i, fases)
+        const conPesoAve = b.pesoAve !== undefined
+        const vacia = (v: string | undefined) => marcarVacios && !v?.trim()
+        const sinSemanas = !b.desde.trim() && !b.hasta.trim()
+        // Una fase de postura que cambia por el porcentaje no necesita semanas
+        const porPostura = esPostura && !!(b.posturaMin.trim() || b.bajoPico.trim())
         return (
           <div key={b.id ?? `nueva-${i}`} className="space-y-3 rounded-lg border p-3">
             <div className="flex items-center justify-between">
@@ -148,10 +164,10 @@ export function EditorFases({ fases, onCambiar }: { fases: BorradorFase[]; onCam
               </button>
             </div>
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-              <Campo className="col-span-2" etiqueta="Nombre de la fase">
+              <Campo className="col-span-2" etiqueta="Nombre de la fase" falta={vacia(b.nombre)}>
                 <Input className="h-9 text-sm" value={b.nombre} onChange={e => cambiar(i, 'nombre', e.target.value)} />
               </Campo>
-              <Campo className="col-span-2" etiqueta="Tipo">
+              <Campo className="col-span-2" etiqueta="Tipo" falta={marcarVacios && b.categoria === OTRA}>
                 <select
                   className="h-9 w-full rounded-md border border-gray-200 bg-white px-2 text-sm"
                   value={CATEGORIAS_FASE.some(c => c.v === b.categoria) ? b.categoria : OTRA}
@@ -165,17 +181,23 @@ export function EditorFases({ fases, onCambiar }: { fases: BorradorFase[]; onCam
                     value={b.categoria === OTRA ? '' : b.categoria} onChange={e => cambiar(i, 'categoria', e.target.value || OTRA)} />
                 )}
               </Campo>
-              <Campo etiqueta="Desde la semana" ayuda={esPostura ? 'Solo si la fase va por la edad del ave.' : 'Semana de vida en que empieza.'}>
+              <Campo etiqueta="Desde la semana" falta={vacia(b.desde) && !porPostura} ayuda={esPostura ? 'Solo si la fase va por la edad del ave.' : 'Semana de vida en que empieza.'}>
                 <Input className="h-9 text-sm" inputMode="numeric" value={b.desde} onChange={e => cambiar(i, 'desde', e.target.value)} />
               </Campo>
-              <Campo etiqueta="Hasta la semana" ayuda={esPostura ? 'Solo si la fase va por la edad del ave.' : 'Semana de vida en que termina.'}>
+              <Campo etiqueta="Hasta la semana" falta={vacia(b.hasta) && !porPostura && i < fases.length - 1} ayuda={esPostura ? 'Solo si la fase va por la edad del ave.' : 'Semana de vida en que termina.'}>
                 <Input className="h-9 text-sm" inputMode="numeric" value={b.hasta} onChange={e => cambiar(i, 'hasta', e.target.value)} />
               </Campo>
-              <Campo className="col-span-2" etiqueta="Gramos por ave al día" ayuda="Lo que debe comer cada ave en esta fase. Si lo dejas vacío, se usa la guía.">
+              <Campo className="col-span-2" etiqueta="Gramos por ave al día" falta={vacia(b.gramos)}
+                ayuda={conPesoAve ? 'Lo que debe comer cada ave en esta fase.' : 'Lo que debe comer cada ave en esta fase. Si lo dejas vacío, se usa la guía.'}>
                 <Input className="h-9 text-sm" inputMode="decimal" value={b.gramos} onChange={e => cambiar(i, 'gramos', e.target.value)} />
               </Campo>
+              {conPesoAve && (
+                <Campo className="col-span-2" etiqueta="Peso del ave (g)" falta={vacia(b.pesoAve)} ayuda="Lo que debe pesar el ave al terminar la fase.">
+                  <Input className="h-9 text-sm" inputMode="decimal" value={b.pesoAve} onChange={e => cambiar(i, 'pesoAve', e.target.value)} />
+                </Campo>
+              )}
               {!esPostura ? (
-                <Campo className="col-span-2" etiqueta="Peso de cambio (g)" ayuda="Si el ave llega a este peso, pasa a la fase siguiente aunque no haya llegado la semana.">
+                <Campo className="col-span-2" etiqueta="Peso de cambio (g)" falta={vacia(b.peso) && sinSemanas} ayuda="Si el ave llega a este peso, pasa a la fase siguiente aunque no haya llegado la semana.">
                   <Input className="h-9 text-sm" inputMode="decimal" value={b.peso} onChange={e => cambiar(i, 'peso', e.target.value)} />
                 </Campo>
               ) : (
@@ -201,7 +223,7 @@ export function EditorFases({ fases, onCambiar }: { fases: BorradorFase[]; onCam
         )
       })}
       <Button type="button" variant="outline" size="sm"
-        onClick={() => onCambiar([...fases, { nombre: '', categoria: 'postura', desde: '', hasta: '', peso: '', posturaMin: '', bajoPico: '', gramos: '', notas: '' }])}>
+        onClick={() => onCambiar([...fases, { nombre: '', categoria: 'postura', desde: '', hasta: '', peso: '', posturaMin: '', bajoPico: '', gramos: '', notas: '', ...(fases.some(f => f.pesoAve !== undefined) ? { pesoAve: '' } : {}) }])}>
         <Ic n="mas" /> Agregar fase
       </Button>
       <p className="text-xs text-gray-500">Cómo se cambia de fase <Info className="ml-1">Levante: por semanas de vida (y el peso con que se pasa a la siguiente). Producción: por semanas de vida (como Lohmann) o por la postura del lote (como Hy-Line: la fase de pico va hasta que la postura cae los puntos indicados bajo el pico; las demás, mientras la postura no baje de su mínimo). Van en orden.</Info></p>
@@ -318,10 +340,10 @@ export default function FasesAlimentoReferencia({ lineaId, editable, onGuardadas
 }
 
 /** Una casilla con su nombre siempre visible y, si hace falta, un texto de ayuda debajo */
-function Campo({ etiqueta, ayuda, className = '', children }: { etiqueta: string; ayuda?: string; className?: string; children: React.ReactNode }) {
+function Campo({ etiqueta, ayuda, falta = false, className = '', children }: { etiqueta: string; ayuda?: string; falta?: boolean; className?: string; children: React.ReactNode }) {
   return (
-    <label className={`block space-y-1 ${className}`}>
-      <span className="text-xs font-medium text-gray-700">{etiqueta}</span>
+    <label className={`block space-y-1 ${falta ? '[&_input]:border-amber-500 [&_input]:bg-amber-50 [&_select]:border-amber-500 [&_select]:bg-amber-50' : ''} ${className}`}>
+      <span className="text-xs font-medium text-gray-700">{etiqueta}{falta && <span className="ml-1.5 rounded bg-amber-100 px-1.5 py-0.5 text-[11px] font-semibold text-amber-800">Falta</span>}</span>
       {children}
       {ayuda && <span className="block text-[11px] leading-snug text-gray-400">{ayuda}</span>}
     </label>

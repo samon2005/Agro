@@ -1,3 +1,4 @@
+import { compararEsquema, normalizarVacuna, vacunasQueTraen } from '@/lib/vacunas'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Database } from '@/types/database'
 import { aFechaLocal } from '@/lib/fechas'
@@ -102,10 +103,20 @@ export async function cargarCalendario(
   const ev: EventoCalendario[] = []
   const meds = new Map((medRes.data ?? []).map(m => [m.id, m.medicamento]))
 
+  const vacunasDe = new Map<string, NonNullable<typeof vacRes.data>>()
+  for (const v of vacRes.data ?? []) vacunasDe.set(v.lote_id, [...(vacunasDe.get(v.lote_id) ?? []), v])
   for (const v of vacRes.data ?? []) {
     ev.push({ id: `vac-${v.id}`, categoria: 'vacuna', fecha: v.fecha_aplicacion, hasta: null, titulo: v.vacuna, detalle: v.dosis, loteId: v.lote_id, galpon: galpon(v.lote_id), programado: false })
-    if (v.proxima_dosis) {
+    // CB-169: la dosis siguiente que ya se puso no queda pendiente (igual que en «Por vacunar»)
+    const yaPuesta = vacunasDe.get(v.lote_id)!.some(o => o.fecha_aplicacion > v.fecha_aplicacion && normalizarVacuna(o.vacuna) === normalizarVacuna(v.vacuna))
+    if (v.proxima_dosis && !yaPuesta) {
       ev.push({ id: `vacp-${v.id}`, categoria: 'vacuna', fecha: v.proxima_dosis, hasta: null, titulo: `${v.vacuna} (siguiente dosis)`, detalle: null, loteId: v.lote_id, galpon: galpon(v.lote_id), programado: v.proxima_dosis >= hoy })
+    }
+  }
+  // CB-169: las «Vacunas que traen» cuentan como hechas el día de la llegada
+  for (const l of lotes) {
+    for (const v of vacunasQueTraen(l)) {
+      ev.push({ id: `vacl-${l.id}-${normalizarVacuna(v)}`, categoria: 'vacuna', fecha: l.fecha_inicio, hasta: null, titulo: v, detalle: 'La traían al llegar', loteId: l.id, galpon: l.nombre, programado: false })
     }
   }
   for (const m of medRes.data ?? []) {
@@ -251,20 +262,15 @@ export async function cargarCalendario(
       const { data: invs } = await supabase.from('inventario').select('id, cantidad_actual, unidad_medida, dosis_por_unidad').in('id', idsInv)
       for (const i of invs ?? []) dosisHay.set(i.id, Number(i.cantidad_actual) * (i.unidad_medida !== 'dosis' && Number(i.dosis_por_unidad) > 0 ? Number(i.dosis_por_unidad) : 1))
     }
-    const puestas = new Map<string, Set<string>>()
-    for (const v of vacRes.data ?? []) {
-      const k = v.vacuna.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim()
-      if (!puestas.has(v.lote_id)) puestas.set(v.lote_id, new Set())
-      puestas.get(v.lote_id)!.add(k)
-    }
+    // CB-169: el mismo criterio de «Por vacunar»: cuenta lo registrado en el galpón y lo que las aves traían
+    const lista = ((esquema ?? []) as { nombre: string; semana_vida: number | null; inventario_id: string | null }[])
+      .map((v, orden) => ({ ...v, orden, en_esquema: true }))
     for (const l of lotes) {
-      if (!l.fecha_nacimiento || (l.estado !== 'activo' && l.estado !== 'preparacion')) continue
-      for (const v of (esquema ?? []) as { nombre: string; semana_vida: number | null; inventario_id: string | null }[]) {
-        if (v.semana_vida == null) continue
-        const k = v.nombre.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim()
-        if (puestas.get(l.id)?.has(k)) continue
+      if (!l.fecha_nacimiento || !(l.aves_actuales > 0) || (l.estado !== 'activo' && l.estado !== 'preparacion')) continue
+      for (const v of compararEsquema(lista, vacunasDe.get(l.id) ?? [], l, hoy).filas) {
+        if (v.semana_vida == null || v.estado === 'aplicada') continue
         const fecha = fechaDeSemanaDeVida(l.fecha_nacimiento, v.semana_vida)
-        ev.push({ id: `vesq-${l.id}-${k}`, categoria: 'vacuna', fecha, hasta: null, titulo: `${v.nombre}${fecha < hoy ? ' (atrasada)' : ''}`, detalle: `Del esquema · semana ${v.semana_vida} de vida${avisoDosis(v.inventario_id, l.aves_actuales, l.nombre, dosisHay)}`, loteId: l.id, galpon: l.nombre, programado: true })
+        ev.push({ id: `vesq-${l.id}-${normalizarVacuna(v.nombre)}`, categoria: 'vacuna', fecha, hasta: null, titulo: `${v.nombre}${v.estado === 'atrasada' ? ' (atrasada)' : ''}`, detalle: `Del esquema · semana ${v.semana_vida} de vida${avisoDosis(v.inventario_id ?? null, l.aves_actuales, l.nombre, dosisHay)}`, loteId: l.id, galpon: l.nombre, programado: true })
       }
     }
   }

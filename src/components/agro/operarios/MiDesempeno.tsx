@@ -18,7 +18,7 @@ const fecha = (d: string) => new Date(d + 'T00:00:00').toLocaleDateString('es-CO
 const cop = (n: number) => n.toLocaleString('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 })
 
 /** El progreso de la persona en los últimos 30 días y los pagos que le han anotado */
-export default function MiDesempeno({ fincaId, userId }: { fincaId: string; userId: string }) {
+export default function MiDesempeno({ fincaId, userId, deOtro = false }: { fincaId: string; userId: string; deOtro?: boolean }) {
   const [datos, setDatos] = useState<{ tareas: Tarea[]; turnos: TurnoD[]; pagos: Pago[] } | null>(null)
   const hoy = hoyLocal()
 
@@ -66,7 +66,7 @@ export default function MiDesempeno({ fincaId, userId }: { fincaId: string; user
   return (
     <div className="space-y-4">
       <Card>
-        <CardHeader className="pb-2"><CardTitle className="text-sm font-semibold text-gray-700"><Ic n="meta" /> Mi progreso · últimos 30 días</CardTitle></CardHeader>
+        <CardHeader className="pb-2"><CardTitle className="text-sm font-semibold text-gray-700"><Ic n="meta" /> {deOtro ? 'Progreso' : 'Mi progreso'} · últimos 30 días</CardTitle></CardHeader>
         <CardContent className="space-y-4">
           <div className="flex items-center gap-3" aria-label={estrellas == null ? 'Sin tareas todavía' : `${estrellas} de 5 estrellas`}>
             <span className="relative text-4xl leading-none tracking-wide text-gray-200">
@@ -98,7 +98,7 @@ export default function MiDesempeno({ fincaId, userId }: { fincaId: string; user
       </Card>
 
       <Card>
-        <CardHeader className="pb-2"><CardTitle className="text-sm font-semibold text-gray-700">Historial de mi nómina</CardTitle></CardHeader>
+        <CardHeader className="pb-2"><CardTitle className="text-sm font-semibold text-gray-700">{deOtro ? 'Historial de nómina' : 'Historial de mi nómina'}</CardTitle></CardHeader>
         <CardContent>
           {datos.pagos.length === 0 ? <p className="text-sm text-gray-400">Todavía no hay pagos anotados.</p> : (
             <ul className="divide-y divide-gray-100">

@@ -18,6 +18,17 @@ export const VACUNAS_INICIALES = ['Marek', 'Newcastle + Bronquitis', 'Gumboro', 
 
 export const normalizarVacuna = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\s+/g, ' ').trim()
 
+/** Las «Vacunas que traen» del lote, una por una y sin repetir */
+export function vacunasQueTraen(lote: { vacunas_llegada: string | null }): string[] {
+  const vistas = new Set<string>()
+  return (lote.vacunas_llegada ?? '').split(',').map(x => x.trim()).filter(x => {
+    const k = normalizarVacuna(x)
+    if (!k || vistas.has(k)) return false
+    vistas.add(k)
+    return true
+  })
+}
+
 const EVENTO_LISTA = 'vacunas-finca-cambio'
 /** Avisa a las demás pantallas abiertas que la lista de vacunas cambió */
 export const avisarCambioVacunas = () => window.dispatchEvent(new Event(EVENTO_LISTA))
@@ -61,7 +72,7 @@ export function compararEsquema(
   const esquema = vacunas.filter(v => v.en_esquema)
   const nombres = new Set(vacunas.map(v => normalizarVacuna(v.nombre)))
   // Las que traen al llegar cuentan como aplicadas el día de la llegada
-  const traen = (lote.vacunas_llegada ?? '').split(',').map(x => x.trim()).filter(Boolean)
+  const traen = vacunasQueTraen(lote)
     .map(v => ({ vacuna: v, fecha_aplicacion: lote.fecha_inicio, llegada: true }))
   const todas = [...aplicadas.map(a => ({ ...a, llegada: false })), ...traen]
   const semanaHoy = semanaDeVida(lote.fecha_nacimiento, hoy)

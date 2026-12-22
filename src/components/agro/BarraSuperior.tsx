@@ -124,7 +124,7 @@ export default function BarraSuperior({ user }: { user: User }) {
   return (
     <header className="relative z-30 shrink-0 bg-monte text-white">
       <div className="flex items-center gap-x-3 px-3 md:flex-wrap md:px-6 min-[1440px]:flex-nowrap">
-        <div className="flex h-16 items-center gap-2">
+        <div className="flex h-16 shrink-0 items-center gap-2">
           <button type="button" onClick={() => setAbierto(true)} aria-label="Abrir menú" aria-expanded={abierto}
             className="flex size-9 items-center justify-center rounded-full hover:bg-white/10 md:hidden">
             <Menu className="size-5" />
@@ -155,7 +155,7 @@ export default function BarraSuperior({ user }: { user: User }) {
           {fincaActual && (fincas.length > 1 ? (
             <DropdownMenu>
               <DropdownMenuTrigger aria-label={`Finca ${fincaActual.nombre}: cambiar de finca`}
-                className={cn('flex max-w-[7.5rem] items-center gap-1 rounded-full py-1.5 pr-2 pl-3 text-xs font-semibold md:max-w-[10rem] lg:max-w-[14rem]',
+                className={cn('flex max-w-[7.5rem] min-w-0 items-center gap-1 rounded-full py-1.5 pr-2 pl-3 text-xs font-semibold md:max-w-[10rem] lg:max-w-[14rem]',
                   pathname === '/dashboard' ? 'bg-yema-400 text-tinta' : 'bg-white/10 text-white hover:bg-white/20', fincaAjena && 'ring-1 ring-amber-300')}>
                 <span className="truncate">{fincaActual.nombre}</span>
                 <ChevronDown className="size-3.5 shrink-0 opacity-70" />
@@ -192,7 +192,7 @@ export default function BarraSuperior({ user }: { user: User }) {
             <button type="button" onClick={() => setCuenta(!cuenta)} aria-expanded={cuenta} aria-label="Tu cuenta y tu finca"
               className="flex items-center gap-1 rounded-full p-0.5 pr-1.5 hover:bg-white/10">
               <span className="flex size-8 items-center justify-center rounded-full bg-yema-400 text-[0.6875rem] font-bold text-tinta">{initials}</span>
-              <ChevronDown className="size-3.5 text-green-100" />
+              <ChevronDown className="size-3.5 text-green-100 max-[400px]:hidden" />
             </button>
             {cuenta && (
               <>
